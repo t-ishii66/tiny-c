@@ -143,6 +143,7 @@ Node *new_var_decl(char *name, Type *type, Node *init);
 - **`emit_load(sz)` / `emit_store(sz)`**: 1/4/8 バイトの読み書きをサイズ別に。
 - **`globals` テーブル**: グローバル変数のシンボルテーブル。
 - **`strs` テーブル**: 文字列リテラル。`.rodata` に `.LSn:` ラベルで配置。
+- **ポインタ算術のエラー**: `+` / `-` の片側がポインタか配列なら、`pointer arithmetic is not supported (use a[i])` と出して止める（6.2.4.3）。ポインタか配列かの判定は `is_addr_type`。
 
 `gen_expr` の主要ケース:
 
@@ -365,7 +366,7 @@ main:
 - 制御構造（`if`/`else`、`while`）
 - 関数定義、引数 6 個まで、再帰、相互再帰、`printf` 等の外部関数呼び出し
 - 文字リテラル、文字列リテラル
-- ポインタ操作（`&` `*` `[]`）
+- ポインタ操作（`&` `*` `[]`。`+` / `-` によるポインタ算術はエラーにする）
 
 **コンパイラの主要な仕組み** ── lexer / parser / AST / codegen / lvalue-rvalue ── を 6 章かけて作成してきた。
 

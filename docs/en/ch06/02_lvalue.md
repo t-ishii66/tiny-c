@@ -6,7 +6,7 @@ The left and right sides of `x = 5`, the left and right of `*p = 10`, and `a[i]`
 
 ## 6.2.1 Recap: rvalue was the world through ch05
 
-As introduced in ch06/00, the essence of the distinction is **"does it have an address?"**:
+As introduced in the Chapter 6 overview, the essence of the distinction is **"does it have an address?"**:
 
 - **rvalue** — just a value with no address (`42`, `x + 1`, `f(2)`, ...)
 - **lvalue** — a location that has an address (`x`, `*p`, `a[i]`, ...)
@@ -166,7 +166,7 @@ What we handle here is the AST's `NODE_INDEX`, i.e., when the **`[]` form** is u
 
 - `a[i]` → `NODE_INDEX(a, i)` → 6.2.4.3
 - `p[i]` → `NODE_INDEX(p, i)` → 6.2.4.3 (lhs-is-pointer branch)
-- `*(p + i)` → `NODE_UNARY * → NODE_BINARY +` → **doesn't come here** (covered below)
+- `*(p + i)` → `NODE_UNARY * → NODE_BINARY +` → **doesn't come here**. In tiny-c it is a compile error (covered below)
 
 The `if/else` in the code below splits on "is the lhs an array or a pointer." For an array name, `gen_addr` gives the array's address; for a pointer, `gen_expr` gives the pointer's value (= the pointee address). Either way, we end up with a "base address."
 
@@ -201,7 +201,7 @@ Then we compute `(base) + i × elem_size` and place the result in `%rax`.
 
 ### How we reach 6.2.4.3 — `a[i]` and `*(p+i)` go different ways
 
-`gen_expr` is the entry point throughout ch06/02 (see 6.2.2). The path into `case NODE_INDEX` (this 6.2.4.3) is taken **only via the `a[i]` form (i.e., `[]`)**. `*(p+i)` has a different surface syntax, takes a different case, and doesn't end up at 6.2.4.3.
+`gen_expr` is the entry point throughout Section 6.2 (see 6.2.2). The path into `case NODE_INDEX` (this 6.2.4.3) is taken **only via the `a[i]` form (i.e., `[]`)**. `*(p+i)` has a different surface syntax, takes a different case, and doesn't end up at 6.2.4.3.
 
 **`a[i] = X;`** (lvalue path, on the left of ASSIGN):
 
@@ -211,13 +211,28 @@ Then we compute `(base) + i × elem_size` and place the result in `%rax`.
 
 ![Codegen call path for *(p + i) = ...](../../images/diagrams/en/fig-6-2.svg)
 
-The decisive difference is in **`NODE_BINARY '+'`'s codegen** (`case NODE_BINARY` in `steps/ch06/src/codegen.c`) — tiny-c emits a plain `addl` here without looking at types. So `*(p+i)` becomes "p bytes + i" and doesn't advance by element size. `a[i]`, by contrast, reaches 6.2.4.3 via `NODE_INDEX`, where `imulq $elem_size` does the scaling.
+The difference is that `*(p+i)` goes through **`NODE_BINARY '+'`'s codegen** (`case NODE_BINARY` in `steps/ch06/src/codegen.c`). That is the code we wrote in ch02 to add two `int`s with `addl`. Used on an address, it breaks in two ways.
+
+1. **The upper 32 bits of the address vanish.** `addl %ecx, %eax` adds the low 32 bits and writes the result to `%rax` zero-extended (the rule from 5.4.6). That rule was handy while we only dealt with `int`, but it backfires on a 64-bit address. Add 1 to `p = 0x00007ffd_e8a01230` and you get `0x00000000_e8a01231`, which points somewhere else entirely.
+2. **It doesn't multiply by the element size.** For `int *p`, `p + 1` should point 4 bytes ahead, but `addl` adds just 1.
+
+Both would be fixed by doing for `+` what `NODE_INDEX` does for `a[i]` (widen to 64 bits with `movslq`, multiply by the element size with `imulq`, add with `addq`). Chapter 6 doesn't go that far, though: if either side of `+` / `-` is a pointer or an array, it is a **compile error**.
+
+```c
+/* inside gen_expr's switch: pointer + / - is an error */
+case NODE_BINARY:
+    if ((op is '+' or '-') && (lhs or rhs is a pointer/array)) {
+        fprintf(stderr, "pointer arithmetic is not supported (use a[i])\n");
+        exit(1);
+    }
+    ...                     /* int + int stays the addl / subl from ch02 */
+```
+
+Stopping at compile time beats silently building a broken address. For element access, `a[i]` / `p[i]` is all you need. Pointer arithmetic comes back properly in Chapter 8, together with structs.
 
 ### Contrast with the C standard
 
-In standard C, `+` on a pointer scales by the type, so `a[i] ≡ *(a + i) ≡ *(p + i)`. tiny-c only implements scaling in `NODE_INDEX` (the `[]` form), so `*(a + i)` and `*(p + i)` — anything that goes through `+` — are byte-level additions and differ from the standard. For element access, use the `a[i]` / `p[i]` form.
-
-> **Reader's exercise**: to implement scaling for `+`, just look at `lhs`/`rhs` types in `case NODE_BINARY '+'` and insert `imulq $base_size` on the pointer side.
+In standard C, `+` on a pointer scales by the type, so `a[i] ≡ *(a + i) ≡ *(p + i)`. Chapter 6's tiny-c supports only `a[i]` (the `[]` form); `*(a + i)` and `*(p + i)`, which use `+`, are compile errors. So is the pointer difference `p - q`. Chapter 8 makes `+` / `-` use the element size too, so that `*(a + i)` and `*(p + i)` point to the same element as `a[i]`.
 
 Concrete examples:
 - `int a[5]`, address of `a[2]`: `&a[0] + 2 × 4 = &a[0] + 8` bytes
@@ -390,7 +405,7 @@ static void emit_store(int sz) {
 >
 > **Alice**: It's a matryoshka doll!
 
-## 6.2.8 Summary
+## Summary
 
 - An lvalue is required only at **the left of `NODE_ASSIGN`** and **the operand of `&`** — everywhere else is rvalue context.
 - `gen_expr` computes the **rvalue (value)**; `gen_addr` computes the **lvalue (address)** — both leave the result in `%rax` (or `%eax`).

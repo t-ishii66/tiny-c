@@ -515,7 +515,7 @@ From `.Lbegin_0:` to `.Lendwhile_0:` is one while. Evaluate condition → `je` t
 
 Five passes of the loop leave `1 * 5 * 4 * 3 * 2 = 120` in `%eax`, which `return` hands back.
 
-## 4.4.9 Next
+## Next
 
 Chapter 5 adds **function definitions and calls**. Multiple functions, parameters, calls to external functions. The new theme is the **System V AMD64 ABI** — the calling convention that passes arguments in registers and keeps the stack aligned to 16 bytes.
 

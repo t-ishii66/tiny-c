@@ -217,7 +217,7 @@ PROGRAM
 
 `s` has type `char*`, `STRING_LIT` holds `"hello"`, and `s[0]` becomes an `INDEX` node. Codegen looks at this type information and emits a single-byte read for char-units (covered in the next section).
 
-## 6.1.12 Next
+## Next
 
 Grammar and AST now carry types. In the next section (`02_lvalue.md`) we look at the heart of code generation — **the `gen_addr` function** and **the symmetry of lvalue / rvalue**. How `*` and `&` correspond in code generation, why an array name "decays" into an address — all of it falls out from how we use `gen_addr` vs. `gen_expr`.
 

@@ -6,7 +6,7 @@
 
 ## 7.4.1 パイプラインの中の位置（memstream の復習）
 
-`open_memstream` でアセンブリ出力をメモリバッファに溜める仕組みは、ch07/02 でバックパッチのために導入済み。ピープホールはこの **同じバッファ** を再利用する ── codegen が書き終わった asm を、stdout に流す前に一度走査して書き換える後処理として乗る。
+`open_memstream` でアセンブリ出力をメモリバッファに溜める仕組みは、7.2 節でバックパッチのために導入済み。ピープホールはこの **同じバッファ** を再利用する ── codegen が書き終わった asm を、stdout に流す前に一度走査して書き換える後処理として乗る。
 
 ![codegen → メモリバッファ → peephole → stdout](../../images/diagrams/jp/fig-7-4.svg)
 
@@ -223,7 +223,7 @@ tiny-c の peephole は隣接2行と `ret` 後ブロックの2種類だけ。
 
 そのため `peephole_pushpop()` を先に呼ぶか `peephole_dead_after_ret()` を先に呼ぶかは結果に影響しない。複雑な最適化では順序が結果を変える（→ pass scheduling）。
 
-## 7.4.8 次へ
+## 次へ
 
 最後の節（`05_build.md`）で、`optimize.c` 全体の差分と `main.c` の変更を並べ、ビフォー・アフターのデモを示す。
 

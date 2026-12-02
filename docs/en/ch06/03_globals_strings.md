@@ -226,7 +226,7 @@ Linked and run, it prints `hello`. The moment tiny-c becomes a language that "**
 >
 > **Alice**: We've finally caught up to page one of every beginner's book.
 
-## 6.3.10 Summary
+## Summary
 
 - Globals go to `.bss` as `name: .zero N`, accessed via `leaq name(%rip), %rax`.
 - `gen_addr` absorbs the global/local difference.

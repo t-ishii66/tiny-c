@@ -138,6 +138,8 @@ def outline_panel(root, note_x):
     h = len(rows) * ROW_H + 4
     for n, d in rows:
         n['w'] = text_w(n['label'], 13) + 20
+    # keep the note column clear of the widest (deepest) box
+    note_x = max(note_x, max(d * INDENT + n['w'] for n, d in rows) + 30)
     w = note_x + max((text_w(n['note'], 12) for n, d in rows if n['note']), default=0) + 10
 
     def draw(out, ox, oy):
@@ -314,14 +316,11 @@ compose('fig-6-2.svg', [outline_panel(
             N('gen_addr(node->lhs)', note="lhs = NODE_UNARY '*'", children=[
                 N("case NODE_UNARY '*'", note=t('6.2.4.2 に到達（6.2.4.3 ではない！）', 'reaches 6.2.4.2 (not 6.2.4.3!)'), children=[
                     N('gen_expr(operand)', note="operand = NODE_BINARY '+'", children=[
-                        N('case NODE_BINARY', note=t('6.2.4.3 にも 6.2.4.2 にも入らず、ただの addl', 'enters neither 6.2.4.3 nor 6.2.4.2, just an addl'), children=[
-                            N('gen_expr(rhs = i)', 'leaf'),
-                            N('gen_expr(lhs = p)', 'leaf'),
-                            N('addl %ecx, %eax', 'hot', note=t('スケーリングなし！', 'no scaling!')),
+                        N('case NODE_BINARY', note=t('片側がポインタ', 'one side is a pointer'), children=[
+                            N('error: pointer arithmetic', 'hot', note=t('ポインタ算術は第8章で扱う', 'pointer arithmetic comes in Chapter 8')),
                         ]),
                     ]),
                 ]),
             ]),
-            N('… store', 'leaf'),
         ]),
     ]), note_x=360)])

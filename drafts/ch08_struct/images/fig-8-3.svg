@@ -119,7 +119,7 @@
 
   <text class="note" x="20" y="448">構造体の型（n、p、next の型）は、</text>
   <text class="note" x="20" y="464">サイズを持たない（base_size は 0）。</text>
-  <text class="note" x="20" y="480">サイズは st の先の size（16）を読む（7.1.5）。</text>
+  <text class="note" x="20" y="480">サイズは st の先の size（16）を読む（8.1.5）。</text>
 
   <!-- links -->
   <path class="link" d="M208,251 L270,251 L270,238 L318,238" marker-end="url(#o)"/>

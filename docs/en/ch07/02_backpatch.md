@@ -139,7 +139,7 @@ case NODE_BLOCK:
 | Prologue's `subq $N` | finalize N first, then write | write a placeholder, fill in N later |
 | Where `add_local` is called | Phase 1 (inside `collect_locals`) | during body generation (inside `NODE_VAR_DECL`) |
 
-## 7.2.6 Next
+## Next
 
 In the next section (`03_scope.md`) we put **block scope** on top of the single-pass codegen. `{ int x=1; }{ int x=2; }` (same name in different blocks) becomes legal. The two-phase design would have made keeping scope state in sync between phases complex; with single-pass, scope just rides on the normal codegen flow.
 

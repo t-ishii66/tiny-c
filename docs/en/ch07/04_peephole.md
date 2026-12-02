@@ -6,7 +6,7 @@ Peephole optimization is a simple post-processing pass: walk the emitted asm top
 
 ## 7.4.1 Where it sits in the pipeline (memstream recap)
 
-The setup of accumulating assembly output into a memory buffer via `open_memstream` was already introduced in ch07/02 for backpatching. The peephole pass **reuses the same buffer** — after codegen has finished writing the asm, we scan and rewrite it once before flushing to stdout.
+The setup of accumulating assembly output into a memory buffer via `open_memstream` was already introduced in Section 7.2 for backpatching. The peephole pass **reuses the same buffer** — after codegen has finished writing the asm, we scan and rewrite it once before flushing to stdout.
 
 ![codegen → memory buffer → peephole → stdout](../../images/diagrams/en/fig-7-4.svg)
 
@@ -223,7 +223,7 @@ The three patterns we implemented **don't interfere with each other**:
 
 So whether `peephole_pushpop()` runs before or after `peephole_dead_after_ret()` doesn't change the result. In more complex optimizers, pass order does change the result (→ pass scheduling).
 
-## 7.4.8 Next
+## Next
 
 In the final section (`05_build.md`) we lay out the full diff of `optimize.c` and the `main.c` changes side-by-side, with before/after demos.
 

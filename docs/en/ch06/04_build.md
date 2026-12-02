@@ -143,6 +143,7 @@ New machinery:
 - **`emit_load(sz)` / `emit_store(sz)`**: size-aware 1/4/8-byte reads/writes.
 - **`globals` table**: symbol table for global variables.
 - **`strs` table**: string literals. Placed in `.rodata` with labels `.LSn:`.
+- **Pointer arithmetic error**: if either side of `+` / `-` is a pointer or an array, print `pointer arithmetic is not supported (use a[i])` and stop (6.2.4.3). `is_addr_type` tells whether a type is a pointer or an array.
 
 Key `gen_expr` cases:
 
@@ -365,7 +366,7 @@ By the end of Chapter 6, tiny-c covers most of the language spec we initially se
 - Control flow (`if`/`else`, `while`)
 - Function definitions, up to 6 parameters, recursion, mutual recursion, and external function calls like `printf`
 - Character literals, string literals
-- Pointer operations (`&`, `*`, `[]`)
+- Pointer operations (`&`, `*`, `[]`; pointer arithmetic with `+` / `-` is an error)
 
 **The compiler's main machinery** — lexer / parser / AST / codegen / lvalue-rvalue — we've built up over six chapters.
 

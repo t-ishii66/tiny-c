@@ -8,7 +8,7 @@ static FILE *out;
 static int label_count;
 static int stack_offset;
 
-/* Symbol tables */
+/* Symbol tables. LVar is internal to codegen.c — the AST never references it. */
 typedef struct LVar LVar;
 struct LVar {
     char *name;
@@ -18,9 +18,37 @@ struct LVar {
     LVar *next;
 };
 
-static LVar *locals;     /* per-function locals (head = most recent decl) */
-static LVar *globals;    /* program-wide globals */
-static int frame_size;   /* allocated frame depth; monotonic within a function */
+static LVar *locals;         /* in-scope locals (head = innermost recent decl) */
+static LVar *globals;        /* program-wide globals */
+static int frame_size;       /* current allocated frame depth */
+static int max_frame_size;   /* peak across all scopes — used for prologue backpatch */
+
+/* Block scope: the locals list itself represents the in-scope set.
+   On scope enter, save the locals head and frame_size; on exit, restore
+   both — that truncates locals (so block-internal names go out of scope)
+   and rewinds frame_size (so sibling blocks reuse stack slots). The
+   prologue's `subq $N` is written with max_frame_size (the peak), which
+   we update inside add_local. */
+#define MAX_SCOPE 64
+static LVar *scope_top[MAX_SCOPE];   /* locals head at scope entry */
+static int frame_save[MAX_SCOPE];    /* frame_size at scope entry */
+static int scope_depth;
+
+static void enter_scope(void) {
+    if (scope_depth >= MAX_SCOPE) {
+        fprintf(stderr, "scope nesting too deep\n");
+        exit(1);
+    }
+    scope_top[scope_depth] = locals;
+    frame_save[scope_depth] = frame_size;
+    scope_depth++;
+}
+
+static void exit_scope(void) {
+    scope_depth--;
+    locals = scope_top[scope_depth];
+    frame_size = frame_save[scope_depth];
+}
 
 /* String literal table — emit them in .rodata */
 typedef struct StrLit StrLit;
@@ -50,10 +78,13 @@ static void emit_pop(const char *reg) {
     stack_offset--;
 }
 
-/* Allocate a slot for a local; redeclaration is checked against the entire
-   per-function locals list (function-level scope, no block-level redeclaration). */
+/* Allocate a slot for a local. Redeclaration check is bounded by the current
+   scope (head ↓ to scope_top[depth-1]), so duplicates in different scopes
+   are allowed. frame_size grows; sibling scopes reuse slots because
+   exit_scope rewinds frame_size. max_frame_size tracks the peak. */
 static LVar *add_local(char *name, Type *type) {
-    for (LVar *v = locals; v; v = v->next) {
+    LVar *bound = (scope_depth > 0) ? scope_top[scope_depth - 1] : NULL;
+    for (LVar *v = locals; v != bound; v = v->next) {
         if (strcmp(v->name, name) == 0) {
             fprintf(stderr, "redeclared variable: %s\n", name);
             exit(1);
@@ -61,6 +92,7 @@ static LVar *add_local(char *name, Type *type) {
     }
     int sz = round_up_8(type_size(type));
     frame_size += sz;
+    if (frame_size > max_frame_size) max_frame_size = frame_size;
     LVar *v = calloc(1, sizeof(LVar));
     v->name = name;
     v->type = type;
@@ -84,7 +116,9 @@ static void add_global(char *name, Type *type) {
     globals = v;
 }
 
-/* Look up variable: locals first, then globals. */
+/* Look up variable: locals first (the list contains only currently in-scope
+   entries — exit_scope truncates), then globals. Innermost shadowing wins
+   because the most recent decl is at the head. */
 static LVar *find_var(char *name) {
     for (LVar *v = locals; v; v = v->next)
         if (strcmp(v->name, name) == 0) return v;
@@ -467,29 +501,6 @@ static void gen_expr(Node *node) {
     }
 }
 
-/* Phase 1: walk the function body and call add_local for every VAR_DECL,
-   so all locals have offsets and frame_size is final before the prologue. */
-static void collect_locals(Node *node) {
-    if (!node) return;
-    switch (node->kind) {
-    case NODE_VAR_DECL:
-        add_local(node->name, node->type);
-        break;
-    case NODE_BLOCK:
-        for (NodeList *l = node->stmts; l; l = l->next)
-            collect_locals(l->node);
-        break;
-    case NODE_IF:
-        collect_locals(node->then_body);
-        collect_locals(node->else_body);
-        break;
-    case NODE_WHILE:
-        collect_locals(node->body);
-        break;
-    default: break;
-    }
-}
-
 static void gen_stmt(Node *node) {
     switch (node->kind) {
     case NODE_RETURN:
@@ -499,8 +510,10 @@ static void gen_stmt(Node *node) {
         fprintf(out, "  ret\n");
         return;
     case NODE_VAR_DECL: {
+        /* Single pass: allocate the LVar here (with redeclared check + frame
+           growth), making the name visible immediately. */
+        LVar *v = add_local(node->name, node->type);
         if (!node->expr) return;  /* array or struct decl, no init */
-        LVar *v = find_var(node->name);
         int sz = value_size(v->type);    /* a struct cannot be initialized */
         fprintf(out, "  leaq -%d(%%rbp), %%rax\n", v->offset);
         emit_push();
@@ -513,8 +526,10 @@ static void gen_stmt(Node *node) {
         gen_expr(node->expr);
         return;
     case NODE_BLOCK:
+        enter_scope();
         for (NodeList *l = node->stmts; l; l = l->next)
             gen_stmt(l->node);
+        exit_scope();
         return;
     case NODE_IF: {
         int n = new_label();
@@ -551,42 +566,42 @@ static void gen_stmt(Node *node) {
     }
 }
 
+/* Width of the placeholder integer in `subq $N    , %rsp` — fixed so that the
+   backpatched value has the same byte length as the placeholder. 10 digits
+   covers any reasonable frame size (up to ~10 GB). */
+#define SUBQ_FRAME_WIDTH 10
+
 static void gen_func(Node *fn) {
     locals = NULL;
     frame_size = 0;
+    max_frame_size = 0;
     stack_offset = 0;
+    scope_depth = 0;
 
-    /* Phase 1: register parameters and walk body to allocate all local slots. */
-    int n_params = 0;
-    for (NodeList *l = fn->params; l; l = l->next) {
-        Type *t = l->node->type;
-        if (t->st && !t->is_pointer) {
-            fprintf(stderr, "struct parameter is not supported (pass a pointer): %s\n", l->node->name);
-            exit(1);
-        }
-        add_local(l->node->name, t);
-        n_params++;
-    }
-    if (n_params > 6) {
-        fprintf(stderr, "too many parameters (max 6): %s\n", fn->name);
-        exit(1);
-    }
-    collect_locals(fn->body);
-
-    int aligned_frame = (frame_size + 15) & ~15;
-
-    /* Phase 2: prologue */
     fprintf(out, "  .globl %s\n", fn->name);
     fprintf(out, "%s:\n", fn->name);
     fprintf(out, "  pushq %%rbp\n");
     fprintf(out, "  movq %%rsp, %%rbp\n");
-    if (aligned_frame > 0)
-        fprintf(out, "  subq $%d, %%rsp\n", aligned_frame);
 
-    /* Spill register arguments to their slots. */
+    /* Backpatch slot for the prologue's `subq $N, %rsp`. We don't know N yet
+       (depends on max_frame_size which grows during the body), so write a
+       fixed-width placeholder, remember its byte position, and overwrite the
+       digits at the end of this function. */
+    long subq_pos = ftell(out);
+    fprintf(out, "  subq $%-*d, %%rsp\n", SUBQ_FRAME_WIDTH, 0);
+
+    enter_scope();   /* function scope: parameters live here */
+
+    /* Single-pass: parameters are added to locals and spilled in one loop. */
+    int n_params = 0;
     int i = 0;
     for (NodeList *l = fn->params; l; l = l->next) {
-        LVar *v = find_var(l->node->name);
+        Type *pt = l->node->type;
+        if (pt->st && !pt->is_pointer) {
+            fprintf(stderr, "struct parameter is not supported (pass a pointer): %s\n", l->node->name);
+            exit(1);
+        }
+        LVar *v = add_local(l->node->name, pt);
         Type *t = v->type;
         int sz = t->is_pointer ? 8 : 4;  /* int/char param spill as int (4 bytes) */
         if (sz == 8)
@@ -594,15 +609,33 @@ static void gen_func(Node *fn) {
         else
             fprintf(out, "  movl %s, -%d(%%rbp)\n", arg_regs32[i], v->offset);
         i++;
+        n_params++;
+    }
+    if (n_params > 6) {
+        fprintf(stderr, "too many parameters (max 6): %s\n", fn->name);
+        exit(1);
     }
 
-    /* Phase 3: body */
+    /* Body: gen_stmt emits asm, grows frame_size in NODE_VAR_DECL, and
+       enters/exits scopes in NODE_BLOCK so sibling scopes reuse slots. */
     gen_stmt(fn->body);
+
+    exit_scope();
 
     /* Implicit return 0 */
     fprintf(out, "  movl $0, %%eax\n");
     fprintf(out, "  leave\n");
     fprintf(out, "  ret\n");
+
+    /* Backpatch the prologue's subq with the now-known frame size peak. */
+    int aligned_frame = (max_frame_size + 15) & ~15;
+    long here = ftell(out);
+    if (fseek(out, subq_pos, SEEK_SET) != 0) {
+        fprintf(stderr, "backpatch: output stream is not seekable\n");
+        exit(1);
+    }
+    fprintf(out, "  subq $%-*d, %%rsp\n", SUBQ_FRAME_WIDTH, aligned_frame);
+    fseek(out, here, SEEK_SET);
 }
 
 /* Output a string literal as .LSn: with byte data. */

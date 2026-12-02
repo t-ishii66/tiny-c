@@ -479,7 +479,7 @@ FUNC_DEF main                       <-- main: label + prologue + epilogue
 
 Compared to ch02, the only difference is that leaves can be `IDENT` instead of `INT_LIT`. From `gen_expr`'s perspective, `INT_LIT` becomes `movl $constant, %eax` and `IDENT` becomes `movl address, %eax`. Both honor the same contract: "leave the value in `%eax`."
 
-## 3.3.10 Next
+## Next
 
 Chapter 4 adds **branches (`if`/`else`)** and **loops (`while`)**, the comparison operators (`< <= > >= == !=`), and logical negation `!`. The new codegen tools are **labels** and **conditional jumps**.
 

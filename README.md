@@ -89,7 +89,7 @@ Test cases are organized by chapter prefix (`01_*.c` through `07_*.c`).
 | Arrays | 1-D only (`int a[10];`) |
 | Pointers | 1 level only (`int *p`) |
 
-Deliberately excluded: `for`, `switch`, `&&`, `||`, structs, float, preprocessor, etc.
+Deliberately excluded: `for`, `switch`, `&&`, `||`, structs, pointer arithmetic (`p + i`; write `a[i]`), float, preprocessor, etc.
 
 
 

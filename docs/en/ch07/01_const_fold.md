@@ -200,7 +200,7 @@ PROGRAM
 
 `x + 0` becomes `x`, `x * 1` becomes `x`, and the surrounding `+` collapses to `x + x`.
 
-## 7.1.7 Next
+## Next
 
 AST-level optimization is done. In the next section (`02_backpatch.md`) we step away from optimization briefly to introduce **backpatching** — in ch06, Phase 1 determined `frame_size` first and then wrote the prologue, but if codegen output is buffered in memory we can "write `subq $N, %rsp` with a placeholder first, then fill in N later." Phase 1 disappears and codegen becomes single-pass.
 

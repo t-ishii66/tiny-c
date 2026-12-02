@@ -292,7 +292,7 @@ After the subsequent `pushq %rax` (to save `f(2)`'s result), `stack_offset = 1`.
 
 Before the second `call f` (= `f(1)`), we detect `stack_offset = 1` → emit `subq $8, %rsp` to pad. After `call`, `addq $8, %rsp` to undo it.
 
-## 5.5.9 Next
+## Next
 
 Chapter 6 adds **pointers and arrays**. `&x`, `*p`, `a[i]`, string literals, global variables. Codegen for addresses (`gen_addr`), the symmetry between `*` and `&`, and address arithmetic for array access.
 

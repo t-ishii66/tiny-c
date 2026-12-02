@@ -174,7 +174,7 @@ When the inner `}` runs `exit_scope`, `locals` rolls back up to the outer x, and
 | Slot reuse | none | yes (across sibling blocks) |
 | `add_local` scan range | all of locals | current scope only |
 
-## 7.3.8 Next
+## Next
 
 In the next section (`04_peephole.md`) we cover the last optimization piece — **peephole optimization**, which looks at the emitted asm and rewrites adjacent instructions. Like backpatching, it works on the memory buffer.
 

@@ -2,8 +2,8 @@ CC      = gcc
 CFLAGS  = -Wall -g -Isrc -Ibuild
 BUILD   = build
 
-SRCS    = src/ast.c src/codegen.c src/main.c
-OBJS    = $(BUILD)/ast.o $(BUILD)/codegen.o $(BUILD)/main.o \
+SRCS    = src/ast.c src/codegen.c src/optimize.c src/main.c
+OBJS    = $(BUILD)/ast.o $(BUILD)/codegen.o $(BUILD)/optimize.o $(BUILD)/main.o \
           $(BUILD)/parser.tab.o $(BUILD)/lex.yy.o
 
 tinyc: $(OBJS)

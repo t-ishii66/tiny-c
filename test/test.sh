@@ -6,6 +6,8 @@
 #   2. If host can run x86-64 Linux binaries, assemble with gcc and execute
 #   3. Compare exit code against `// expect: N` and stdout against `// output: TEXT`
 #
+# A case with `// error: MESSAGE` must instead fail to compile, printing MESSAGE.
+#
 # On non-x86-Linux hosts the run step is skipped (asm-only check still happens).
 
 set -u
@@ -39,12 +41,31 @@ for src in "$CASES"/*.c; do
 
     expect_code=""
     expect_out=""
+    expect_err=""
     while IFS= read -r line; do
         case "$line" in
             "// expect: "*) expect_code="${line#// expect: }" ;;
             "// output: "*) expect_out="${line#// output: }" ;;
+            "// error: "*)  expect_err="${line#// error: }" ;;
         esac
     done < "$src"
+
+    # Error case: tinyc must fail and print the expected message.
+    if [ -n "$expect_err" ]; then
+        if "$TINYC" "$src" > /dev/null 2> "$TMP/$name.err"; then
+            printf "FAIL %-20s (tinyc should have failed)\n" "$name"
+            fail=$((fail+1))
+            fails+=("$name")
+        elif grep -qF -- "$expect_err" "$TMP/$name.err"; then
+            printf "PASS %-20s (error as expected)\n" "$name"
+            pass=$((pass+1))
+        else
+            printf "FAIL %-20s (wrong error: %s)\n" "$name" "$(cat "$TMP/$name.err")"
+            fail=$((fail+1))
+            fails+=("$name")
+        fi
+        continue
+    fi
 
     # Step 1: compile to asm. tinyc must succeed.
     if ! "$TINYC" "$src" > "$asm" 2> "$TMP/$name.err"; then

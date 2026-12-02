@@ -383,7 +383,7 @@ The file list:
 From Chapter 2 onward, we'll add flesh to this skeleton by extending lexer / parser / AST / codegen.
 
 
-## 1.6.8 Next
+## Next
 
 In the next chapter, we make the compiler handle arithmetic expressions like `return 2 + 3 * 4;`. The themes are: how grammar expresses precedence, and how to manage multiple intermediate values.
 

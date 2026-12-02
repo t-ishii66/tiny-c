@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 428 160" width="428" height="160" font-family="'Hiragino Sans','Hiragino Kaku Gothic ProN','Noto Sans JP','Yu Gothic',Meiryo,sans-serif" font-size="14" fill="#1a202c">
+  <style>
+    .mem  { fill: #eef3fb; stroke: #4a6fa5; stroke-width: 1.5; }
+    .pad  { fill: url(#hatch); stroke: #a0aec0; stroke-width: 1.5; stroke-dasharray: 5 4; }
+    .byte { stroke: #4a6fa5; stroke-width: 0.8; stroke-opacity: 0.35; }
+    .bytep { stroke: #a0aec0; stroke-width: 0.8; stroke-opacity: 0.5; }
+    .code { font-family: SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace; }
+    .addr { font-size: 12px; fill: #718096; }
+    .off  { font-size: 12px; fill: #b86b14; font-weight: bold; }
+    .note { font-size: 13px; fill: #2d3748; }
+    .dim  { font-size: 12px; fill: #718096; }
+  </style>
+  <defs>
+    <pattern id="hatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="8" height="8" fill="#f7f8fa"/>
+      <line x1="0" y1="0" x2="0" y2="8" stroke="#d5dbe3" stroke-width="3"/>
+    </pattern>
+  </defs>
+  <rect width="428" height="160" fill="#ffffff"/>
+  <text class="addr" x="20" y="34">オフセット</text>
+  <text class="off" x="128" y="34" text-anchor="middle">0</text>
+  <text class="addr" x="164" y="34" text-anchor="middle">1</text>
+  <text class="addr" x="200" y="34" text-anchor="middle">2</text>
+  <text class="addr" x="236" y="34" text-anchor="middle">3</text>
+  <text class="off" x="272" y="34" text-anchor="middle">4</text>
+  <text class="addr" x="308" y="34" text-anchor="middle">5</text>
+  <text class="addr" x="344" y="34" text-anchor="middle">6</text>
+  <text class="addr" x="380" y="34" text-anchor="middle">7</text>
+  <rect class="mem" x="110" y="46" width="144" height="44"/>
+  <line class="byte" x1="146" y1="46" x2="146" y2="90"/>
+  <line class="byte" x1="182" y1="46" x2="182" y2="90"/>
+  <line class="byte" x1="218" y1="46" x2="218" y2="90"/>
+  <text class="code" x="182" y="73" text-anchor="middle" font-weight="bold" stroke="#eef3fb" stroke-width="6" paint-order="stroke">x</text>
+  <text class="dim" x="182" y="108" text-anchor="middle">4 バイト</text>
+  <rect class="mem" x="254" y="46" width="144" height="44"/>
+  <line class="byte" x1="290" y1="46" x2="290" y2="90"/>
+  <line class="byte" x1="326" y1="46" x2="326" y2="90"/>
+  <line class="byte" x1="362" y1="46" x2="362" y2="90"/>
+  <text class="code" x="326" y="73" text-anchor="middle" font-weight="bold" stroke="#eef3fb" stroke-width="6" paint-order="stroke">y</text>
+  <text class="dim" x="326" y="108" text-anchor="middle">4 バイト</text>
+  <text class="note" x="20" y="144"><tspan class="code">struct Point</tspan>: <tspan class="code">x</tspan> はオフセット 0、<tspan class="code">y</tspan> は 4。サイズは 8 バイト</text>
+</svg>

@@ -128,7 +128,7 @@ int main() {
 }
 ```
 
-`s[n]` reads one byte at a time at the char level (we handle the type-dependent pointer arithmetic internally).
+`s[n]` reads one byte at a time at the char level. Because `s` has type `char *`, the element size the index `n` is multiplied by is 1 (it would be 4 for `int *`). That holds only for the `[]` form, though: writing `*(s + n)` is a compile error (6.2.4.3).
 
 ## The AST gets new shapes
 

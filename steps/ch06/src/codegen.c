@@ -109,6 +109,11 @@ static void gen_expr(Node *node);
 static void gen_addr(Node *node);
 static void gen_stmt(Node *node);
 
+/* Pointers and arrays both act as an address. */
+static int is_addr_type(Type *t) {
+    return t && (t->is_pointer || t->is_array);
+}
+
 /* Type of an expression — needed for choosing load size and array decay.
    We track variable types in symbol tables; for derived expressions we
    infer from operator structure. */
@@ -302,6 +307,13 @@ static void gen_expr(Node *node) {
         return;
     }
     case NODE_BINARY:
+        /* Pointer arithmetic (p + i, p - q, ...) is left to chapter 8.
+           addl/subl are 32-bit and would cut off the upper half of an address. */
+        if ((node->op == '+' || node->op == '-') &&
+            (is_addr_type(expr_type(node->lhs)) || is_addr_type(expr_type(node->rhs)))) {
+            fprintf(stderr, "pointer arithmetic is not supported (use a[i])\n");
+            exit(1);
+        }
         gen_expr(node->rhs);
         emit_push();
         gen_expr(node->lhs);
