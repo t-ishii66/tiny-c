@@ -29,7 +29,7 @@
 
   <!-- ===== ① ===== -->
   <rect class="panel" x="10" y="10" width="620" height="345" rx="6"/>
-  <text class="head" x="24" y="36">① struct Node *next まで読んだとき</text>
+  <text class="head" x="24" y="36">① struct Node *next; まで読んだとき</text>
   <text class="code" x="40" y="60">struct Node { int val; struct Node *next;</text>
   <text class="mark" x="372" y="60">← ここまで</text>
 

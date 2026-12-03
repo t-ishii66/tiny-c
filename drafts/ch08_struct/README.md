@@ -25,7 +25,7 @@
 - 8.1.2 の [images/fig-8-3.svg](images/fig-8-3.svg): `struct T { char *p; char c; }` のサイズ。`c` の直後 9 を、メンバのアラインメントの最大値 8 の倍数に切り上げて 16（末尾に 7 バイトの隙間）。下段は `struct T a[2]` で、`a[1]` が 16 から始まる
 - 8.1.3 の [images/fig-8-4.svg](images/fig-8-4.svg): `struct Node` と変数 `n`、`p` が、コンパイラの中の `Type` / `Struct` / `Member` でどう表されるか
 - 8.1.4 の [images/fig-8-5.svg](images/fig-8-5.svg): `align_up(n, 4)` を数直線で。3 を足してから、4 の倍数（帯の左端）に切り捨てる
-- 8.2.1 の [images/fig-8-6.svg](images/fig-8-6.svg): `struct Node` の定義を読むあいだの上下 2 コマ（どちらもオブジェクト全体を同じ配置で描く）。① `struct Node *next` で `get_struct` が空の `Struct Node` を作り、② `};` で `define_struct` が同じ箱にメンバとサイズを書き込む
+- 8.2.1 の [images/fig-8-6.svg](images/fig-8-6.svg): `struct Node` の定義を読むあいだの上下 2 コマ（どちらもオブジェクト全体を同じ配置で描く）。① `struct Node *next;` で `get_struct` が空の `Struct Node` を作り、② `};` で `define_struct` が同じ箱にメンバとサイズを書き込む
 - 8.2.1 の [images/fig-8-7.svg](images/fig-8-7.svg): `elem_size` が T のサイズをどこから取るか。左が `int *q`（`Type` の `base_size` = 4）、右が `struct Node *p`（`st` の先の `Struct` の `size` = 16）
 - 8.4.2 の [images/fig-8-8.svg](images/fig-8-8.svg): `struct S a[2]` の配置。`a + 0` と `a + 1` が 16 バイト（1 要素ぶん）離れたところを指す。要素の中には `struct S` のメンバを薄く描いた。
 
