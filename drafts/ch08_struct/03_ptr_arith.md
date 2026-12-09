@@ -20,7 +20,7 @@ struct S a[2];
 
 `a[1]` は、`a[0]` の 16 バイト後ろにある。だから `a + 1` も、`a` の先頭アドレスに 1 ではなく 16 を足した値でなければならない。
 
-![struct S a[2] の配置: a + 0 は a[0] の先頭、a + 1 は 16 バイト後ろの a[1] の先頭を指す](images/fig-8-8.svg)
+![struct S a[2] の配置: a + 0 は a[0] の先頭、a + 1 は 16 バイト後ろの a[1] の先頭を指す](images/fig-8-9.svg)
 
 `int` だけを扱っていた第6章では、要素サイズは 1 か 4 しかなく、「4 を掛ける」は特別なことに見えなかった。構造体が入ると、要素サイズは 16 にも 24 にもなる。「`+ 1` は 1 要素ぶん進む」という C の約束を守るには、**型から要素サイズを読むしかない**。
 
@@ -59,7 +59,7 @@ static void gen_ptr_arith(Node *node) {
         fprintf(stderr, "unsupported pointer arithmetic\n");   /* p + q、i - p */
         exit(1);
     }
-    int es = elem_size(expr_type(ptr));        /* 要素サイズ（8.1.5） */
+    int es = elem_size(expr_type(ptr));        /* 要素サイズ（8.1.7） */
     gen_expr(ptr);                             /* %rax = p の値（アドレス） */
     emit_push();
     gen_expr(idx);                             /* %eax = i */

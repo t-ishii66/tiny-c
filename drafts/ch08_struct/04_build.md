@@ -20,11 +20,11 @@ ch08 の差分を、土台にした ch07 との対比で並べる（行数は空
 "."         { return '.'; }                                   /* 追加 */
 ```
 
-`->` は `-` と `>` の 2 文字だが、flex は一番長く一致する規則を選ぶので、`"-"` の規則より `"->"` が勝つ。`p - >` のように間に空白があれば、`-` と `>` に分かれる。
+説明は 8.1.4 で見た。`struct` は識別子の規則より前に、`->` は最長一致で `-` に勝つ。
 
 ## 8.4.2 parser.y — 構造体の定義、型、後置演算子
 
-差分の多くは、8.1.7（構造体の定義と型、変数の宣言）と 8.2.4（`postfix` 規則）で全文を見た。ここでは、まだ見ていない宣言部と `top_levels` だけを載せる。完全版は `steps/ch08/src/parser.y`。
+差分の多くは、8.1.5（構造体の定義と型、変数の宣言）と 8.2.4（`postfix` 規則）で全文を見た。ここでは、まだ見ていない宣言部と `top_levels` だけを載せる。完全版は `steps/ch08/src/parser.y`。
 
 ```yacc
 %union {
@@ -49,10 +49,10 @@ top_levels
 
 | 規則 | 変更 | 本文 |
 |------|------|------|
-| `top_level` | 構造体の定義 `STRUCT IDENT '{' members '}' ';'` を追加。グローバル変数の 2 つの規則は、先頭で `require_defined` を呼ぶ | 8.1.7、8.1.6 |
-| `members` | 新しい規則。メンバの宣言（ふつうの形と配列の形）を並べる | 8.1.7 |
-| `type` | `STRUCT IDENT` と `STRUCT IDENT '*'` を追加 | 8.1.7 |
-| `stmt` | 初期化子なしの宣言 `type IDENT ';'`（構造体だけ）を追加。ローカル変数の規則は、先頭で `require_defined` を呼ぶ | 8.1.7、8.1.6 |
+| `top_level` | 構造体の定義 `STRUCT IDENT '{' members '}' ';'` を追加。グローバル変数の 2 つの規則は、先頭で `require_defined` を呼ぶ | 8.1.5、8.1.8 |
+| `members` | 新しい規則。メンバの宣言（ふつうの形と配列の形）を並べる | 8.1.5 |
+| `type` | `STRUCT IDENT` と `STRUCT IDENT '*'` を追加 | 8.1.5 |
+| `stmt` | 初期化子なしの宣言 `type IDENT ';'`（構造体だけ）を追加。ローカル変数の規則は、先頭で `require_defined` を呼ぶ | 8.1.5、8.1.8 |
 | `unary` / `postfix` / `primary` | `postfix` 規則を新しく作り、`a[i]`、`s.x`、`p->x` をまとめる。`unary` は `primary` の代わりに `postfix` を使い、`primary` からは `IDENT '[' expr ']'` を外す | 8.2.4 |
 
 bison の衝突（conflict）は増えない。`%expect 1`（dangling-else）のままでよい。
@@ -79,7 +79,7 @@ Member *new_member(char *name, Type *type, Member *next);
 Node *new_member_ref(Node *lhs, char *name);  /* NODE_MEMBER（追加） */
 ```
 
-`ast.c` の追加の大半は、8.1.4 の `define_struct` と、8.1.5 の `get_struct` と `elem_size`、8.1.6 の `require_defined` だ。`type_struct` は `base_size` を設定しない（構造体のサイズは `st->size` だけにある）。`type_size` も `elem_size` を通すので、構造体の変数や配列の大きさは `st->size` から決まる。`--dump-ast` も `MEMBER .x` と `struct S*` を表示するようにした。
+`ast.c` の追加の大半は、8.1.6 の `define_struct` と、8.1.7 の `get_struct` と `elem_size`、8.1.8 の `require_defined` だ。`type_struct` は `base_size` を設定しない（構造体のサイズは `st->size` だけにある）。`type_size` も `elem_size` を通すので、構造体の変数や配列の大きさは `st->size` から決まる。`--dump-ast` も `MEMBER .x` と `struct S*` を表示するようにした。
 
 ## 8.4.4 codegen.c — 3 つの変更
 
