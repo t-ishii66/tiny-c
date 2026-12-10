@@ -1,26 +1,22 @@
 # 8.4 完全形とビルド
 
-ch08 の差分を、土台にした ch07 との対比で並べる（行数は空行を除く）。最後に、構造体のプログラムを動かして、生成されたアセンブリを読む。
+第7章で完成したコンパイラ（最適化、バックパッチ、ブロックスコープ、ピープホール）に足した変更を、ファイルごとに並べる（行数は空行を除く）。最後に、構造体のプログラムを動かして、生成されたアセンブリを読む。
 
-| ファイル | 追加 | 削除 |
-|----------|------|------|
-| `lexer.l` | 3 | 0 |
-| `parser.y` | 31 | 10 |
-| `ast.h` | 32 | 3 |
-| `ast.c` | 105 | 5 |
-| `codegen.c` | 145 | 47 |
-| `optimize.c` | 5 | 0 |
-| `main.c` / `Makefile` | 0 | 0 |
+| ファイル | 変更 | 追加 | 削除 |
+|----------|------|------|------|
+| `lexer.l` | `struct` キーワードと、`->`・`.` の 2 記号（8.1.4） | 3 | 0 |
+| `parser.y` | 構造体の定義と、`struct S` / `struct S *` の型（8.1.5）。`a[i]`、`s.x`、`p->x` をまとめて読む `postfix` 規則（8.2.4） | 31 | 10 |
+| `ast.h` | `Type.st`、`Struct`、`Member`（8.1.3）と、`NODE_MEMBER`（8.2.1） | 32 | 3 |
+| `ast.c` | 構造体の表と、オフセットを決める `define_struct`（8.1.6〜8.1.8） | 105 | 5 |
+| `codegen.c` | `s.x` のアドレス（8.2 節）。**ポインタ算術**（8.3.3、8.3.4）。**ポインタの比較を 64 ビットに**（8.3.5）。構造体を丸ごと値として使う式はエラー（8.2.6） | 145 | 47 |
+| `optimize.c` | `s.x` の中にある添字やポインタの式も畳み込む（8.4.5） | 5 | 0 |
+| `main.c` / `Makefile` | 変更なし | 0 | 0 |
+
+第6章で入れ、第7章まで残っていたポインタ算術のエラー（6.2.4.3）は、正しい実装に置き換わった。**第7章のバックパッチ、ブロックスコープ、ピープホールは、手を入れなくても構造体のプログラムにそのまま働く**（AST の最適化だけは、新しいノードをたどる 5 行を足す）。
 
 ## 8.4.1 lexer.l — 1 キーワードと 2 記号
 
-```flex
-"struct"    { return STRUCT; }                                /* 追加 */
-"->"        { return ARROW; }                                 /* 追加 */
-"."         { return '.'; }                                   /* 追加 */
-```
-
-説明は 8.1.4 で見た。`struct` は識別子の規則より前に、`->` は最長一致で `-` に勝つ。
+8.1.4 の 3 行（`struct`、`->`、`.`）を足すだけだ。
 
 ## 8.4.2 parser.y — 構造体の定義、型、後置演算子
 
@@ -79,7 +75,7 @@ Member *new_member(char *name, Type *type, Member *next);
 Node *new_member_ref(Node *lhs, char *name);  /* NODE_MEMBER（追加） */
 ```
 
-`ast.c` の追加の大半は、8.1.6 の `define_struct` と、8.1.7 の `get_struct` と `elem_size`、8.1.8 の `require_defined` だ。`type_struct` は `base_size` を設定しない（構造体のサイズは `st->size` だけにある）。`type_size` も `elem_size` を通すので、構造体の変数や配列の大きさは `st->size` から決まる。`--dump-ast` も `MEMBER .x` と `struct S*` を表示するようにした。
+`ast.c` の追加の大半は、8.1.6 の `define_struct` と、8.1.7 の `get_struct` と `elem_size`、8.1.8 の `require_defined` だ。`type_struct` は `base_size` を設定せず、`type_size` も `elem_size` を通す（8.1.7）。`--dump-ast` も `MEMBER .x` と `struct S*` を表示するようにした。
 
 ## 8.4.4 codegen.c — 3 つの変更
 
@@ -168,27 +164,37 @@ largest: r[2], area 9
 
 （`rects.c` は第8章の表紙のコード。この章で加えた部品をひととおり使っている）
 
-### 構造体の配列とポインタ算術
+### 連結リスト
+
+8.1 節から使ってきた `struct Node` で、連結リストの値を足し合わせる。
 
 ```c
-struct S { char c; int n; char *s; };
+struct Node { int val; struct Node *next; };
+
+int sum(struct Node *p) {
+    int s = 0;
+    while (p != 0) {
+        s = s + p->val;
+        p = p->next;
+    }
+    return s;
+}
 
 int main() {
-    struct S a[2];
-    a[1].c = 'A';
-    a[1].n = 7;
-    a[1].s = "hi";
-    struct S *p = &a[1];
-    return (p - a) * 100 + p->n + p->s[1] - 'i' + (a + 1)->c - 'A';
+    struct Node n[3];
+    n[0].val = 1; n[0].next = &n[1];
+    n[1].val = 2; n[1].next = &n[2];
+    n[2].val = 3; n[2].next = 0;
+    return sum(&n[0]);
 }
 ```
 
 ```bash
-$ ./tinyc layout.c > layout.s && gcc -o layout layout.s && ./layout; echo $?
-107
+$ ./tinyc list.c > list.s && gcc -o list list.s && ./list; echo $?
+6
 ```
 
-`p - a` が 1（要素）、`p->n` が 7、`p->s[1]` が `'i'`、`(a + 1)->c` が `'A'` なので、1 × 100 + 7 + 0 + 0 = 107。`p->s[1]` は、8.2.4 の `postfix` 規則がなければ書けない。
+`p->val` と `p->next` は 8.2.3、`while (p != 0)` の 64 ビットの比較は 8.3.5 で見たコードになる。
 
 ### エラーになる例
 
@@ -197,19 +203,19 @@ $ ./tinyc assign.c
 struct value is not supported (use s.x or &s)
 ```
 
-（`assign.c` は `struct P a; struct P b; a = b;` を含むプログラム。ほかの例は 8.2.6 の表のとおり）
+（`assign.c` は `n[0] = n[1];` を含むプログラム。ほかの例は 8.2.6 の表のとおり）
 
 ### 第7章の仕組みと一緒に動く
 
 ```c
-struct P { int x; int y; };
+struct Point { int x; int y; };
 
 int main() {
     int r = 0;
-    { struct P a; a.x = 10; a.y = 20; r = r + a.x + a.y; }
-    { struct P b; b.x = 3; b.y = 4; r = r + b.x * b.y; }
-    struct P arr[3];
-    struct P *p = &arr[0];
+    { struct Point a; a.x = 10; a.y = 20; r = r + a.x + a.y; }
+    { struct Point b; b.x = 3; b.y = 4; r = r + b.x * b.y; }
+    struct Point arr[3];
+    struct Point *p = &arr[0];
     arr[2].x = 5;
     (p + (1 + 1))->x = (p + (1 + 1))->x + 1;
     (p + 0)->y = 7;
@@ -299,7 +305,7 @@ main:
 ## 8.4.9 ここまでで作ったもの
 
 - **構造体**: 定義、ローカル変数・グローバル変数、構造体へのポインタ、構造体の配列、構造体の中の構造体、配列のメンバ、自分を指すポインタ（連結リスト）
-- **メンバへのアクセス**: `s.x`、`p->x`、`a[i].x`、`p->s[1]`、`p->vals[i]`
+- **メンバへのアクセス**: `s.x`、`p->x`、`n[i].val`、`p->pt[1].y`
 - **ポインタ算術**: `p + i`、`i + p`、`p - i`、`p - q`。要素サイズでスケーリングし、64 ビットで計算する
 - **ポインタの比較**: `p == q`、`p != 0`、`if (p)` を 64 ビットで比べる
 
@@ -307,8 +313,8 @@ main:
 
 ## まとめ
 
-- 構造体のメンバは宣言の順に並び、各メンバは自分のアラインメントの倍数に置かれる。構造体のサイズはアラインメントの倍数に切り上げる。
-- `Type` に、構造体を指す `st` を足した。構造体の型はサイズを持たず、サイズは `st->size` の 1 か所にだけある。要素サイズは `elem_size` で読むので、`a[i]` のスケーリングも構造体の配列でそのまま動く。定義の途中の構造体を指すポインタ（連結リストの `next`）も、特別扱いなしに書ける。
+- 構造体のメンバは宣言の順に並び、各メンバは自分のアラインメントの倍数に置かれる。構造体のサイズは、メンバのアラインメントの最大値の倍数に切り上げる。
+- `Type` に、構造体を指す `st` を足した。構造体のサイズは `Type` に写さず、`st` の先の `size` の 1 か所にだけ置く。要素サイズは `elem_size` で読むので、`a[i]` のスケーリングも構造体の配列でそのまま動く。定義の途中の構造体を指すポインタ（連結リストの `next`）も、特別扱いなしに書ける。
 - `s.x` のアドレスは `&s + オフセット`。`p->x` は parser で `(*p).x` に書き換えるので、専用のコードは要らない。
 - 構造体を丸ごと 1 つの値として読み書きする式は、`value_size` でエラーにする。
 - ポインタ算術は `NODE_INDEX` の写しで、`movslq` → `imulq $要素サイズ` → `addq`。`p - q` は `subq` → `cqto` → `idivq`。

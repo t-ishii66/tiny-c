@@ -53,7 +53,7 @@ case NODE_MEMBER:
 | `return s.x;`（rvalue） | `gen_expr(MEMBER)` → `gen_addr(MEMBER)` + load | `&s + offset` から load |
 | `&s.x` | `UNARY &` → `gen_addr(MEMBER)` | `&s + offset` そのもの |
 
-読み書きのサイズは、メンバの型で決まる。`struct S { char c; int n; char *s; }` なら、`c` は `movb` / `movsbl`（1 バイト）、`n` は `movl`（4 バイト）、`s` は `movq`（8 バイト）になる。これも第6章の `emit_load` / `emit_store` のままだ。
+読み書きのサイズは、メンバの型で決まる。`struct Node` なら、`val` は `movl`（4 バイト）、`next` は `movq`（8 バイト）になる。`char` のメンバなら `movb` / `movsbl`（1 バイト）だ。これも第6章の `emit_load` / `emit_store` のままだ。
 
 ## 8.2.3 `p->x` は `(*p).x`
 
@@ -99,7 +99,7 @@ MEMBER .val
 
 ## 8.2.4 後置演算子をつなげる ── `postfix` 規則
 
-構造体が入ると、`a[i].x`、`p->s[1]`、`p->rb.x` のように、添字とメンバのアクセスを続けて書きたくなる。第6章の文法では、添字は `IDENT '[' expr ']'` で、変数名の直後にしか書けなかった。
+構造体が入ると、`n[i].val` や、表紙の `rects.c` の `p->pt[1].y` のように、添字とメンバのアクセスを続けて書きたくなる。第6章の文法では、添字は `IDENT '[' expr ']'` で、変数名の直後にしか書けなかった。
 
 そこで、後ろに付く演算子（後置演算子）をまとめた `postfix` 規則を作る。
 
@@ -118,21 +118,20 @@ postfix
     ;
 ```
 
-`primary` から `IDENT '[' expr ']'` を外し、`postfix` に移した。**`postfix` は左再帰なので、左から順にくっつく**。`p->rb.y` は `(p->rb).y`、`a[i].x` は `(a[i]).x` になる。
+`primary` から `IDENT '[' expr ']'` を外し、`postfix` に移した。**`postfix` は左再帰なので、左から順にくっつく**。`n[i].val` は `(n[i]).val`、`p->pt[1].y` は `((p->pt)[1]).y` になる。`p->pt[1].y` の AST は次のとおり。
 
-優先順位も C と同じになる。後置演算子は単項演算子より強いので、`&s.x` は `&(s.x)`、`*p.x` は `*(p.x)` と読まれる（`*p.x` は `p` がポインタならエラー。`(*p).x` か `p->x` と書く）。
-
-入れ子のメンバ `p->rb.y`（`struct Rect` の `rb` はオフセット 8、`struct Point` の `y` はオフセット 4）は、オフセットを 2 回足す。
-
-```asm
-  leaq -8(%rbp), %rax     # %rax = &p
-  movq (%rax), %rax       # %rax = p
-  addq $8, %rax           # %rax = &p->rb
-  addq $4, %rax           # %rax = &p->rb.y
-  movl (%rax), %eax       # %eax = p->rb.y
+```
+MEMBER .y
+  INDEX
+    MEMBER .pt
+      UNARY *
+        IDENT p
+    INT_LIT 1
 ```
 
-`addq $12` 1 回にまとめることもできるが、tiny-c はメンバ 1 つにつき `addq` 1 回の素直なコードを出す。
+下から読むと、`*p`（8.2.3）、`.pt`、`[1]`、`.y` の順に、後置演算子が 1 つずつ外側に重なっている。このコードは 8.2.7 で読む。
+
+優先順位も C と同じになる。後置演算子は単項演算子より強いので、`&s.x` は `&(s.x)`、`*p.x` は `*(p.x)` と読まれる（`*p.x` は `p` がポインタならエラー。`(*p).x` か `p->x` と書く）。
 
 ## 8.2.5 型の推論 ── 構造体の情報を運ぶ
 
@@ -190,34 +189,34 @@ static int value_size(Type *t) {
 }
 ```
 
-配列の行は、配列への代入（`b.name = "hi";` や `int a[3]; a = 0;`）を止めるためにある。配列を読むときは、`value_size` を呼ぶ前にアドレスへ decay させるので（6.2.6.1、8.2.7）、ここに配列が来るのは代入のときだけだ。第6章のコンパイラは、配列への代入を黙って先頭の要素への store にしていたが、ここで止まるようになる。
+配列の行は、配列への代入（`r.pt = 0;` や `int a[3]; a = 0;`）を止めるためにある。配列を読むときは、`value_size` を呼ぶ前にアドレスへ decay させるので（6.2.6.1、8.2.7）、ここに配列が来るのは代入のときだけだ。第6章のコンパイラは、配列への代入を黙って先頭の要素への store にしていたが、ここで止まるようになる。
 
 load と store のサイズを決める箇所（`IDENT`、`*p`、`a[i]`、`s.x` の読み出しと、代入と、初期化子付きの宣言）は、すべてこの `value_size` を通す。もしこの関数がないと、16 バイトの構造体を `emit_load(16)` で読もうとして、`movq`（8 バイト）で半分だけ読む、という間違ったコードを黙って出してしまう。
 
-止まる例と、出るメッセージ:
+止まる例と、出るメッセージ（`n` は `struct Node n[3];`、`p` は `struct Node *p`、`r` は `struct Rect r;`）:
 
 | 書き方 | メッセージ |
 |--------|------------|
-| `a = b;`（構造体の代入） | `struct value is not supported (use s.x or &s)` |
-| `struct P a = 0;`（構造体の初期化子） | `struct value is not supported (use s.x or &s)` |
-| `int f(struct P a)`（値渡し） | `struct parameter is not supported (pass a pointer): a` |
-| `p.x`（`p` がポインタ） | `left of .x is not a struct` |
-| `a.y`（ないメンバ） | `no member y in struct P` |
-| `struct P { struct P inner; };` | `struct P is not defined yet (use a pointer)` |
-| `struct Q q;`（`Q` の定義より前） | `struct Q is not defined yet (use a pointer)` |
-| `b.name = "hi";`（配列への代入） | `array cannot be assigned (assign to its elements)` |
+| `n[0] = n[1];`（構造体の代入） | `struct value is not supported (use s.x or &s)` |
+| `struct Node m = n[0];`（構造体の初期化子） | `struct value is not supported (use s.x or &s)` |
+| `int sum(struct Node p)`（値渡し） | `struct parameter is not supported (pass a pointer): p` |
+| `p.val`（`p` がポインタ） | `left of .val is not a struct` |
+| `n[0].value`（ないメンバ） | `no member value in struct Node` |
+| `struct Node { int val; struct Node next; };` | `struct Node is not defined yet (use a pointer)` |
+| `struct Node n;`（`Node` の定義より前） | `struct Node is not defined yet (use a pointer)` |
+| `r.pt = 0;`（配列への代入） | `array cannot be assigned (assign to its elements)` |
 
 値渡しの引数だけは、`gen_func` で引数を登録するときに別に確かめている。引数はレジスタで渡されるので、load / store を通らないからだ。
 
 ## 8.2.7 配列のメンバ ── メンバでも decay する
 
-構造体のメンバには、配列も置ける（8.1.5）。
+構造体のメンバには、配列も置ける。表紙の `rects.c` の `struct Rect` の `pt` がそうだ。
 
 ```c
-struct Buf { char tag; int vals[3]; char name[5]; };   /* vals はオフセット 4、name は 16（8.1.2） */
+struct Rect { struct Point pt[2]; struct Rect *next; };   /* pt はオフセット 0、next は 16（8.1.2） */
 ```
 
-配列のメンバは、配列の変数と同じく、式の中では **先頭要素のアドレス** に変わる（decay、6.2.6.1）。`b.vals` は「`b.vals` に入っている値」ではなく「`b.vals[0]` のアドレス」だ。だから `gen_expr` の `NODE_MEMBER` は、メンバが配列なら load をしない。
+配列のメンバは、配列の変数と同じく、式の中では **先頭要素のアドレス** に変わる（decay、6.2.6.1）。`r.pt` は「`r.pt` に入っている値」ではなく「`r.pt[0]` のアドレス」だ。だから `gen_expr` の `NODE_MEMBER` は、メンバが配列なら load をしない。
 
 ```c
 /* gen_expr の switch 内 */
@@ -231,31 +230,29 @@ case NODE_MEMBER:
 
 足したのはこの 2 行だけで、あとは今ある仕組みがそのまま働く。
 
-- `p->vals[i]` は、8.2.4 の `postfix` 規則で `NODE_INDEX(p->vals, i)` になる。6.2.4.3 の `NODE_INDEX` は、左側を `gen_expr` で評価してベースのアドレスにするので、decay した `p->vals` がそのままベースになる。要素サイズは、`expr_type` が返す `int[3]` の `base_size`（4）だ。
-- `b.vals + 1` は、8.3 節のポインタ算術がそのまま使える。`+` / `-` の片側がアドレスかどうかは `is_addr_type`（型がポインタか配列なら真を返す関数。第6章でポインタ算術のエラーを判定するために入れた）で見分けるので、配列のメンバもアドレスとして扱われる。
-- `b.name` は `char` の配列なので、`printf("%s", b.name)` にそのまま渡せる。
+- `p->pt[1]` は、8.2.4 の `postfix` 規則で `NODE_INDEX(p->pt, 1)` になる。6.2.4.3 の `NODE_INDEX` は、左側を `gen_expr` で評価してベースのアドレスにするので、decay した `p->pt` がそのままベースになる。要素サイズは `struct Point` の 8 で、`elem_size` が `st` の先から読む（8.1.7）。
+- `r.pt + 1` は、8.3 節のポインタ算術がそのまま使える。`+` / `-` の片側がアドレスかどうかは `is_addr_type`（型がポインタか配列なら真を返す関数。第6章でポインタ算術のエラーを判定するために入れた）で見分けるので、配列のメンバもアドレスとして扱われる。
 
-`vals` の要素を足し合わせる関数（引数 `p` が `struct Buf *`）の中で `p->vals[i]` を読むと、次のようになる（`p` は `-8(%rbp)`、`i` は `-24(%rbp)`）。
+長方形の高さを返す関数（引数 `p` が `struct Rect *`）で `p->pt[1].y` を読むと、次のようになる（`p` は `-8(%rbp)`）。
 
 ```asm
   leaq -8(%rbp), %rax
-  movq (%rax), %rax       # %rax = p
-  addq $4, %rax           # %rax = &p->vals（オフセット 4）。配列なので load しない
+  movq (%rax), %rax       # %rax = p = &p->pt（オフセット 0）。配列なので load しない
   pushq %rax
-  leaq -24(%rbp), %rax
-  movl (%rax), %eax       # %eax = i
+  movl $1, %eax           # 添字 1
   movslq %eax, %rax
-  imulq $4, %rax          # × 要素サイズ 4
+  imulq $8, %rax          # × 要素サイズ 8（struct Point）
   popq %rcx
-  addq %rcx, %rax         # %rax = &p->vals[i]
-  movl (%rax), %eax       # %eax = p->vals[i]
+  addq %rcx, %rax         # %rax = &p->pt[1]
+  addq $4, %rax           # %rax = &p->pt[1].y（y のオフセットは 4）
+  movl (%rax), %eax       # %eax = p->pt[1].y
 ```
 
-前半が 8.2.3 の `p->x`（`addq` でオフセットを足す）、後半が第6章の `a[i]`（`movslq` → `imulq` → `addq`）で、新しい命令は出てこない。
+前半が 8.2.3 の `p->x`（`pt` はオフセット 0 なので `addq` もない）、中ほどが第6章の `a[i]`（`movslq` → `imulq` → `addq`）、最後が 8.2.1 の `.y`（`addq $4`）で、新しい命令は出てこない。
 
 ## 次へ
 
-次の節（`03_ptr_arith.md`）では、第6章から第7章まで止めていたポインタ算術を解禁する。構造体の配列を使うと、なぜ要素サイズを掛けるのかがはっきり見える。
+次の 8.3 節では、第6章から第7章まで止めていたポインタ算術を解禁する。構造体の配列を使うと、なぜ要素サイズを掛けるのかがはっきり見える。
 
 ---
 

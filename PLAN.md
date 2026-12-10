@@ -1,753 +1,123 @@
-# PLAN — docs/jp のブロック図一覧
-
-`docs/jp/` の本文に描かれている図（ブロック図・フロー図・スタック図・木構造図・対応図）を、本文から**そのままコピー**して並べたもの。図の中身は一字一句変えていない（箇条書きの中に置かれた図だけは、箇条書きの字下げを外した）。行番号は図のコードブロックを開く行。
+# PLAN — 第8章（`drafts/ch08_struct/`）の見通しをよくする
 
-SVG で描き直した図は、ASCII 図の下に置いた。日本語版は `docs/images/diagrams/jp/fig-章-番号.svg`、英語版は `docs/images/diagrams/en/fig-章-番号.svg`（ここには日本語版を表示）。
+第8章の試作は、発展編であることを差し引いても、ほかの章よりごちゃごちゃして見える。原因を整理し、対策を効果の大きい順に並べる。行番号は 2026-12-10 時点（コミット `50087f1`）のもの。
 
-## 収録の基準
+## 現状
 
-- **収録した**: 枠（`+--+` や `┌─┐`）、線（`├─` `│`）、矢印（`→` `↓` `─→`）で描いた図。並べて対応関係を示す図。
-- **収録しなかった**: アセンブリやコードの一覧（コメントに矢印があっても図ではない）、手順を書いた擬似コード（例: 5.4.1 の push / pop の並び、2.2.5 の gen_expr の追跡）、文法規則の表記、正規表現の例、インデントだけで表した AST ダンプ（`--dump-ast` の出力と同じ形のもの）。
+| ファイル | 節 | 行数 | 項 | 図 |
+|----------|----|------|----|----|
+| `00_overview.md` | 表紙 | 175 | — | 0 |
+| `01_layout.md` | 8.1 構造体の型とメモリ配置 | 449 | 8 | 6 |
+| `02_member.md` | 8.2 メンバへのアクセス | 262 | 7 | 0 |
+| `03_ptr_arith.md` | 8.3 ポインタ算術 | 227 | 6 | 1 |
+| `04_build.md` | 8.4 完全形とビルド | 323 | 9 | 0 |
 
-全 35 図（うち SVG 版あり 35）: 対応図 1、ブロック図 4、フロー図 8、木構造図 15、スタック図 7
+参考: 第6章の節は 226〜424 行、第7章は 148〜486 行。1 ファイルの長さは、ほかの章と大きくは違わない。
 
----
+## 原因
 
-## 第1章 — 42を返すだけのコンパイラ
+### 1. 同じ説明が何度も出てくる
 
-### 図 1-1. ソースコード → AST → アセンブリの対応
+「構造体の型は `base_size` が 0 で、サイズは `st` の先の `Struct` の `size` から読む」が、少なくとも次の場所で説明されている。
 
-- **場所**: 第1章の表紙「`--dump-ast` で内部を覗く」（`docs/jp/ch01/00_overview.md` 99 行目）
-- **種類**: 対応図
+| 場所 | 内容 |
+|------|------|
+| `01_layout.md:118` | `ast.h` のコメント（構造体なら使わない（0）） |
+| `01_layout.md:161` | 8.1.3 の読みどころ 2 |
+| `01_layout.md:165` | 8.1.3 の `Type` の表の前置き |
+| `01_layout.md:361`〜 | 8.1.7「サイズは、使うときに `Struct` から読む」と図 fig-8-8 |
+| `images/fig-8-5.svg` | 図の左下の注記 |
+| `03_ptr_arith.md:27` | 8.3.2 の要素サイズの説明 |
+| `04_build.md:82` | 8.4.3 の `type_struct` の説明 |
 
-```
-ソースコード         木 (AST)              アセンブリ
-"int main() {        FUNC_DEF main         main:
-  return 42;            BLOCK                 pushq %rbp
-}"                        RETURN              movq %rsp, %rbp
-                            INT_LIT 42        movl $42, %eax
-                                              leave
-                                              ret
-```
+ファイルごとの変更の見取り図も、表紙（「ch07 との差分」の表）と 8.4 節の冒頭（行数の表）、`04_build.md` の各項にまたがっている。lexer の 3 行は 8.1.4 と 8.4.1 の両方に載っている（文法は 8.4.2 で「まだ見ていない部分だけ」に絞ってあり、重複は小さい）。
 
-SVG 版（日本語 `docs/images/diagrams/jp/fig-1-1.svg`、英語 `docs/images/diagrams/en/fig-1-1.svg`）:
+### 2. 例に使う構造体が多すぎる
 
-![図 1-1 ソースコード → AST → アセンブリの対応](docs/images/diagrams/jp/fig-1-1.svg)
+項ごとに新しい構造体が出てくる。読者は毎回、形を覚え直すことになる。
 
-### 図 1-2. test.c から test.s までのパイプライン（縦）
+| 構造体 | 主に出てくる場所 |
+|--------|------------------|
+| `Point` / `Rect` | 表紙（`rects.c`）、8.1.1、8.1.6 の入れ子の例 |
+| `Node` | 8.1.3〜8.1.7（データ構造、定義の順序） |
+| `S` | 8.1.2（アラインメント）、8.3（ポインタ算術）、8.4 |
+| `T` | 8.1.2（末尾の隙間） |
+| `Buf` | 8.1.2（配列のメンバ）、8.2.7 |
+| `P` / `Q` / `B` / `E` | 8.1.8、8.2.6、8.4 のエラーの例 |
 
-- **場所**: 第1章の表紙「全体の流れ」（`docs/jp/ch01/00_overview.md` 128 行目）
-- **種類**: ブロック図
+### 3. 8.1 節に 3 種類の話が詰め込まれている
 
-```
-+-----------+
-| test.c    |  人間が書いた tiny-c ソース / int main() { return 42 ; }
-+-----+-----+
-      |
-      v
-+-----------+
-| lexer.l   |  flex がCコードを生成
-| (lex.yy.c)|  → 文字列をトークンに分解
-+-----+-----+
-      | int, main, (, ), {, return, 42, ;, }
-      v
-+-----------+
-| parser.y  |  bison がCコードを生成
-|(parser.tab|  → トークン列から木を組み立てる
-| .c)       |  途中で ast.c のコンストラクタを呼ぶ
-+-----+-----+
-      |
-      v
-+-----------+
-| Node 木   |  メモリ上の AST
-+-----+-----+
-      |
-      v
-+-----------+
-| codegen.c |  木を辿ってアセンブリを出力
-+-----+-----+
-      |
-      v
-+-----------+
-| test.s    |  x86 アセンブリ
-+-----------+
-```
+8.1 節（449 行、8 項、図 6 枚）に、性質の違う話が並んでいる。
 
-SVG 版（日本語 `docs/images/diagrams/jp/fig-1-2.svg`、英語 `docs/images/diagrams/en/fig-1-2.svg`）:
+- **C の知識**: メンバの並び、アラインメント、末尾の隙間（8.1.1〜8.1.2）
+- **データ構造**: `Type` / `Struct` / `Member`、入力プログラムと tiny-c のソースの区別（8.1.3）
+- **実装**: lexer、文法、`define_struct`、定義より前の構造体、値として置く構造体の規則（8.1.4〜8.1.8）
 
-![図 1-2 test.c から test.s までのパイプライン（縦）](docs/images/diagrams/jp/fig-1-2.svg)
+8.1 を 2 つの節に分ける案は一度試したが、8.1 に戻した（コミット `4922348`）。ここでは分割はせず、下の対策で 8.1 を軽くする。
 
-### 図 1-3. ソース文字列 → トークン列（字句解析）
+### 4. 脇道の説明が本筋に割り込んでいる
 
-- **場所**: 1.2 flex 入門 と lexer.l の冒頭（最初の項より前）（`docs/jp/ch01/02_flex.md` 7 行目）
-- **種類**: フロー図
+- 入力プログラムと tiny-c のソースを比べる 6 行の表（`01_layout.md:84` 付近）
+- 「`Member` の `next` 欄は、メンバの `next` とは無関係」（8.1.3）
+- 「構造体の表を `ast.c` に置く理由」（8.1.3 の最後）
+- 「8.1.7 で見る」という先送りが 8.1.3 だけで 2 回、8.1.6 でも 1 回
 
-```
-"int main() { return 42; }"
-              ↓ 字句解析器
-INT  IDENT(main)  '('  ')'  '{'  RETURN  INT_LIT(42)  ';'  '}'
-```
+## 対策（効果が大きい順）
 
-SVG 版（日本語 `docs/images/diagrams/jp/fig-1-3.svg`、英語 `docs/images/diagrams/en/fig-1-3.svg`）:
+### A. 1 つの例を最後まで使う
 
-![図 1-3 ソース文字列 → トークン列（字句解析）](docs/images/diagrams/jp/fig-1-3.svg)
+表紙の `rects.c`（`Point`、`Rect`、連結リスト）か、`struct Node` のどちらかに絞り、8.1〜8.4 を通してそれを使う。
 
-### 図 1-4. lexer.l → flex → lex.yy.c
+- 候補 1: **`struct Node { int val; struct Node *next; };`** ── 8.1.3〜8.1.7 がすでにこれで書かれている。自分を指すポインタ、構造体の配列、ポインタ算術（`n + 1`）、`p->next` がそろう。アラインメントの隙間（`int` の後ろに 4 バイト）も出る。
+- 候補 2: **表紙の `rects.c`** ── 入れ子、配列のメンバ、`big - r` まで出る。ただし例として大きく、項ごとの説明には重い。
 
-- **場所**: 1.2 flex 入門 と lexer.l の冒頭（最初の項より前）（`docs/jp/ch01/02_flex.md` 15 行目）
-- **種類**: フロー図
+おすすめは候補 1 を本筋にし、表紙と 8.4.7 だけ `rects.c` を使う形。末尾の隙間（`struct T`）のように、`Node` では示せない場面だけ小さな例を足す。エラーの例も `Node` の書き間違いとして書けるものは寄せる。
 
-```
-lexer.l   ─ flex ─→   lex.yy.c   （これが字句解析器の C コード）
-```
+### B. 同じ説明は 1 か所に書き、ほかは参照にする
 
-SVG 版（日本語 `docs/images/diagrams/jp/fig-1-4.svg`、英語 `docs/images/diagrams/en/fig-1-4.svg`）:
+- 「サイズは `Struct` から読む」は 8.1.7 にだけ書く。8.1.3 の読みどころ 2 は 1〜2 文に縮め、8.1.7 を指す。fig-8-5 の注記は外すか 1 行にする。8.3.2、8.4.3 は「8.1.7」と参照するだけにする。
+- ファイルごとの見取り図は、表紙では「節の構成」の表だけにし、ファイル単位の表は 8.4 節に置く。
+- lexer の 3 行は 8.1.4 に置き、8.4.1 は「8.1.4 のとおり」の 1 行にする（または逆）。
 
-![図 1-4 lexer.l → flex → lex.yy.c](docs/images/diagrams/jp/fig-1-4.svg)
+### C. 表紙を軽くする
 
-### 図 1-5. トークン列 → AST（構文解析）
+今の表紙は「はじめに → 構造体とは（小見出し 6 つ）→ tiny-c に組み込む（`rects.c` 全体）→ ch07 との差分（表）→ 扱わないもの（表）→ 節の構成（表）」と、表と小見出しが多い。
 
-- **場所**: 1.3 bison 入門 と parser.y の冒頭（最初の項より前）（`docs/jp/ch01/03_bison.md` 9 行目）
-- **種類**: フロー図
+- 「構造体とは」の 6 つの小見出しを、1 つの短い例と箇条書きにまとめる。
+- `rects.c` → 使っている部品の表 → 「この章の本当のテーマは『型にはサイズがある』『アドレスは 64 ビットで計算する』」の 3 段で、何の章かを伝える。
+- 「ch07 との差分」の表は 8.4 節へ移す（B と同じ）。
 
-```
-INT  IDENT(main)  '('  ')'  '{'  RETURN  INT_LIT(42)  ';'  '}'
-                                  ↓ 構文解析器
-                          FUNC_DEF main
-                            BLOCK
-                              RETURN
-                                INT_LIT 42
-```
+### D. 脇道は対話か 1 行の注にする
 
-SVG 版（日本語 `docs/images/diagrams/jp/fig-1-5.svg`、英語 `docs/images/diagrams/en/fig-1-5.svg`）:
+原因 4 に挙げた補足を、Alice と Bob の対話にするか、1 行に縮める。
 
-![図 1-5 トークン列 → AST（構文解析）](docs/images/diagrams/jp/fig-1-5.svg)
+- 入力プログラムと tiny-c のソースの区別は、表をやめて 2〜3 文にする。
+- `Member` の `next` 欄の話は、図の注記か 1 行の注にする。
+- 「8.1.7 で見る」の先送りは、1 項に 1 回までにする。
 
-### 図 1-6. parser.y → bison → parser.tab.c / parser.tab.h
+## 進め方
 
-- **場所**: 1.3 bison 入門 と parser.y の冒頭（最初の項より前）（`docs/jp/ch01/03_bison.md` 20 行目）
-- **種類**: フロー図
-
-```
-parser.y  ─ bison ─→  parser.tab.c   （構文解析器の C コード）
-                      parser.tab.h   （トークン定義のヘッダ）
-```
-
-SVG 版（日本語 `docs/images/diagrams/jp/fig-1-6.svg`、英語 `docs/images/diagrams/en/fig-1-6.svg`）:
-
-![図 1-6 parser.y → bison → parser.tab.c / parser.tab.h](docs/images/diagrams/jp/fig-1-6.svg)
-
-### 図 1-7. パースの追跡 1: INT_LIT がノードになる
-
-- **場所**: 1.3.7 パースを追ってみる（`docs/jp/ch01/03_bison.md` 357 行目）
-- **種類**: フロー図
-
-```
-INT_LIT(42) ──→ INT_LIT(42) ノード
-```
-
-SVG 版（日本語 `docs/images/diagrams/jp/fig-1-7.svg`、英語 `docs/images/diagrams/en/fig-1-7.svg`）:
-
-![図 1-7 パースの追跡 1: INT_LIT がノードになる](docs/images/diagrams/jp/fig-1-7.svg)
-
-### 図 1-8. パースの追跡 2: RETURN ノードができる
-
-- **場所**: 1.3.7 パースを追ってみる（`docs/jp/ch01/03_bison.md` 362 行目）
-- **種類**: 木構造図
-
-```
-RETURN ── INT_LIT(42)ノード ── ';' 
-               ↓
-           RETURN ノード
-           └─ INT_LIT(42) ノード
-```
-
-SVG 版（日本語 `docs/images/diagrams/jp/fig-1-8.svg`、英語 `docs/images/diagrams/en/fig-1-8.svg`）:
-
-![図 1-8 パースの追跡 2: RETURN ノードができる](docs/images/diagrams/jp/fig-1-8.svg)
-
-### 図 1-9. パースの追跡 3: 完成した木
-
-- **場所**: 1.3.7 パースを追ってみる（`docs/jp/ch01/03_bison.md` 372 行目）
-- **種類**: 木構造図
-
-```
-           FUNC_DEF main
-           └─ BLOCK
-               └─ RETURN
-                   └─ INT_LIT 42
-```
-
-SVG 版（日本語 `docs/images/diagrams/jp/fig-1-9.svg`、英語 `docs/images/diagrams/en/fig-1-9.svg`）:
-
-![図 1-9 パースの追跡 3: 完成した木](docs/images/diagrams/jp/fig-1-9.svg)
-
-### 図 1-10. 入力ファイル → yyin → yylex → yyparse → program
-
-- **場所**: 1.3.9 flex と bison の連携（`docs/jp/ch01/03_bison.md` 413 行目）
-- **種類**: ブロック図
-
-```
-+-----------+
-| 入力ファイル |   tiny-c で書かれたソース (例: `int main() { return 42; }`)
-+-----+-----+
-      |
-      v
-+-----------+
-|  yyin     |   FILE * 型のグローバル変数
-+-----+-----+
-      |
-      v
-+-----------+
-|  yylex()  |   flex 生成。1回呼ぶと1トークン返す
-+-----+-----+
-      |
-      v
-+-----------+
-|  yyparse()|   bison 生成。yylex を内部で呼びながら木を作る
-+-----+-----+
-      |
-      v
-+-----------+
-|  program  |   グローバル変数。AST の根が入る
-+-----------+
-```
-
-SVG 版（日本語 `docs/images/diagrams/jp/fig-1-10.svg`、英語 `docs/images/diagrams/en/fig-1-10.svg`）:
-
-![図 1-10 入力ファイル → yyin → yylex → yyparse → program](docs/images/diagrams/jp/fig-1-10.svg)
-
-### 図 1-11. "return 42;" と RETURN ノード
-
-- **場所**: 1.4.1 なぜ「木」なのか（`docs/jp/ch01/04_ast.md` 14 行目）
-- **種類**: 木構造図
-
-```
-"return 42;"           RETURN ノード
-                        └─ INT_LIT ノード（値: 42）
-```
-
-SVG 版（日本語 `docs/images/diagrams/jp/fig-1-11.svg`、英語 `docs/images/diagrams/en/fig-1-11.svg`）:
-
-![図 1-11 "return 42;" と RETURN ノード](docs/images/diagrams/jp/fig-1-11.svg)
-
-### 図 1-12. メモリ上のノードとポインタのつながり
-
-- **場所**: 1.4.7 AST が組み立てられる様子（`docs/jp/ch01/04_ast.md` 352 行目）
-- **種類**: 木構造図
-
-```
-program ──→ [D: FUNC_DEF "main"]
-              │
-              body: [C: BLOCK]
-                      │
-                      stmts: [L: NodeList]
-                              │
-                              node: [B: RETURN]
-                                      │
-                                      expr: [A: INT_LIT 42]
-```
-
-SVG 版（日本語 `docs/images/diagrams/jp/fig-1-12.svg`、英語 `docs/images/diagrams/en/fig-1-12.svg`）:
-
-![図 1-12 メモリ上のノードとポインタのつながり](docs/images/diagrams/jp/fig-1-12.svg)
-
-### 図 1-13. %rax / %eax / %ax の入れ子
-
-- **場所**: 1.5.2 レジスタ ── CPU の中の作業箱（`docs/jp/ch01/05_codegen.md` 53 行目）
-- **種類**: ブロック図
-
-```
-+----------------------+
-|         %rax         |   ← 64 ビット全体
-+----------+----------+
-            |   %eax   |   ← 下位 32 ビット
-            +---+------+
-                | %ax  |   ← 下位 16 ビット
-                +------+
-```
-
-SVG 版（日本語 `docs/images/diagrams/jp/fig-1-13.svg`、英語 `docs/images/diagrams/en/fig-1-13.svg`）:
-
-![図 1-13 %rax / %eax / %ax の入れ子](docs/images/diagrams/jp/fig-1-13.svg)
-
-### 図 1-14. pushq %rbp の前後のスタック
-
-- **場所**: 1.5.4 関数とスタック ── 値はどこに置くか（`docs/jp/ch01/05_codegen.md` 99 行目）
-- **種類**: スタック図
-
-```
-高アドレス  ┌──────────────┐
-           │              │
-           │              │
-           │     ...      │  ← push 前の %rsp はここ（直前のスタック先端）
-           ├──────────────┤
-           │ caller の rbp │  ← push 後の %rsp はここ（8 バイト下に動いた）
-           ├──────────────┤
-           │              │
-低アドレス  └──────────────┘
-```
-
-SVG 版（日本語 `docs/images/diagrams/jp/fig-1-14.svg`、英語 `docs/images/diagrams/en/fig-1-14.svg`）:
-
-![図 1-14 pushq %rbp の前後のスタック](docs/images/diagrams/jp/fig-1-14.svg)
-
-### 図 1-15. lexer → parser → AST → codegen と main.c の関係
-
-- **場所**: 1.6.1 役割分担（`docs/jp/ch01/06_build.md` 10 行目）
-- **種類**: ブロック図
-
-```
-+---------+                                                +---------+
-| 入力 .c |                                                | 出力 .s |
-+----+----+                                                +----+----+
-     |                                                          ^
-     v                                                          |
-+----------+   +-----------+   +-------+   +-----------+   +----+----+
-|  lexer   |─→ |  parser   |─→ |  AST  |─→ | codegen   |─→ |   FILE  |
-| (flex)   |   | (bison)   |   |       |   |           |   |  (stdout)|
-+----------+   +-----------+   +-------+   +-----------+   +---------+
-                  ^                            ^
-                  |                            |
-            +-----+----+                +------+-----+
-            | main.c   |                | main.c     |
-            | yyparse  |                | codegen()  |
-            +----------+                +------------+
-```
-
-SVG 版（日本語 `docs/images/diagrams/jp/fig-1-15.svg`、英語 `docs/images/diagrams/en/fig-1-15.svg`）:
-
-![図 1-15 lexer → parser → AST → codegen と main.c の関係](docs/images/diagrams/jp/fig-1-15.svg)
-
-### 図 1-16. ビルド依存グラフ（ソース → .o → tinyc）
-
-- **場所**: 1.6.5 ビルド依存グラフ（`docs/jp/ch01/06_build.md` 300 行目）
-- **種類**: フロー図
-
-```
-src/parser.y ─→ build/parser.tab.c ─→ build/parser.tab.o ──┐
-            └─→ build/parser.tab.h ─┐                        │
-                                    │                        │
-src/lexer.l ────────────────────────┴→ build/lex.yy.c ─→ build/lex.yy.o ──┤
-                                                                          │
-src/ast.c    ─────────────────────────────────────→ build/ast.o ─────────┤
-                                                                          │
-src/codegen.c ────────────────────────────────────→ build/codegen.o ─────┤
-                                                                          │
-src/main.c   ─────────────────────────────────────→ build/main.o ────────┤
-                                                                          ↓
-                                                                       tinyc
-```
-
-SVG 版（日本語 `docs/images/diagrams/jp/fig-1-16.svg`、英語 `docs/images/diagrams/en/fig-1-16.svg`）:
-
-![図 1-16 ビルド依存グラフ（ソース → .o → tinyc）](docs/images/diagrams/jp/fig-1-16.svg)
-
----
-
-## 第2章 — 電卓を作る
-
-### 図 2-1. 2 + 3 * 4 の 2 通りの解釈
-
-- **場所**: 2.1.1 素朴な書き方の問題（`docs/jp/ch02/01_precedence.md` 25 行目）
-- **種類**: 木構造図
-
-```
-解釈A:  expr             解釈B:  expr
-        / | \                    / | \
-     expr + expr             expr * expr
-       2  / | \              / | \   4
-        expr * expr        expr + expr
-          3     4            2     3
-```
-
-SVG 版（日本語 `docs/images/diagrams/jp/fig-2-1.svg`、英語 `docs/images/diagrams/en/fig-2-1.svg`）:
-
-![図 2-1 2 + 3 * 4 の 2 通りの解釈](docs/images/diagrams/jp/fig-2-1.svg)
-
-### 図 2-2. 10 - 3 - 2 の左結合の木
-
-- **場所**: 2.1.3 結合性も文法で決まる（`docs/jp/ch02/01_precedence.md` 128 行目）
-- **種類**: 木構造図
-
-```
-add_expr
-├─ add_expr ← "10 - 3"
-│  ├─ add_expr ← "10"
-│  ├─ '-'
-│  └─ mul_expr ← "3"
-├─ '-'
-└─ mul_expr ← "2"
-```
-
-SVG 版（日本語 `docs/images/diagrams/jp/fig-2-2.svg`、英語 `docs/images/diagrams/en/fig-2-2.svg`）:
-
-![図 2-2 10 - 3 - 2 の左結合の木](docs/images/diagrams/jp/fig-2-2.svg)
-
-### 図 2-3. 2 + 3 * 4 の評価中のスタックの変化
-
-- **場所**: 2.3.8 生成アセンブリを追う（`docs/jp/ch02/03_build.md` 394 行目）
-- **種類**: スタック図
-
-```
-時刻 0: []
-時刻 1: pushq %rax (=4)         → [4]
-時刻 2: popq  %rcx               → []         (rcx=4, 内部計算で使う)
-時刻 3: pushq %rax (=12)         → [12]
-時刻 4: popq  %rcx               → []         (rcx=12)
-```
-
-SVG 版（日本語 `docs/images/diagrams/jp/fig-2-3.svg`、英語 `docs/images/diagrams/en/fig-2-3.svg`）:
-
-![図 2-3 2 + 3 * 4 の評価中のスタックの変化](docs/images/diagrams/jp/fig-2-3.svg)
-
-### 図 2-4. AST と生成アセンブリの対応
-
-- **場所**: 2.3.8 生成アセンブリを追う（`docs/jp/ch02/03_build.md` 406 行目）
-- **種類**: 木構造図
-
-```
-BINARY +                       <-- 一番最後の addl に対応
-├─ INT_LIT 2                   <-- "movl $2, %eax"   (2回目)
-└─ BINARY *                    <-- 内側の imull
-   ├─ INT_LIT 3                <-- "movl $3, %eax"
-   └─ INT_LIT 4                <-- "movl $4, %eax"   (1回目)
-```
-
-SVG 版（日本語 `docs/images/diagrams/jp/fig-2-4.svg`、英語 `docs/images/diagrams/en/fig-2-4.svg`）:
-
-![図 2-4 AST と生成アセンブリの対応](docs/images/diagrams/jp/fig-2-4.svg)
-
----
-
-## 第3章 — 変数
-
-### 図 3-1. x, y を置いたスタックフレーム
-
-- **場所**: 第3章の表紙「まず動かしてみる」（`docs/jp/ch03/00_overview.md` 93 行目）
-- **種類**: スタック図
-
-```
-            ↑ 高アドレス
-   ┌──────────────────────┐
-   │  呼び出し元の戻り番地  │  +8(%rbp)
-   ├──────────────────────┤
-   │  保存された呼び出し元の %rbp │  0(%rbp)  ← %rbp はここを指す
-   ├──────────────────────┤
-   │  x = 1               │  -8(%rbp)   ← 1 番目の subq $8 で確保
-   ├──────────────────────┤
-   │  y = 2               │  -16(%rbp)  ← %rsp はここ（2 番目の subq $8 で確保）
-   ├──────────────────────┤
-   │  （空き）              │
-   ↓ 低アドレス
-```
-
-SVG 版（日本語 `docs/images/diagrams/jp/fig-3-1.svg`、英語 `docs/images/diagrams/en/fig-3-1.svg`）:
-
-![図 3-1 x, y を置いたスタックフレーム](docs/images/diagrams/jp/fig-3-1.svg)
-
-### 図 3-2. プロローグ直後のスタックフレーム
-
-- **場所**: 3.2.2 ローカル変数の置き場所（`docs/jp/ch03/02_codegen.md` 38 行目）
-- **種類**: スタック図
-
-```
-            高アドレス
-           +---------+
-           |  ...    |
-           +---------+
-           | 戻り番地 |   call 命令で積まれた（call 直後は %rsp がここを指す）
-           +---------+
-   %rbp →  | 旧 %rbp  |   pushq %rbp で積まれた（その後 movq %rsp, %rbp で %rbp はここを指す）
-           +---------+
-   %rsp →  |         |   （空きスタック）
-           |         |
-           | ...     |
-           低アドレス
-```
-
-SVG 版（日本語 `docs/images/diagrams/jp/fig-3-2.svg`、英語 `docs/images/diagrams/en/fig-3-2.svg`）:
-
-![図 3-2 プロローグ直後のスタックフレーム](docs/images/diagrams/jp/fig-3-2.svg)
-
-### 図 3-3. ローカル変数 x, y, z のスロット
-
-- **場所**: 3.2.2 ローカル変数の置き場所（`docs/jp/ch03/02_codegen.md` 55 行目）
-- **種類**: スタック図
-
-```
-   %rbp →    | 旧 %rbp  |
-             +---------+
-   -8(%rbp)  |    x    |     int x  (1つ目)
-             +---------+
-   -16(%rbp) |    y    |     int y  (2つ目)
-             +---------+
-   -24(%rbp) |    z    |     int z  (3つ目)
-             +---------+
-   %rsp →    |         |
-```
-
-SVG 版（日本語 `docs/images/diagrams/jp/fig-3-3.svg`、英語 `docs/images/diagrams/en/fig-3-3.svg`）:
-
-![図 3-3 ローカル変数 x, y, z のスロット](docs/images/diagrams/jp/fig-3-3.svg)
-
-### 図 3-4. x = x + 5; の AST
-
-- **場所**: 3.2.7 NODE_EXPR_STMT の codegen（`docs/jp/ch03/02_codegen.md` 218 行目）
-- **種類**: 木構造図
-
-```
-EXPR_STMT
-└─ ASSIGN
-   ├─ IDENT x
-   └─ BINARY +
-      ├─ IDENT x
-      └─ INT_LIT 5
-```
-
-SVG 版（日本語 `docs/images/diagrams/jp/fig-3-4.svg`、英語 `docs/images/diagrams/en/fig-3-4.svg`）:
-
-![図 3-4 x = x + 5; の AST](docs/images/diagrams/jp/fig-3-4.svg)
-
-### 図 3-5. a = b = 7; の AST（連鎖代入）
-
-- **場所**: 3.2.8 連鎖代入を見てみる（`docs/jp/ch03/02_codegen.md` 252 行目）
-- **種類**: 木構造図
-
-```
-ASSIGN
-├─ IDENT a
-└─ ASSIGN
-   ├─ IDENT b
-   └─ INT_LIT 7
-```
-
-SVG 版（日本語 `docs/images/diagrams/jp/fig-3-5.svg`、英語 `docs/images/diagrams/en/fig-3-5.svg`）:
-
-![図 3-5 a = b = 7; の AST（連鎖代入）](docs/images/diagrams/jp/fig-3-5.svg)
-
----
-
-## 第4章 — 分岐とループ
-
-### 図 4-1. if-else の AST
-
-- **場所**: 4.1.7 AST 例（`docs/jp/ch04/01_grammar.md` 222 行目）
-- **種類**: 木構造図
-
-```
-IF
-├─ BINARY >          ← 条件
-│  ├─ IDENT x
-│  └─ INT_LIT 0
-├─ EXPR_STMT         ← then 部
-│  └─ ASSIGN
-│     ├─ IDENT y
-│     └─ INT_LIT 1
-└─ EXPR_STMT         ← else 部
-   └─ ASSIGN
-      ├─ IDENT y
-      └─ INT_LIT 2
-```
-
-SVG 版（日本語 `docs/images/diagrams/jp/fig-4-1.svg`、英語 `docs/images/diagrams/en/fig-4-1.svg`）:
-
-![図 4-1 if-else の AST](docs/images/diagrams/jp/fig-4-1.svg)
-
-### 図 4-2. while の AST
-
-- **場所**: 4.1.7 AST 例（`docs/jp/ch04/01_grammar.md` 248 行目）
-- **種類**: 木構造図
-
-```
-WHILE
-├─ BINARY <          ← 条件
-│  ├─ IDENT i
-│  └─ INT_LIT 10
-└─ EXPR_STMT         ← 本体
-   └─ ASSIGN
-      ├─ IDENT i
-      └─ BINARY +
-         ├─ IDENT i
-         └─ INT_LIT 1
-```
-
-SVG 版（日本語 `docs/images/diagrams/jp/fig-4-2.svg`、英語 `docs/images/diagrams/en/fig-4-2.svg`）:
-
-![図 4-2 while の AST](docs/images/diagrams/jp/fig-4-2.svg)
-
----
-
-## 第5章 — 関数を呼ぶ・作る
-
-### 図 5-1. パラメータ spill とパディングを含むフレーム
-
-- **場所**: 5.3.5 フレームのレイアウト（`docs/jp/ch05/03_frame.md` 170 行目）
-- **種類**: スタック図
-
-```
-高アドレス
- +---------------+
- | 戻り番地       |  ← caller の call が積んだ
- +---------------+
- | 旧 %rbp       |  ← 自分の pushq %rbp が積んだ。続く movq %rsp, %rbp で %rbp はここを指す
- +---------------+
- | n (= %edi)    |  -8(%rbp)   ← パラメータ spill
- +---------------+
- | (使われない)   |  -16(%rbp)  ← 16-aligned のためのパディング。subq $16 で %rsp はここを指す
- +---------------+
- |               |
- | (一時値の     |
- |  push/pop で  |
- |  伸び縮み)    |
- |               |
-低アドレス
-```
-
-SVG 版（日本語 `docs/images/diagrams/jp/fig-5-1.svg`、英語 `docs/images/diagrams/en/fig-5-1.svg`）:
-
-![図 5-1 パラメータ spill とパディングを含むフレーム](docs/images/diagrams/jp/fig-5-1.svg)
-
-### 図 5-2. fact(5) → fact(4) → fact(3) の再帰フレーム
-
-- **場所**: 5.4.8 再帰呼び出しが「自然に」動く理由（`docs/jp/ch05/04_call.md` 250 行目）
-- **種類**: スタック図
-
-```
-高アドレス
- +-------------+
- | main の rbp |
- +-------------+
- | rip = main  |
- | rbp の保存  |
- | n=5         |   ← fact(5) のフレーム
- +-------------+
- | rip = fact  |
- | rbp の保存  |
- | n=4         |   ← fact(4) のフレーム
- +-------------+
- | rip = fact  |
- | rbp の保存  |
- | n=3         |   ← fact(3) のフレーム
- +-------------+
- | ...         |
-低アドレス
-```
-
-SVG 版（日本語 `docs/images/diagrams/jp/fig-5-2.svg`、英語 `docs/images/diagrams/en/fig-5-2.svg`）:
-
-![図 5-2 fact(5) → fact(4) → fact(3) の再帰フレーム](docs/images/diagrams/jp/fig-5-2.svg)
-
----
-
-## 第6章 — ポインタと配列
-
-### 図 6-1. a[i] = ... の codegen の呼び出し経路
-
-- **場所**: 6.2.4 lvalue 側 ── アドレス取得 (`gen_addr`) の「6.2.4.3 に至る経路 ── `a[i]` と `*(p+i)` で違う」（`docs/jp/ch06/02_lvalue.md` 208 行目）
-- **種類**: 木構造図
-
-```
-gen_stmt(EXPR_STMT)
-└─ gen_expr(NODE_ASSIGN)        ← 入口
-    ├─ gen_addr(node->lhs)       ← lhs = NODE_INDEX(a, i)
-    │  └─ case NODE_INDEX        ← ★ 6.2.4.3 に到達
-    │     ├─ gen_addr(IDENT a)   ← 6.2.4.1（配列のベースアドレス）
-    │     ├─ gen_expr(IDENT i)
-    │     ├─ imulq $4, %rax     ← スケーリング!
-    │     └─ addq → %rax = &a[i]
-    └─ ... store
-```
-
-SVG 版（日本語 `docs/images/diagrams/jp/fig-6-1.svg`、英語 `docs/images/diagrams/en/fig-6-1.svg`）:
-
-![図 6-1 a[i] = ... の codegen の呼び出し経路](docs/images/diagrams/jp/fig-6-1.svg)
-
-### 図 6-2. *(p + i) = ... の codegen の呼び出し経路
-
-- **場所**: 6.2.4 lvalue 側 ── アドレス取得 (`gen_addr`) の「6.2.4.3 に至る経路 ── `a[i]` と `*(p+i)` で違う」（`docs/jp/ch06/02_lvalue.md` 222 行目）
-- **種類**: 木構造図
-
-```
-gen_stmt(EXPR_STMT)
-└─ gen_expr(NODE_ASSIGN)        ← 入口
-    ├─ gen_addr(node->lhs)       ← lhs = NODE_UNARY '*'
-    │  └─ case NODE_UNARY '*'    ← 6.2.4.2 に到達（6.2.4.3 ではない!）
-    │     └─ gen_expr(operand)   ← operand = NODE_BINARY '+'
-    │        └─ case NODE_BINARY ← ここの処理は 6.2.4.3 にも 6.2.4.2 にも入らず、ただの addl
-    │           ├─ gen_expr(rhs = i)
-    │           ├─ gen_expr(lhs = p)
-    │           └─ addl %ecx, %eax  ← スケーリングなし!
-    └─ ... store
-```
-
-SVG 版（日本語 `docs/images/diagrams/jp/fig-6-2.svg`、英語 `docs/images/diagrams/en/fig-6-2.svg`）:
-
-![図 6-2 *(p + i) = ... の codegen の呼び出し経路](docs/images/diagrams/jp/fig-6-2.svg)
-
----
-
-## 第7章 — 最適化とバックパッチ
-
-### 図 7-1. ch07 のパイプライン（AST 最適化とピープホールの位置）
-
-- **場所**: 第7章の表紙「はじめに」（`docs/jp/ch07/00_overview.md` 24 行目）
-- **種類**: フロー図
-
-```
-ソース → 字句解析 → 構文解析 → AST → [AST 最適化] → codegen → asm → [ピープホール] → 出力 asm
-                                  ↑                  ↑                  ↑
-                                  ch07 で追加        単一パス化         ch07 で追加
-                                                     (バックパッチ)
-```
-
-SVG 版（日本語 `docs/images/diagrams/jp/fig-7-1.svg`、英語 `docs/images/diagrams/en/fig-7-1.svg`）:
-
-![図 7-1 ch07 のパイプライン（AST 最適化とピープホールの位置）](docs/images/diagrams/jp/fig-7-1.svg)
-
-### 図 7-2. 定数畳み込み: 2 + 3 → 5
-
-- **場所**: 7.1.1 定数畳み込み (Constant folding)（`docs/jp/ch07/01_const_fold.md` 11 行目）
-- **種類**: 木構造図
-
-```
-BINARY +              →   INT_LIT 5
-├─ INT_LIT 2
-└─ INT_LIT 3
-```
-
-SVG 版（日本語 `docs/images/diagrams/jp/fig-7-2.svg`、英語 `docs/images/diagrams/en/fig-7-2.svg`）:
-
-![図 7-2 定数畳み込み: 2 + 3 → 5](docs/images/diagrams/jp/fig-7-2.svg)
-
-### 図 7-3. 定数畳み込み: 2 + 3 * 4 → 14
-
-- **場所**: 7.1.1 定数畳み込み (Constant folding)（`docs/jp/ch07/01_const_fold.md` 19 行目）
-- **種類**: 木構造図
-
-```
-BINARY +              →   BINARY +              →   INT_LIT 14
-├─ INT_LIT 2              ├─ INT_LIT 2
-└─ BINARY *               └─ INT_LIT 12
-   ├─ INT_LIT 3
-   └─ INT_LIT 4
-```
-
-SVG 版（日本語 `docs/images/diagrams/jp/fig-7-3.svg`、英語 `docs/images/diagrams/en/fig-7-3.svg`）:
-
-![図 7-3 定数畳み込み: 2 + 3 * 4 → 14](docs/images/diagrams/jp/fig-7-3.svg)
-
-### 図 7-4. codegen → メモリバッファ → peephole → stdout
-
-- **場所**: 7.4.1 パイプラインの中の位置（memstream の復習）（`docs/jp/ch07/04_peephole.md` 11 行目）
-- **種類**: フロー図
-
-```
-codegen → メモリバッファ (open_memstream) → peephole → stdout
-                   ↑                            ↑
-              ch07/02 で導入             この節で追加
-```
-
-SVG 版（日本語 `docs/images/diagrams/jp/fig-7-4.svg`、英語 `docs/images/diagrams/en/fig-7-4.svg`）:
-
-![図 7-4 codegen → メモリバッファ → peephole → stdout](docs/images/diagrams/jp/fig-7-4.svg)
+1. **B（重複の整理）** から始める。説明を 1 か所に寄せるだけなので、内容を変えずに行数が減り、A の作業範囲も見えやすくなる。
+2. **A（例の統一）** で、どの例に揃えるかを決めてから、8.1 → 8.2 → 8.3 → 8.4 の順に書き換える。図（fig-8-2、fig-8-3、fig-8-9 など）も例に合わせて描き直す。
+3. **C（表紙）** は、本文が固まってから手を入れる。表紙は本文の要約なので、先に直すと二度手間になる。
+4. **D（脇道）** は、A〜C の書き換えのついでに進める。
+
+各段階のあと、本文中の項番号の参照、図番号、`drafts/ch08_struct/README.md` の図とファイルの一覧が合っているかを確かめる。
+
+## 実施結果（2026-12-10）
+
+進め方の 1〜4 をひととおり実施した。
+
+| ファイル | 前 | 後 |
+|----------|----|----|
+| `00_overview.md` | 175 | 117 |
+| `01_layout.md` | 449 | 435 |
+| `02_member.md` | 262 | 259 |
+| `03_ptr_arith.md` | 227 | 227 |
+| `04_build.md` | 323 | 329 |
+| 合計 | 1,436 | 1,367 |
+
+- **B**: 「サイズは `Struct` から読む」の説明を 8.1.7 に寄せ、8.1.3・8.3.2・8.4.3・fig-8-5 の注記は参照か 1 行にした。表紙の「ch07 との差分」の表は 8.4 節冒頭の行数の表と 1 つにまとめた。8.4.1 の lexer は「8.1.4 の 3 行」の 1 行にした。
+- **A**: 本筋の例を `struct Node` にした。8.1.2 のアラインメント（`val` の後ろの隙間）、8.1.6 の `align_up` の表、8.2.2 の読み書きのサイズ、8.2.6 のエラーの表、8.3 のポインタ算術、8.4.7 の実行例を `struct Node` で書き直した。構造体の中の構造体と配列のメンバは、表紙の `rects.c` の `struct Rect`（`pt[2]`）にそろえた（8.1.2、8.1.8、8.2.4、8.2.7）。`struct S`、`struct Buf`、`struct P` / `Q` は本文から消えた（`tests/` のファイル名と中身はそのまま）。図は fig-8-2（`struct Node` の配置）と fig-8-9（`struct Node n[3]` と `n + 1`）を描き直した。差し替えたアセンブリは実際の出力から取り、本文のプログラムは Docker（`gcc:13`、`linux/amd64`）で最適化あり・`--no-opt` の両方で実行して確かめた。
+- **C**: 表紙は「はじめに → 構造体のおさらい（短い例 1 つと箇条書き）→ この章で書けるようになるコード（`rects.c`、部品の表、本当のテーマ）→ 扱わないもの → 節の構成」にした。
+- **D**: 入力プログラムと tiny-c のソースを比べる表を 2 文に、`Member` の `next` 欄の注を 1 文に、構造体の表を `ast.c` に置く理由を 1 文にした。8.1.3 の「8.1.7 で見る」は 1 回にした。8.1 節の Alice と Bob の会話は、成り立たない例（並べ替えれば詰まる）を外した。

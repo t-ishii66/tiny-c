@@ -124,9 +124,7 @@
   <line class="row" x1="830" y1="410" x2="1020" y2="410"/>
   <text class="code" x="840" y="426">st</text><circle class="dot" cx="1004" cy="421" r="4"/>
 
-  <text class="note" x="20" y="448">構造体の型（n、p、next の型）は</text>
-  <text class="note" x="20" y="464">base_size を使わない（0 のまま）。</text>
-  <text class="note" x="20" y="480">サイズは st の先の size（16）を読む（8.1.7）。</text>
+  <text class="note" x="20" y="448">構造体のサイズは st の先の size（16）にある</text>
 
   <!-- links -->
   <path class="link" d="M208,251 L270,251 L270,238 L318,238" marker-end="url(#o)"/>

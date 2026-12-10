@@ -1,20 +1,22 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 200" width="720" height="200" font-family="'Hiragino Sans','Hiragino Kaku Gothic ProN','Noto Sans JP','Yu Gothic',Meiryo,sans-serif" font-size="14" fill="#1a202c">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 236" width="720" height="236" font-family="'Hiragino Sans','Hiragino Kaku Gothic ProN','Noto Sans JP','Yu Gothic',Meiryo,sans-serif" font-size="14" fill="#1a202c">
   <style>
-    .elem { fill: #eef3fb; stroke: #4a6fa5; stroke-width: 1.8; }
-    .pad  { fill: url(#hatch); stroke: none; }
-    .div  { stroke: #4a6fa5; stroke-width: 0.8; stroke-opacity: 0.45; }
+    .mem  { fill: #eef3fb; stroke: #4a6fa5; stroke-width: 1.5; }
+    .pad  { fill: url(#hatch); stroke: #a0aec0; stroke-width: 1.5; stroke-dasharray: 5 4; }
+    .byte { stroke: #4a6fa5; stroke-width: 0.8; stroke-opacity: 0.35; }
+    .bytep { stroke: #a0aec0; stroke-width: 0.8; stroke-opacity: 0.5; }
+    .elem { fill: none; stroke: #4a6fa5; stroke-width: 2; }
     .code { font-family: SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace; }
-    .mem  { font-family: SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace; font-size: 11px; fill: #718096; }
     .addr { font-size: 12px; fill: #718096; }
     .off  { font-size: 12px; fill: #b86b14; font-weight: bold; }
     .note { font-size: 13px; fill: #2d3748; }
-    .ptr  { stroke: #dd8a2a; stroke-width: 1.6; fill: none; }
+    .dim  { font-size: 12px; fill: #718096; }
+    .ptr  { stroke: #dd8a2a; stroke-width: 2; fill: none; }
     .span { stroke: #4a5568; stroke-width: 1.2; fill: none; }
   </style>
   <defs>
-    <pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
-      <rect width="6" height="6" fill="#f7f8fa"/>
-      <line x1="0" y1="0" x2="0" y2="6" stroke="#d5dbe3" stroke-width="2.5"/>
+    <pattern id="hatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="8" height="8" fill="#f7f8fa"/>
+      <line x1="0" y1="0" x2="0" y2="8" stroke="#d5dbe3" stroke-width="3"/>
     </pattern>
     <marker id="o" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
       <path d="M0,0 L10,5 L0,10 z" fill="#dd8a2a"/>
@@ -23,36 +25,76 @@
       <path d="M0,0 L10,5 L0,10 z" fill="#4a5568"/>
     </marker>
   </defs>
-  <rect width="720" height="200" fill="#ffffff"/>
-  <rect x="40" y="92" width="320" height="44" fill="#eef3fb"/>
-  <rect x="360" y="92" width="320" height="44" fill="#eef3fb"/>
-  <rect class="pad" x="60" y="92" width="60" height="44"/>
-  <rect class="elem" x="40" y="92" width="320" height="44" fill-opacity="0"/>
-  <line class="div" x1="60" y1="92" x2="60" y2="136"/>
-  <line class="div" x1="120" y1="92" x2="120" y2="136"/>
-  <line class="div" x1="200" y1="92" x2="200" y2="136"/>
-  <text class="mem" x="50" y="107" text-anchor="middle">c</text>
-  <text class="mem" x="160" y="107" text-anchor="middle">n</text>
-  <text class="mem" x="280" y="107" text-anchor="middle">s</text>
-  <text class="code" x="200" y="127" text-anchor="middle" font-weight="bold" stroke="#eef3fb" stroke-width="6" paint-order="stroke">a[0]</text>
-  <text class="code" x="40" y="30" text-anchor="middle" fill="#b86b14" font-weight="bold">a + 0</text>
-  <line class="ptr" x1="40" y1="38" x2="40" y2="89" marker-end="url(#o)"/>
-  <rect class="pad" x="380" y="92" width="60" height="44"/>
-  <rect class="elem" x="360" y="92" width="320" height="44" fill-opacity="0"/>
-  <line class="div" x1="380" y1="92" x2="380" y2="136"/>
-  <line class="div" x1="440" y1="92" x2="440" y2="136"/>
-  <line class="div" x1="520" y1="92" x2="520" y2="136"/>
-  <text class="mem" x="370" y="107" text-anchor="middle">c</text>
-  <text class="mem" x="480" y="107" text-anchor="middle">n</text>
-  <text class="mem" x="600" y="107" text-anchor="middle">s</text>
-  <text class="code" x="520" y="127" text-anchor="middle" font-weight="bold" stroke="#eef3fb" stroke-width="6" paint-order="stroke">a[1]</text>
-  <text class="code" x="360" y="30" text-anchor="middle" fill="#b86b14" font-weight="bold">a + 1</text>
-  <line class="ptr" x1="360" y1="38" x2="360" y2="89" marker-end="url(#o)"/>
-  <text class="off" x="40" y="154" text-anchor="middle">0</text>
-  <text class="off" x="360" y="154" text-anchor="middle">16</text>
-  <text class="off" x="680" y="154" text-anchor="middle">32</text>
-  <line class="span" x1="44" y1="58" x2="356" y2="58" marker-start="url(#g)" marker-end="url(#g)"/>
-  <rect x="120" y="48" width="160" height="20" fill="#ffffff"/>
-  <text class="note" x="200" y="63" text-anchor="middle">16 バイト（1 要素ぶん）</text>
-  <text class="note" x="40" y="178"><tspan class="code">struct S a[2];</tspan> <tspan class="code">a + 1</tspan> は、<tspan class="code">a</tspan> の先頭に 1 ではなく 16 を足したアドレス</text>
+  <rect width="720" height="236" fill="#ffffff"/>
+  <rect class="mem" x="40" y="128" width="54" height="44"/>
+  <line class="byte" x1="53.5" y1="128" x2="53.5" y2="172"/>
+  <line class="byte" x1="67" y1="128" x2="67" y2="172"/>
+  <line class="byte" x1="80.5" y1="128" x2="80.5" y2="172"/>
+  <text class="code" x="67" y="155" text-anchor="middle" font-weight="bold" font-size="12" stroke="#eef3fb" stroke-width="5" paint-order="stroke">val</text>
+  <rect class="pad" x="94" y="128" width="54" height="44"/>
+  <line class="bytep" x1="107.5" y1="128" x2="107.5" y2="172"/>
+  <line class="bytep" x1="121" y1="128" x2="121" y2="172"/>
+  <line class="bytep" x1="134.5" y1="128" x2="134.5" y2="172"/>
+  <rect class="mem" x="148" y="128" width="108" height="44"/>
+  <line class="byte" x1="161.5" y1="128" x2="161.5" y2="172"/>
+  <line class="byte" x1="175" y1="128" x2="175" y2="172"/>
+  <line class="byte" x1="188.5" y1="128" x2="188.5" y2="172"/>
+  <line class="byte" x1="202" y1="128" x2="202" y2="172"/>
+  <line class="byte" x1="215.5" y1="128" x2="215.5" y2="172"/>
+  <line class="byte" x1="229" y1="128" x2="229" y2="172"/>
+  <line class="byte" x1="242.5" y1="128" x2="242.5" y2="172"/>
+  <text class="code" x="202" y="155" text-anchor="middle" font-weight="bold" font-size="12" stroke="#eef3fb" stroke-width="5" paint-order="stroke">next</text>
+  <rect class="elem" x="40" y="128" width="216" height="44"/>
+  <text class="code" x="148" y="118" text-anchor="middle" font-weight="bold">n[0]</text>
+  <rect class="mem" x="256" y="128" width="54" height="44"/>
+  <line class="byte" x1="269.5" y1="128" x2="269.5" y2="172"/>
+  <line class="byte" x1="283" y1="128" x2="283" y2="172"/>
+  <line class="byte" x1="296.5" y1="128" x2="296.5" y2="172"/>
+  <text class="code" x="283" y="155" text-anchor="middle" font-weight="bold" font-size="12" stroke="#eef3fb" stroke-width="5" paint-order="stroke">val</text>
+  <rect class="pad" x="310" y="128" width="54" height="44"/>
+  <line class="bytep" x1="323.5" y1="128" x2="323.5" y2="172"/>
+  <line class="bytep" x1="337" y1="128" x2="337" y2="172"/>
+  <line class="bytep" x1="350.5" y1="128" x2="350.5" y2="172"/>
+  <rect class="mem" x="364" y="128" width="108" height="44"/>
+  <line class="byte" x1="377.5" y1="128" x2="377.5" y2="172"/>
+  <line class="byte" x1="391" y1="128" x2="391" y2="172"/>
+  <line class="byte" x1="404.5" y1="128" x2="404.5" y2="172"/>
+  <line class="byte" x1="418" y1="128" x2="418" y2="172"/>
+  <line class="byte" x1="431.5" y1="128" x2="431.5" y2="172"/>
+  <line class="byte" x1="445" y1="128" x2="445" y2="172"/>
+  <line class="byte" x1="458.5" y1="128" x2="458.5" y2="172"/>
+  <text class="code" x="418" y="155" text-anchor="middle" font-weight="bold" font-size="12" stroke="#eef3fb" stroke-width="5" paint-order="stroke">next</text>
+  <rect class="elem" x="256" y="128" width="216" height="44"/>
+  <text class="code" x="364" y="118" text-anchor="middle" font-weight="bold">n[1]</text>
+  <rect class="mem" x="472" y="128" width="54" height="44"/>
+  <line class="byte" x1="485.5" y1="128" x2="485.5" y2="172"/>
+  <line class="byte" x1="499" y1="128" x2="499" y2="172"/>
+  <line class="byte" x1="512.5" y1="128" x2="512.5" y2="172"/>
+  <text class="code" x="499" y="155" text-anchor="middle" font-weight="bold" font-size="12" stroke="#eef3fb" stroke-width="5" paint-order="stroke">val</text>
+  <rect class="pad" x="526" y="128" width="54" height="44"/>
+  <line class="bytep" x1="539.5" y1="128" x2="539.5" y2="172"/>
+  <line class="bytep" x1="553" y1="128" x2="553" y2="172"/>
+  <line class="bytep" x1="566.5" y1="128" x2="566.5" y2="172"/>
+  <rect class="mem" x="580" y="128" width="108" height="44"/>
+  <line class="byte" x1="593.5" y1="128" x2="593.5" y2="172"/>
+  <line class="byte" x1="607" y1="128" x2="607" y2="172"/>
+  <line class="byte" x1="620.5" y1="128" x2="620.5" y2="172"/>
+  <line class="byte" x1="634" y1="128" x2="634" y2="172"/>
+  <line class="byte" x1="647.5" y1="128" x2="647.5" y2="172"/>
+  <line class="byte" x1="661" y1="128" x2="661" y2="172"/>
+  <line class="byte" x1="674.5" y1="128" x2="674.5" y2="172"/>
+  <text class="code" x="634" y="155" text-anchor="middle" font-weight="bold" font-size="12" stroke="#eef3fb" stroke-width="5" paint-order="stroke">next</text>
+  <rect class="elem" x="472" y="128" width="216" height="44"/>
+  <text class="code" x="580" y="118" text-anchor="middle" font-weight="bold">n[2]</text>
+  <text class="off" x="40" y="190" text-anchor="middle">0</text>
+  <text class="off" x="256" y="190" text-anchor="middle">16</text>
+  <text class="off" x="472" y="190" text-anchor="middle">32</text>
+  <text class="off" x="688" y="190" text-anchor="middle">48</text>
+  <text class="code" x="40" y="30" text-anchor="middle" font-weight="bold" fill="#b86b14">n + 0</text>
+  <path class="ptr" d="M40,38 L40,124" marker-end="url(#o)"/>
+  <text class="code" x="256" y="30" text-anchor="middle" font-weight="bold" fill="#b86b14">n + 1</text>
+  <path class="ptr" d="M256,38 L256,124" marker-end="url(#o)"/>
+  <path class="span" d="M44,70 L252,70" marker-start="url(#g)" marker-end="url(#g)"/>
+  <text class="note" x="148" y="64" text-anchor="middle">16 バイト（1 要素ぶん）</text>
+  <text class="note" x="40" y="226"><tspan class="code">struct Node n[3];</tspan> <tspan class="code">n + 1</tspan> は、<tspan class="code">n</tspan> の先頭に 1 ではなく 16 を足したアドレス</text>
 </svg>
