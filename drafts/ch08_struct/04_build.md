@@ -12,7 +12,7 @@
 | `optimize.c` | `s.x` の中にある添字やポインタの式も畳み込む（8.4.5） | 5 | 0 |
 | `main.c` / `Makefile` | 変更なし | 0 | 0 |
 
-第6章で入れ、第7章まで残っていたポインタ算術のエラー（6.2.4.3）は、正しい実装に置き換わった。**第7章のバックパッチ、ブロックスコープ、ピープホールは、手を入れなくても構造体のプログラムにそのまま働く**（AST の最適化だけは、新しいノードをたどる 5 行を足す）。
+**第7章のバックパッチ、ブロックスコープ、ピープホールは、手を入れなくても構造体のプログラムにそのまま働く**（AST の最適化だけは、新しいノードをたどる 5 行を足す）。
 
 ## 8.4.1 lexer.l — 1 キーワードと 2 記号
 
@@ -23,6 +23,7 @@
 差分の多くは、8.1.5（構造体の定義と型、変数の宣言）と 8.2.4（`postfix` 規則）で全文を見た。ここでは、まだ見ていない宣言部と `top_levels` だけを載せる。完全版は `steps/ch08/src/parser.y`。
 
 ```yacc
+/* tiny-c のソース（parser.y） */
 %union {
     ...
     Type *type;
@@ -58,7 +59,7 @@ bison の衝突（conflict）は増えない。`%expect 1`（dangling-else）の
 `ast.h` には、8.1.3 の `Type.st`、`Struct`、`Member` と、`NODE_MEMBER` を足す。関数の宣言は次のとおり。
 
 ```c
-/* 型を作る関数 */
+/* tiny-c のソース（ast.h） ── 型を作る関数 */
 Type *type_array(Type *base, int n);    /* T[n]（変更: 要素の型を受け取る） */
 Type *type_struct(Struct *st);          /* struct S（追加） */
 Type *type_ptr_to(Type *base);          /* T*（追加: 構造体の情報も引き継ぐ） */
@@ -90,7 +91,7 @@ Node *new_member_ref(Node *lhs, char *name);  /* NODE_MEMBER（追加） */
 既存のコードを書き換えたのは、次の箇所だ（新しい関数の中身は、8.2 節と 8.3 節で見た）。
 
 ```c
-/* gen_expr の switch 内 */
+/* tiny-c のソース（codegen.c） ── gen_expr の switch 内 */
 case NODE_IDENT:
     ...
     emit_load(value_size(v->type));              /* 変更: 読むサイズは value_size で決める（8.2.6） */
@@ -116,7 +117,7 @@ case NODE_BINARY:
 ```
 
 ```c
-/* gen_stmt の switch 内（NODE_WHILE も同じ。gen_expr の ! も emit_cmp_zero に替えた） */
+/* tiny-c のソース（codegen.c） ── gen_stmt の switch 内（NODE_WHILE も同じ。gen_expr の ! も emit_cmp_zero に替えた） */
 case NODE_IF:
     gen_expr(node->cond);
     emit_cmp_zero(node->cond);                   /* 変更: cmpl $0 を、型を見て cmpq / cmpl に（8.3.5） */
@@ -134,13 +135,14 @@ for (NodeList *l = fn->params; l; l = l->next) {
 
 削除した行は、第7章まで残っていたポインタ算術のエラー（`gen_ptr_arith` の呼び出しに置き換えた）、`expr_type` の `&` / `*` / `[]`（`type_ptr_to` と `type_base` を使う形に書き直した）、load / store のサイズを `value_size` にまとめた箇所、比較の `cmpl` を `emit_compare` / `emit_cmp_zero` に置き換えた箇所だ。
 
-第7章で入れたバックパッチとブロックスコープには、手を入れていない。構造体のローカル変数も `add_local` がその場で確保し、大きさは `type_size`（構造体なら `st->size`）から決まる。兄弟ブロックでスロットを使い回す仕組み（7.3.5）も、そのまま構造体に働く。
+構造体のローカル変数も `add_local` がその場で確保し、大きさは `type_size`（構造体なら `st->size`）から決まる。兄弟ブロックでスロットを使い回す仕組み（7.3.5）も、そのまま構造体に働く。
 
 完全版は `steps/ch08/src/codegen.c`。
 
 ## 8.4.5 optimize.c — `NODE_MEMBER` をたどる
 
 ```c
+/* tiny-c のソース（optimize.c） */
 case NODE_MEMBER:                                             /* 追加 */
     /* lhs stays an lvalue: only subscripts and pointer operands inside
        it can fold (a[1 + 1].x, (*(p + 0)).x). */
@@ -162,13 +164,14 @@ $ ./tinyc rects.c > rects.s && gcc -o rects rects.s && ./rects
 largest: r[2], area 9
 ```
 
-（`rects.c` は第8章の表紙のコード。この章で加えた部品をひととおり使っている）
+（`rects.c` は第8章の表紙のコード）
 
 ### 連結リスト
 
 8.1 節から使ってきた `struct Node` で、連結リストの値を足し合わせる。
 
 ```c
+// 入力プログラム（list.c）
 struct Node { int val; struct Node *next; };
 
 int sum(struct Node *p) {
@@ -208,6 +211,7 @@ struct value is not supported (use s.x or &s)
 ### 第7章の仕組みと一緒に動く
 
 ```c
+// 入力プログラム（scope.c）
 struct Point { int x; int y; };
 
 int main() {
@@ -239,7 +243,7 @@ $ ./tinyc --no-opt scope.c > scope.s && gcc -o scope scope.s && ./scope; echo $?
 いちばん小さな構造体のプログラムで、出力を読む。
 
 ```c
-/* point.c */
+// 入力プログラム（point.c）
 struct Point { int x; int y; };
 
 int main() {
@@ -308,8 +312,6 @@ main:
 - **メンバへのアクセス**: `s.x`、`p->x`、`n[i].val`、`p->pt[1].y`
 - **ポインタ算術**: `p + i`、`i + p`、`p - i`、`p - q`。要素サイズでスケーリングし、64 ビットで計算する
 - **ポインタの比較**: `p == q`、`p != 0`、`if (p)` を 64 ビットで比べる
-
-言語の機能は、ここで一区切りになる。
 
 ## まとめ
 

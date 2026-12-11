@@ -1,6 +1,6 @@
 # 8.3 ポインタ算術 — 64 ビットでアドレスを計算する
 
-第6章で、`p + i` のように `+` / `-` にポインタが来たらコンパイルエラーにする判定を入れた（6.2.4.3）。この判定は第7章まで残っている。この節で、それを正式な実装に置き換える。構造体の配列を使うと、ポインタ算術が何をしているかがよく見える。
+第6章で、`p + i` のように `+` / `-` にポインタが来たらコンパイルエラーにする判定を入れた（6.2.4.3）。この判定は第7章まで残っている。この節で、それを正式な実装に置き換える。
 
 ## 8.3.1 第6章の宿題をおさらいする
 
@@ -14,7 +14,8 @@
 ## 8.3.2 構造体の配列で考える
 
 ```c
-struct Node { int val; struct Node *next; };   /* サイズ 16（8.1.2） */
+// 入力プログラム
+struct Node { int val; struct Node *next; };   // サイズ 16（8.1.2）
 struct Node n[3];
 ```
 
@@ -28,10 +29,10 @@ struct Node n[3];
 
 ## 8.3.3 `gen_ptr_arith` ── ポインタ ± 整数
 
-`gen_expr` の `case NODE_BINARY` の入口で、片側がポインタ（または配列）の `+` / `-` を振り分ける。第6章で入れ、第7章まで残っていたエラーの場所だ。
+`gen_expr` の `case NODE_BINARY` の入口で、片側がポインタ（または配列）の `+` / `-` を振り分ける。
 
 ```c
-/* gen_expr の switch 内 */
+/* tiny-c のソース（codegen.c） ── gen_expr の switch 内 */
 case NODE_BINARY:
     if ((node->op == '+' || node->op == '-') &&
         (is_addr_type(expr_type(node->lhs)) || is_addr_type(expr_type(node->rhs)))) {
@@ -44,7 +45,7 @@ case NODE_BINARY:
 `gen_ptr_arith` の中身は、**`NODE_INDEX` の写し**だ。
 
 ```c
-/* ポインタ算術: p + i、i + p、p - i（p - q は gen_ptr_diff へ） */
+/* tiny-c のソース（codegen.c） ── ポインタ算術: p + i、i + p、p - i（p - q は gen_ptr_diff へ） */
 static void gen_ptr_arith(Node *node) {
     Node *ptr = node->lhs, *idx = node->rhs;
     if (node->op == '-' && is_addr_type(expr_type(ptr)) && is_addr_type(expr_type(idx))) {
@@ -76,7 +77,7 @@ static void gen_ptr_arith(Node *node) {
 }
 ```
 
-前半は、式の形をそろえる部分だ。C では `i + p` のように整数を左に書いてもよいので、そのときは左右を入れ替え、いつも `ptr` がポインタ、`idx` が整数になるようにする。入れ替えたあとで `idx` もアドレスなら、それは `p + q` で、2 つのアドレスを足しても意味のある場所は指さない。`i - p`（整数からポインタを引く）も同じく意味がない。どちらも C で書けない式なので、エラーにする。後半の計算が、`NODE_INDEX` と同じになる。
+前半は、式の形をそろえる部分だ。C では `i + p` のように整数を左に書いてもよいので、そのときは左右を入れ替え、いつも `ptr` がポインタ、`idx` が整数になるようにする。入れ替えたあとで `idx` もアドレスなら、それは `p + q` で、2 つのアドレスを足しても意味のある場所は指さない。`i - p`（整数からポインタを引く）も同じく意味がない。どちらも C で書けない式なので、エラーにする。
 
 `movslq` が要るのは、`gen_expr` が `i` を `%eax`（32 ビット）に置くからだ。5.4.6 の規則で `%rax` の上位 32 ビットは 0 になるので、`i = -1` なら `%rax` は `0x00000000_ffffffff`（約 42 億）になってしまう。`movslq` は `%eax` を符号付きの値として 64 ビットに広げ、`%rax = 0xffffffff_ffffffff`（= −1）にする。
 
@@ -98,7 +99,7 @@ static void gen_ptr_arith(Node *node) {
 もう 1 つ直すところがある。`expr_type` が `NODE_BINARY` に対して常に `int` を返したままだと、`*(s + 1)`（`char *s`）を読むサイズが `int` の 4 バイトになってしまう。`p + i` の型は `p` と同じポインタ型だ、と教える。
 
 ```c
-/* expr_type の switch 内 */
+/* tiny-c のソース（codegen.c） ── expr_type の switch 内 */
 case NODE_BINARY:
     if (node->op == '+' || node->op == '-') {
         Type *l = expr_type(node->lhs), *r = expr_type(node->rhs);
@@ -117,7 +118,7 @@ case NODE_BINARY:
 同じ配列を指す 2 つのポインタの差は、間にある要素の数だ。**アドレスの差（バイト数）を、要素サイズで割ればよい**。
 
 ```c
-/* p - q: バイト数の差を要素サイズで割る */
+/* tiny-c のソース（codegen.c） ── p - q: バイト数の差を要素サイズで割る */
 static void gen_ptr_diff(Node *node) {
     int es = elem_size(expr_type(node->lhs));
     if (elem_size(expr_type(node->rhs)) != es) {
@@ -163,7 +164,7 @@ static void gen_ptr_diff(Node *node) {
 連結リストの `while (p != 0)` は、まさにこれを使う。下位 32 ビットがたまたま 0 のアドレスがあると、リストの途中で止まってしまう。オペランドがポインタなら `cmpq` を出すように直す。
 
 ```c
-/* 比較: ポインタは 64 ビット（cmpq）、int は 32 ビット（cmpl）で比べる */
+/* tiny-c のソース（codegen.c） ── 比較: ポインタは 64 ビット（cmpq）、int は 32 ビット（cmpl）で比べる */
 static void emit_compare(Node *node, const char *setcc) {
     if (is_addr_type(expr_type(node->lhs)) || is_addr_type(expr_type(node->rhs)))
         fprintf(out, "  cmpq %%rcx, %%rax\n");
@@ -208,7 +209,7 @@ static void emit_cmp_zero(Node *node) {
 
 ## 8.3.6 これで C の約束が成り立つ
 
-C では `a[i] ≡ *(a + i) ≡ *(p + i)` が成り立つ。第7章までの tiny-c は `a[i]` しか扱えなかったが、ここで **3 つとも同じ要素を指すようになった**。構造体の配列でも、`n[1].val` と `(n + 1)->val` は同じ命令列になる。
+C では `a[i] ≡ *(a + i) ≡ *(p + i)` が成り立つ。第7章までの tiny-c は `a[i]` しか扱えなかったが、ここで **3 つとも同じ要素を指すようになった**。
 
 | 書き方 | 第7章まで | 第8章 |
 |--------|-----------|-------|

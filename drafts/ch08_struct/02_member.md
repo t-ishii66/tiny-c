@@ -1,11 +1,11 @@
 # 8.2 メンバへのアクセス — `.` と `->`
 
-8.1 節でメンバのオフセットが決まった。この節で新しく書くコードは驚くほど少ない。`s.x` は「`s` のアドレス + `x` のオフセット」で、あとは第6章の `gen_addr` / `gen_expr` の仕組みにそのまま乗る。
+`s.x` は「`s` のアドレス + `x` のオフセット」だ。あとは第6章の `gen_addr` / `gen_expr` の仕組みにそのまま乗る。
 
 ## 8.2.1 `s.x` のアドレス = `&s` + オフセット
 
 ```c
-/* gen_addr の switch 内 ── lvalue 側、s.x のアドレスを %rax に置く */
+/* tiny-c のソース（codegen.c） ── gen_addr の switch 内。lvalue 側、s.x のアドレスを %rax に置く */
 case NODE_MEMBER: {
     Member *m = member_of(node);             /* x のオフセットを引く */
     gen_addr(node->lhs);                     /* %rax = &s */
@@ -30,14 +30,14 @@ case NODE_MEMBER: {
 
 `p.x = 3;` なら、`addq` の行がなくなるだけだ。
 
-**足し算は `addq`（64 ビット）で行う**。アドレスは 64 ビットなので、32 ビットの `addl` で足すと上位 32 ビットが消えてしまう。この落とし穴は、8.3 節のポインタ算術でもう一度出てくる。
+**足し算は `addq`（64 ビット）で行う**。アドレスは 64 ビットなので、32 ビットの `addl` で足すと上位 32 ビットが消えてしまう（8.3 節）。
 
 ## 8.2.2 第6章の仕組みにそのまま乗る
 
 6.2 節の結論は「rvalue = lvalue + load」だった。`s.x` も同じで、値として読むときは `gen_addr` のあとに load を 1 段乗せる。
 
 ```c
-/* gen_expr の switch 内 ── rvalue 側、s.x の値を %eax/%rax に置く */
+/* tiny-c のソース（codegen.c） ── gen_expr の switch 内。rvalue 側、s.x の値を %eax/%rax に置く */
 case NODE_MEMBER:
     /* s.x は *(&s.x) */
     gen_addr(node);
@@ -60,6 +60,7 @@ case NODE_MEMBER:
 構造体へのポインタ `p` からメンバをたどる `p->x` は、C の定義では `(*p).x` と同じ意味だ。tiny-c はこれを **parser の段階で `(*p).x` に書き換えてしまい、`->` 専用のノードを作らない**。
 
 ```yacc
+/* tiny-c のソース（parser.y） */
 postfix
     ...
     | postfix ARROW IDENT                   { $$ = new_member_ref(new_unary('*', $1), $3); }  /* p->x は (*p).x */
@@ -104,6 +105,7 @@ MEMBER .val
 そこで、後ろに付く演算子（後置演算子）をまとめた `postfix` 規則を作る。
 
 ```yacc
+/* tiny-c のソース（parser.y） */
 unary
     : postfix                               { $$ = $1; }
     | '-' unary                             { $$ = new_unary('-', $2); }
@@ -138,7 +140,7 @@ MEMBER .y
 `gen_addr` がオフセットを引くには、`.` の左側がどの構造体なのかを知る必要がある。そのために `expr_type` に `NODE_MEMBER` を足す。
 
 ```c
-/* s.x の x を引く。左側は構造体でなければならない（ポインタは不可） */
+/* tiny-c のソース（codegen.c） ── s.x の x を引く。左側は構造体でなければならない（ポインタは不可） */
 static Member *member_of(Node *node) {
     Type *t = expr_type(node->lhs);
     if (!t->st || t->is_pointer || t->is_array) {
@@ -156,7 +158,7 @@ case NODE_MEMBER:
 あわせて、`&`、`*`、`[]` の型の推論も、構造体の情報（`st`）を引き継ぐように直した。第6章では、`*p` の型を「サイズだけを持つ新しい `Type`」として作っていたので、`p` が `struct Node *` でも `*p` が構造体だと分からなかった。
 
 ```c
-/* expr_type の switch 内 */
+/* tiny-c のソース（codegen.c） ── expr_type の switch 内 */
 case NODE_UNARY:
     if (node->op == '&')
         return type_ptr_to(expr_type(node->operand));   /* T → T* */
@@ -174,6 +176,7 @@ case NODE_INDEX:
 tiny-c の構造体は、メンバを通して読み書きするか、アドレスを取るかのどちらかでしか使えない。**構造体を丸ごと 1 つの値として読み書きする式は、コンパイルエラーにする**。
 
 ```c
+/* tiny-c のソース（codegen.c） */
 /* 型 t の値を読み書きするバイト数。構造体は丸ごとの値にならない。
    配列も値にならない（読むときはアドレスに decay し、代入はできない） */
 static int value_size(Type *t) {
@@ -213,13 +216,14 @@ load と store のサイズを決める箇所（`IDENT`、`*p`、`a[i]`、`s.x` 
 構造体のメンバには、配列も置ける。表紙の `rects.c` の `struct Rect` の `pt` がそうだ。
 
 ```c
-struct Rect { struct Point pt[2]; struct Rect *next; };   /* pt はオフセット 0、next は 16（8.1.2） */
+// 入力プログラム
+struct Rect { struct Point pt[2]; struct Rect *next; };   // pt はオフセット 0、next は 16（8.1.2）
 ```
 
 配列のメンバは、配列の変数と同じく、式の中では **先頭要素のアドレス** に変わる（decay、6.2.6.1）。`r.pt` は「`r.pt` に入っている値」ではなく「`r.pt[0]` のアドレス」だ。だから `gen_expr` の `NODE_MEMBER` は、メンバが配列なら load をしない。
 
 ```c
-/* gen_expr の switch 内 */
+/* tiny-c のソース（codegen.c） ── gen_expr の switch 内 */
 case NODE_MEMBER:
     gen_addr(node);                          /* %rax = &s.x */
     if (expr_type(node)->is_array)
@@ -252,7 +256,7 @@ case NODE_MEMBER:
 
 ## 次へ
 
-次の 8.3 節では、第6章から第7章まで止めていたポインタ算術を解禁する。構造体の配列を使うと、なぜ要素サイズを掛けるのかがはっきり見える。
+次の 8.3 節では、第7章まで止めていたポインタ算術を解禁する。
 
 ---
 
