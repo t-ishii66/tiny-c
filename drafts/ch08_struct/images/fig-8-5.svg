@@ -1,138 +1,70 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1050 530" width="1050" height="530" font-family="'Hiragino Sans','Hiragino Kaku Gothic ProN','Noto Sans JP','Yu Gothic',Meiryo,sans-serif" font-size="14" fill="#1a202c">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 716 262" width="716" height="262" font-family="'Hiragino Sans','Hiragino Kaku Gothic ProN','Noto Sans JP','Yu Gothic',Meiryo,sans-serif" font-size="14" fill="#1a202c">
   <style>
-    .src  { fill: #f4f6f8; stroke: #718096; stroke-width: 1.5; }
-    .type { fill: #eef3fb; stroke: #4a6fa5; stroke-width: 1.5; }
-    .st   { fill: #fff1dc; stroke: #dd8a2a; stroke-width: 1.5; }
-    .mem  { fill: #ffffff; stroke: #718096; stroke-width: 1.5; }
+    .mem  { fill: #eef3fb; stroke: #4a6fa5; stroke-width: 1.5; }
+    .byte { stroke: #4a6fa5; stroke-width: 0.8; stroke-opacity: 0.35; }
+    .elem { fill: none; stroke: #4a6fa5; stroke-width: 2.5; }
+    .ng   { fill: #fdf2f2; stroke: #c53030; stroke-width: 1.5; stroke-dasharray: 5 4; }
+    .ngt  { fill: #c53030; font-weight: bold; }
+    .code { font-family: SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace; }
+    .addr { font-size: 12px; fill: #718096; }
+    .off  { font-size: 12px; fill: #b86b14; font-weight: bold; }
+    .note { font-size: 13px; fill: #2d3748; }
+    .dim  { font-size: 12px; fill: #718096; }
     .head { font-weight: bold; }
-    .row  { stroke: #cbd5e0; stroke-width: 1; }
-    .code { font-family: SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace; font-size: 13px; }
-    .val  { font-family: SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace; font-size: 13px; text-anchor: end; }
-    .hot  { font-family: SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace; font-size: 13px; text-anchor: end; fill: #b86b14; font-weight: bold; }
-    .note { font-size: 12px; fill: #4a5568; }
-    .cm   { fill: #718096; }
-    .link { stroke: #dd8a2a; stroke-width: 1.5; fill: none; }
-    .dot  { fill: #dd8a2a; }
+    .hot  { fill: #b86b14; font-weight: bold; }
+    .mark { stroke: #b86b14; stroke-width: 1.5; stroke-dasharray: 4 3; }
+    .brace { stroke: #b86b14; stroke-width: 1.5; fill: none; }
+    .tick { fill: #b86b14; }
   </style>
-  <defs>
-    <marker id="o" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
-      <path d="M0,0 L10,5 L0,10 z" fill="#dd8a2a"/>
-    </marker>
-  </defs>
-  <rect width="1050" height="530" fill="#ffffff"/>
-
-  <!-- tiny-c source -->
-  <rect class="src" x="20" y="16" width="1010" height="84" rx="4"/>
-  <text class="note" x="1018" y="34" text-anchor="end">入力プログラム（./tinyc に与える）</text>
-  <text class="code" x="36" y="42">struct Node { int val; struct Node *next; };</text>
-  <text class="code" x="36" y="64">struct Node n[3];</text>
-  <text class="code cm" x="260" y="64">// 構造体の配列</text>
-  <text class="code" x="36" y="86">struct Node *p = &amp;n[0];</text>
-  <text class="code cm" x="260" y="86">// 構造体へのポインタ</text>
-
-  <text class="note" x="20" y="122">▼ 入力プログラムを読み終えた tinyc のメモリの中（tiny-c のソース ast.h の Type / Struct / Member）</text>
-
-  <!-- Type of n -->
-  <rect class="type" x="20" y="130" width="200" height="132"/>
-  <text class="head" x="30" y="146">n の型（Type）</text>
-  <line class="row" x1="20" y1="152" x2="220" y2="152"/>
-  <text class="code" x="30" y="168">is_pointer</text><text class="val" x="208" y="168">0</text>
-  <line class="row" x1="20" y1="174" x2="220" y2="174"/>
-  <text class="code" x="30" y="190">is_array</text><text class="val" x="208" y="190">1</text>
-  <line class="row" x1="20" y1="196" x2="220" y2="196"/>
-  <text class="code" x="30" y="212">base_size</text><text class="val" x="208" y="212">0</text>
-  <line class="row" x1="20" y1="218" x2="220" y2="218"/>
-  <text class="code" x="30" y="234">array_size</text><text class="val" x="208" y="234">3</text>
-  <line class="row" x1="20" y1="240" x2="220" y2="240"/>
-  <text class="code" x="30" y="256">st</text><circle class="dot" cx="204" cy="251" r="4"/>
-
-  <!-- Type of p -->
-  <rect class="type" x="20" y="300" width="200" height="132"/>
-  <text class="head" x="30" y="316">p の型（Type）</text>
-  <line class="row" x1="20" y1="322" x2="220" y2="322"/>
-  <text class="code" x="30" y="338">is_pointer</text><text class="val" x="208" y="338">1</text>
-  <line class="row" x1="20" y1="344" x2="220" y2="344"/>
-  <text class="code" x="30" y="360">is_array</text><text class="val" x="208" y="360">0</text>
-  <line class="row" x1="20" y1="366" x2="220" y2="366"/>
-  <text class="code" x="30" y="382">base_size</text><text class="val" x="208" y="382">0</text>
-  <line class="row" x1="20" y1="388" x2="220" y2="388"/>
-  <text class="code" x="30" y="404">array_size</text><text class="val" x="208" y="404">0</text>
-  <line class="row" x1="20" y1="410" x2="220" y2="410"/>
-  <text class="code" x="30" y="426">st</text><circle class="dot" cx="204" cy="421" r="4"/>
-
-  <!-- Struct Node -->
-  <rect class="st" x="320" y="200" width="200" height="110"/>
-  <text class="head" x="330" y="216">struct Node（Struct）</text>
-  <line class="row" x1="320" y1="222" x2="520" y2="222"/>
-  <text class="code" x="330" y="238">name</text><text class="val" x="508" y="238">"Node"</text>
-  <line class="row" x1="320" y1="244" x2="520" y2="244"/>
-  <text class="code" x="330" y="260">size</text><text class="hot" x="508" y="260">16</text>
-  <line class="row" x1="320" y1="266" x2="520" y2="266"/>
-  <text class="code" x="330" y="282">align</text><text class="val" x="508" y="282">8</text>
-  <line class="row" x1="320" y1="288" x2="520" y2="288"/>
-  <text class="code" x="330" y="304">members</text><circle class="dot" cx="504" cy="299" r="4"/>
-
-  <!-- Member val -->
-  <rect class="mem" x="590" y="130" width="200" height="110"/>
-  <text class="head" x="600" y="146">Member</text>
-  <line class="row" x1="590" y1="152" x2="790" y2="152"/>
-  <text class="code" x="600" y="168">name</text><text class="val" x="778" y="168">"val"</text>
-  <line class="row" x1="590" y1="174" x2="790" y2="174"/>
-  <text class="code" x="600" y="190">type</text><circle class="dot" cx="774" cy="185" r="4"/>
-  <line class="row" x1="590" y1="196" x2="790" y2="196"/>
-  <text class="code" x="600" y="212">offset</text><text class="hot" x="778" y="212">0</text>
-  <line class="row" x1="590" y1="218" x2="790" y2="218"/>
-  <text class="code" x="600" y="234">next</text><text class="cm" x="640" y="234" font-size="11">（次のメンバへ）</text><circle class="dot" cx="774" cy="229" r="4"/>
-
-  <!-- Member next -->
-  <rect class="mem" x="590" y="300" width="200" height="110"/>
-  <text class="head" x="600" y="316">Member</text>
-  <line class="row" x1="590" y1="322" x2="790" y2="322"/>
-  <text class="code" x="600" y="338">name</text><text class="val" x="778" y="338">"next"</text>
-  <line class="row" x1="590" y1="344" x2="790" y2="344"/>
-  <text class="code" x="600" y="360">type</text><circle class="dot" cx="774" cy="355" r="4"/>
-  <line class="row" x1="590" y1="366" x2="790" y2="366"/>
-  <text class="code" x="600" y="382">offset</text><text class="hot" x="778" y="382">8</text>
-  <line class="row" x1="590" y1="388" x2="790" y2="388"/>
-  <text class="code" x="600" y="404">next</text><text class="cm" x="640" y="404" font-size="11">（次のメンバへ）</text><text class="val" x="778" y="404">NULL</text>
-
-  <!-- Type of val (int) -->
-  <rect class="type" x="830" y="130" width="190" height="132"/>
-  <text class="head" x="840" y="146">val の型（Type）</text>
-  <line class="row" x1="830" y1="152" x2="1020" y2="152"/>
-  <text class="code" x="840" y="168">is_pointer</text><text class="val" x="1008" y="168">0</text>
-  <line class="row" x1="830" y1="174" x2="1020" y2="174"/>
-  <text class="code" x="840" y="190">is_array</text><text class="val" x="1008" y="190">0</text>
-  <line class="row" x1="830" y1="196" x2="1020" y2="196"/>
-  <text class="code" x="840" y="212">base_size</text><text class="val" x="1008" y="212">4</text>
-  <line class="row" x1="830" y1="218" x2="1020" y2="218"/>
-  <text class="code" x="840" y="234">array_size</text><text class="val" x="1008" y="234">0</text>
-  <line class="row" x1="830" y1="240" x2="1020" y2="240"/>
-  <text class="code" x="840" y="256">st</text><text class="val" x="1008" y="256">NULL</text>
-
-  <!-- Type of next (struct Node *) -->
-  <rect class="type" x="830" y="300" width="190" height="132"/>
-  <text class="head" x="840" y="316">next の型（Type）</text>
-  <line class="row" x1="830" y1="322" x2="1020" y2="322"/>
-  <text class="code" x="840" y="338">is_pointer</text><text class="val" x="1008" y="338">1</text>
-  <line class="row" x1="830" y1="344" x2="1020" y2="344"/>
-  <text class="code" x="840" y="360">is_array</text><text class="val" x="1008" y="360">0</text>
-  <line class="row" x1="830" y1="366" x2="1020" y2="366"/>
-  <text class="code" x="840" y="382">base_size</text><text class="val" x="1008" y="382">0</text>
-  <line class="row" x1="830" y1="388" x2="1020" y2="388"/>
-  <text class="code" x="840" y="404">array_size</text><text class="val" x="1008" y="404">0</text>
-  <line class="row" x1="830" y1="410" x2="1020" y2="410"/>
-  <text class="code" x="840" y="426">st</text><circle class="dot" cx="1004" cy="421" r="4"/>
-
-  <text class="note" x="20" y="448">構造体のサイズは st の先の size（16）にある</text>
-
-  <!-- links -->
-  <path class="link" d="M208,251 L270,251 L270,238 L318,238" marker-end="url(#o)"/>
-  <path class="link" d="M208,421 L270,421 L270,282 L318,282" marker-end="url(#o)"/>
-  <path class="link" d="M508,299 L552,299 L552,141 L588,141" marker-end="url(#o)"/>
-  <path class="link" d="M778,185 L810,185 L810,141 L828,141" marker-end="url(#o)"/>
-  <path class="link" d="M778,229 L808,229 L808,280 L690,280 L690,298" marker-end="url(#o)"/>
-  <path class="link" d="M778,355 L810,355 L810,311 L828,311" marker-end="url(#o)"/>
-  <path class="link" d="M1008,421 L1036,421 L1036,480 L420,480 L420,312" marker-end="url(#o)"/>
-  <text class="note" x="728" y="500" text-anchor="middle">自分を指すポインタ: next の型の st は、next を含む struct Node 自身を指す</text>
+  <rect width="716" height="262" fill="#ffffff"/>
+  <text class="head" x="20" y="28">メンバが構造体の配列でも、規則は同じ ── <tspan class="code" font-weight="normal" font-size="13">struct Rect</tspan></text>
+  <text class="code" x="20" y="54" font-size="13">struct Rect { struct Point pt[2]; struct Rect *next; };</text>
+  <path class="brace" d="M110,104 L110,98 L494,98 L494,104"/>
+  <text class="note" x="302" y="90" text-anchor="middle"><tspan class="code">pt</tspan>: アラインメント <tspan class="hot">4</tspan>（<tspan class="code">struct Point</tspan> と同じ）</text>
+  <path class="brace" d="M494,104 L494,98 L686,98 L686,104"/>
+  <text class="note" x="590" y="90" text-anchor="middle"><tspan class="code">next</tspan>: アラインメント <tspan class="hot">8</tspan></text>
+  <text class="addr" x="20" y="124">オフセット</text>
+  <text class="off" x="110" y="124" text-anchor="middle">0</text>
+  <text class="addr" x="206" y="124" text-anchor="middle">4</text>
+  <text class="off" x="302" y="124" text-anchor="middle">8</text>
+  <text class="addr" x="398" y="124" text-anchor="middle">12</text>
+  <text class="off" x="494" y="124" text-anchor="middle">16</text>
+  <text class="addr" x="590" y="124" text-anchor="middle">20</text>
+  <text class="off" x="686" y="124" text-anchor="middle">24</text>
+  <rect class="mem" x="110" y="130" width="96" height="44"/>
+  <line class="byte" x1="134" y1="130" x2="134" y2="174"/>
+  <line class="byte" x1="158" y1="130" x2="158" y2="174"/>
+  <line class="byte" x1="182" y1="130" x2="182" y2="174"/>
+  <text class="code" x="158.0" y="157.0" text-anchor="middle" font-weight="bold" font-size="13" stroke="#eef3fb" stroke-width="5" paint-order="stroke">x</text>
+  <rect class="mem" x="206" y="130" width="96" height="44"/>
+  <line class="byte" x1="230" y1="130" x2="230" y2="174"/>
+  <line class="byte" x1="254" y1="130" x2="254" y2="174"/>
+  <line class="byte" x1="278" y1="130" x2="278" y2="174"/>
+  <text class="code" x="254.0" y="157.0" text-anchor="middle" font-weight="bold" font-size="13" stroke="#eef3fb" stroke-width="5" paint-order="stroke">y</text>
+  <rect class="elem" x="110" y="130" width="192" height="44"/>
+  <text class="code" x="206" y="192" text-anchor="middle" font-size="13">pt[0]</text>
+  <rect class="mem" x="302" y="130" width="96" height="44"/>
+  <line class="byte" x1="326" y1="130" x2="326" y2="174"/>
+  <line class="byte" x1="350" y1="130" x2="350" y2="174"/>
+  <line class="byte" x1="374" y1="130" x2="374" y2="174"/>
+  <text class="code" x="350.0" y="157.0" text-anchor="middle" font-weight="bold" font-size="13" stroke="#eef3fb" stroke-width="5" paint-order="stroke">x</text>
+  <rect class="mem" x="398" y="130" width="96" height="44"/>
+  <line class="byte" x1="422" y1="130" x2="422" y2="174"/>
+  <line class="byte" x1="446" y1="130" x2="446" y2="174"/>
+  <line class="byte" x1="470" y1="130" x2="470" y2="174"/>
+  <text class="code" x="446.0" y="157.0" text-anchor="middle" font-weight="bold" font-size="13" stroke="#eef3fb" stroke-width="5" paint-order="stroke">y</text>
+  <rect class="elem" x="302" y="130" width="192" height="44"/>
+  <text class="code" x="398" y="192" text-anchor="middle" font-size="13">pt[1]</text>
+  <rect class="mem" x="494" y="130" width="192" height="44"/>
+  <line class="byte" x1="518" y1="130" x2="518" y2="174"/>
+  <line class="byte" x1="542" y1="130" x2="542" y2="174"/>
+  <line class="byte" x1="566" y1="130" x2="566" y2="174"/>
+  <line class="byte" x1="590" y1="130" x2="590" y2="174"/>
+  <line class="byte" x1="614" y1="130" x2="614" y2="174"/>
+  <line class="byte" x1="638" y1="130" x2="638" y2="174"/>
+  <line class="byte" x1="662" y1="130" x2="662" y2="174"/>
+  <text class="code" x="590.0" y="157.0" text-anchor="middle" font-weight="bold" font-size="14" stroke="#eef3fb" stroke-width="5" paint-order="stroke">next</text>
+  <text class="dim" x="590" y="192" text-anchor="middle">8 バイト</text>
+  <text class="note" x="20" y="228"><tspan class="code">pt</tspan> は 0〜15（8 バイトの <tspan class="code">struct Point</tspan> が 2 つ）。<tspan class="code">next</tspan> は 16 が 8 の倍数なので隙間なしで置ける</text>
+  <text class="note" x="20" y="250">最後のメンバの直後 24 も 8 の倍数なので、サイズは 24 バイト（規則 3）</text>
 </svg>

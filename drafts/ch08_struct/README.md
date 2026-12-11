@@ -18,17 +18,19 @@
 | 第7章（最適化とバックパッチ） | 1,360 | 36,948 |
 | **この試作（構造体とポインタ算術）** | **1,367** | **49,039** |
 
-第6章より 19% 多い。Alice と Bob の会話は、表紙と 8.1、8.2、8.3 に 1 つずつ。図は SVG が 9 つ（ASCII の図は残っていない）。
+第6章より 19% 多い。Alice と Bob の会話は、表紙と 8.1、8.2、8.3 に 1 つずつ。図は SVG が 11 枚（ASCII の図は残っていない）。
 
 - 8.1.1 の [images/fig-8-1.svg](images/fig-8-1.svg): `struct Point` のメモリ配置。バイトごとのマスに、オフセットとメンバを書いた。
 - 8.1.2 の [images/fig-8-2.svg](images/fig-8-2.svg): `struct Node` のメモリ配置。`val` の後ろの 4〜7 の隙間（パディング）は斜線で示した。
-- 8.1.2 の [images/fig-8-3.svg](images/fig-8-3.svg): `struct T { char *p; char c; }` のサイズ。`c` の直後 9 を、メンバのアラインメントの最大値 8 の倍数に切り上げて 16（末尾に 7 バイトの隙間）。下段は `struct T a[2]` で、`a[1]` が 16 から始まる
-- 8.1.3 の [images/fig-8-4.svg](images/fig-8-4.svg): 実行時のメモリ。`struct Node n[3]` が 16 バイトずつ並び、`n[0].next` が `n[1]` を、`n[1].next` が `n[2]` を指す。コンパイラの中の図（fig-8-5）の 16・0・8 と対応させる。
-- 8.1.3 の [images/fig-8-5.svg](images/fig-8-5.svg): `struct Node` と変数 `n`、`p` が、コンパイラの中の `Type` / `Struct` / `Member` でどう表されるか
-- 8.1.6 の [images/fig-8-6.svg](images/fig-8-6.svg): `align_up(n, 4)` を数直線で。3 を足してから、4 の倍数（帯の左端）に切り捨てる
-- 8.1.7 の [images/fig-8-7.svg](images/fig-8-7.svg): `struct Node` の定義を読むあいだの上下 2 コマ（どちらもオブジェクト全体を同じ配置で描く）。① `struct Node *next;` で `get_struct` が空の `Struct Node` を作り、② `};` で `define_struct` が同じ箱にメンバとサイズを書き込む
-- 8.1.7 の [images/fig-8-8.svg](images/fig-8-8.svg): `elem_size` が T のサイズをどこから取るか。左が `int *q`（`Type` の `base_size` = 4）、右が `struct Node *p`（`st` の先の `Struct` の `size` = 16）
-- 8.3.2 の [images/fig-8-9.svg](images/fig-8-9.svg): `struct Node n[3]` の配置。`n + 0` と `n + 1` が 16 バイト（1 要素ぶん）離れたところを指す。
+- 8.1.2 の [images/fig-8-3.svg](images/fig-8-3.svg): 規則 1（型ごとのアラインメント）。`char`・`int`・ポインタを、それぞれのアラインメントの区切りで敷き詰め、置いてよいアドレスを ▼ で示す。最下段は、ポインタを 4 から置くと 8 の区切りをまたぐ例（置けない）
+- 8.1.2 の [images/fig-8-4.svg](images/fig-8-4.svg): `struct T { char *p; char c; }` のサイズ。`c` の直後 9 を、メンバのアラインメントの最大値 8 の倍数に切り上げて 16（末尾に 7 バイトの隙間）。下段は `struct T a[2]` で、`a[1]` が 16 から始まる
+- 8.1.2 の [images/fig-8-5.svg](images/fig-8-5.svg): `struct Rect` のメモリ配置（規則 1 の続き）。`pt[0]`・`pt[1]`（それぞれ `x`・`y`）が 0〜15、`next` が 16〜23。上の括弧に、`pt` のアラインメント 4 と `next` の 8
+- 8.1.3 の [images/fig-8-6.svg](images/fig-8-6.svg): 実行時のメモリ。`struct Node n[3]` が 16 バイトずつ並び、`n[0].next` が `n[1]` を、`n[1].next` が `n[2]` を指す。コンパイラの中の図（fig-8-7）の 16・0・8 と対応させる。
+- 8.1.3 の [images/fig-8-7.svg](images/fig-8-7.svg): `struct Node` と変数 `n`、`p` が、コンパイラの中の `Type` / `Struct` / `Member` でどう表されるか
+- 8.1.6 の [images/fig-8-8.svg](images/fig-8-8.svg): `align_up(n, 4)` を数直線で。3 を足してから、4 の倍数（帯の左端）に切り捨てる
+- 8.1.7 の [images/fig-8-9.svg](images/fig-8-9.svg): `struct Node` の定義を読むあいだの上下 2 コマ（どちらもオブジェクト全体を同じ配置で描く）。① `struct Node *next;` で `get_struct` が空の `Struct Node` を作り、② `};` で `define_struct` が同じ箱にメンバとサイズを書き込む
+- 8.1.7 の [images/fig-8-10.svg](images/fig-8-10.svg): `elem_size` が T のサイズをどこから取るか。左が `int *q`（`Type` の `base_size` = 4）、右が `struct Node *p`（`st` の先の `Struct` の `size` = 16）
+- 8.3.2 の [images/fig-8-11.svg](images/fig-8-11.svg): `struct Node n[3]` の配置。`n + 0` と `n + 1` が 16 バイト（1 要素ぶん）離れたところを指す。
 
 SVG の図の値（サイズ、オフセット、`base_size`、`st` の指す先）は、試作の parser に読ませた直後のデータ構造を出力して確かめた。
 
@@ -119,7 +121,7 @@ SVG の図の値（サイズ、オフセット、`base_size`、`st` の指す先
   - **既知の例外**: 第7章の最適化ありでは `p + 0` だけが通る。代数的単純化（`x + 0 → x`）が codegen より前に `p` に置き換えるためで、出力は `p` そのものなので結果は正しい。`--no-opt` と第6章ではエラーになる。害がないので、`optimize.c` に型を見せてまで止めることはしない。本文にも書かない。
   - **`test/cases/06_ptr_arith_error.c` の扱い（本編に入れるときに決める）**: 第7章までの `tinyc` ではエラーになることを確かめるテストだが、第8章の `tinyc` ではポインタ算術が動くのでエラーにならない。トップの `make test` は第7章のままにするので、今は問題ない。第8章のテストを `make test` に混ぜるなら、このテストを消すか、第7章までの `tinyc` だけで走らせるかを決める。
 - **グローバル変数のアラインメント**: `.bss` の構造体（`struct Rect r;`）に `.align` を付けていない。x86-64 は揃っていないアドレスでも読み書きできるので動くが、ABI の規則とは合わない。第6章のグローバル変数も同じで、付けるなら `.align 8` の 1 行で済む。
-- **図**: 9 枚とも SVG にした（8.1.1、8.1.2 に 2 枚、8.1.3 に 2 枚、8.1.6、8.1.7 に 2 枚、8.3.2。日本語版のみ。英語版は `translate_svgs.py` の対応表に英訳を足せば作れる）。本編に入れるときは、置き場所を `docs/images/diagrams/{jp,en}/` に移す。ファイル名は第8章の番号（`fig-8-*.svg`）に付け替え済みで、第7章の図（`fig-7-*.svg`）とは重ならない。
+- **図**: 11 枚とも SVG にした（8.1.1、8.1.2 に 4 枚、8.1.3 に 2 枚、8.1.6、8.1.7 に 2 枚、8.3.2。日本語版のみ。英語版は `translate_svgs.py` の対応表に英訳を足せば作れる）。本編に入れるときは、置き場所を `docs/images/diagrams/{jp,en}/` に移す。ファイル名は第8章の番号（`fig-8-*.svg`）に付け替え済みで、第7章の図（`fig-7-*.svg`）とは重ならない。
 - **英語版**: まだない。
 - **章の表紙の画像**（`![](../../images/img-N.png)`）は付けていない。
 

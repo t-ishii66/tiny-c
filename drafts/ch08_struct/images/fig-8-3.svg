@@ -1,9 +1,10 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 716 440" width="716" height="440" font-family="'Hiragino Sans','Hiragino Kaku Gothic ProN','Noto Sans JP','Yu Gothic',Meiryo,sans-serif" font-size="14" fill="#1a202c">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 716 322" width="716" height="322" font-family="'Hiragino Sans','Hiragino Kaku Gothic ProN','Noto Sans JP','Yu Gothic',Meiryo,sans-serif" font-size="14" fill="#1a202c">
   <style>
     .mem  { fill: #eef3fb; stroke: #4a6fa5; stroke-width: 1.5; }
-    .pad  { fill: url(#hatch); stroke: #a0aec0; stroke-width: 1.5; stroke-dasharray: 5 4; }
     .byte { stroke: #4a6fa5; stroke-width: 0.8; stroke-opacity: 0.35; }
-    .bytep { stroke: #a0aec0; stroke-width: 0.8; stroke-opacity: 0.5; }
+    .elem { fill: none; stroke: #4a6fa5; stroke-width: 2.5; }
+    .ng   { fill: #fdf2f2; stroke: #c53030; stroke-width: 1.5; stroke-dasharray: 5 4; }
+    .ngt  { fill: #c53030; font-weight: bold; }
     .code { font-family: SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace; }
     .addr { font-size: 12px; fill: #718096; }
     .off  { font-size: 12px; fill: #b86b14; font-weight: bold; }
@@ -13,94 +14,109 @@
     .hot  { fill: #b86b14; font-weight: bold; }
     .mark { stroke: #b86b14; stroke-width: 1.5; stroke-dasharray: 4 3; }
     .brace { stroke: #b86b14; stroke-width: 1.5; fill: none; }
-    .panel { fill: #fafbfc; stroke: #e2e8f0; stroke-width: 1; }
+    .tick { fill: #b86b14; }
   </style>
-  <defs>
-    <pattern id="hatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
-      <rect width="8" height="8" fill="#f7f8fa"/>
-      <line x1="0" y1="0" x2="0" y2="8" stroke="#d5dbe3" stroke-width="3"/>
-    </pattern>
-  </defs>
-  <rect width="716" height="440" fill="#ffffff"/>
-  <text class="head" x="20" y="28">構造体のサイズ: 最後のメンバの直後を、メンバのアラインメントの最大値の倍数に切り上げる</text>
-  <text class="code" x="20" y="54" font-size="13">struct T { char *p; char c; };</text>
-  <text class="note" x="280" y="54">p のアラインメント 8、c は 1 → <tspan class="hot">最大値は 8</tspan></text>
-  <text class="addr" x="20" y="88">オフセット</text>
-  <rect class="mem" x="110" y="98" width="288" height="44"/>
-  <line class="byte" x1="146" y1="98" x2="146" y2="142"/>
-  <line class="byte" x1="182" y1="98" x2="182" y2="142"/>
-  <line class="byte" x1="218" y1="98" x2="218" y2="142"/>
-  <line class="byte" x1="254" y1="98" x2="254" y2="142"/>
-  <line class="byte" x1="290" y1="98" x2="290" y2="142"/>
-  <line class="byte" x1="326" y1="98" x2="326" y2="142"/>
-  <line class="byte" x1="362" y1="98" x2="362" y2="142"/>
-  <text class="code" x="254.0" y="125.0" text-anchor="middle" font-weight="bold" font-size="14" stroke="#eef3fb" stroke-width="5" paint-order="stroke">p</text>
-  <rect class="mem" x="398" y="98" width="36" height="44"/>
-  <text class="code" x="416.0" y="125.0" text-anchor="middle" font-weight="bold" font-size="14" stroke="#eef3fb" stroke-width="5" paint-order="stroke">c</text>
-  <rect class="pad" x="434" y="98" width="252" height="44"/>
-  <line class="bytep" x1="470" y1="98" x2="470" y2="142"/>
-  <line class="bytep" x1="506" y1="98" x2="506" y2="142"/>
-  <line class="bytep" x1="542" y1="98" x2="542" y2="142"/>
-  <line class="bytep" x1="578" y1="98" x2="578" y2="142"/>
-  <line class="bytep" x1="614" y1="98" x2="614" y2="142"/>
-  <line class="bytep" x1="650" y1="98" x2="650" y2="142"/>
-  <text class="dim" x="560.0" y="125.0" text-anchor="middle" font-size="14" stroke="#f7f8fa" stroke-width="5" paint-order="stroke">末尾の隙間 7 バイト</text>
-  <text class="off" x="110" y="88" text-anchor="middle">0</text>
-  <text class="off" x="398" y="88" text-anchor="middle">8</text>
-  <text class="addr" x="434" y="88" text-anchor="middle">9</text>
-  <text class="off" x="686" y="88" text-anchor="middle">16</text>
-  <line class="mark" x1="434" y1="94" x2="434" y2="164"/>
-  <text class="dim" x="440" y="160">最後のメンバの直後 = 9</text>
-  <path class="brace" d="M110,176 L110,184 L686,184 L686,176"/>
-  <text class="note" x="398.0" y="204" text-anchor="middle">サイズ = align_up(9, <tspan class="hot">8</tspan>) = <tspan class="hot">16</tspan></text>
-  <rect class="panel" x="10" y="232" width="696" height="196" rx="6"/>
-  <text class="head" x="24" y="256">なぜ切り上げるのか ── <tspan class="code" font-weight="normal" font-size="13">struct T a[2];</tspan> にしたとき</text>
-  <text class="addr" x="24" y="290">オフセット</text>
-  <rect class="mem" x="110" y="300" width="144" height="36"/>
-  <line class="byte" x1="128" y1="300" x2="128" y2="336"/>
-  <line class="byte" x1="146" y1="300" x2="146" y2="336"/>
-  <line class="byte" x1="164" y1="300" x2="164" y2="336"/>
-  <line class="byte" x1="182" y1="300" x2="182" y2="336"/>
-  <line class="byte" x1="200" y1="300" x2="200" y2="336"/>
-  <line class="byte" x1="218" y1="300" x2="218" y2="336"/>
-  <line class="byte" x1="236" y1="300" x2="236" y2="336"/>
-  <text class="code" x="182.0" y="323.0" text-anchor="middle" font-weight="bold" font-size="13" stroke="#eef3fb" stroke-width="5" paint-order="stroke">p</text>
-  <rect class="mem" x="254" y="300" width="18" height="36"/>
-  <text class="code" x="263.0" y="323.0" text-anchor="middle" font-weight="bold" font-size="13" stroke="#eef3fb" stroke-width="5" paint-order="stroke">c</text>
-  <rect class="pad" x="272" y="300" width="126" height="36"/>
-  <line class="bytep" x1="290" y1="300" x2="290" y2="336"/>
-  <line class="bytep" x1="308" y1="300" x2="308" y2="336"/>
-  <line class="bytep" x1="326" y1="300" x2="326" y2="336"/>
-  <line class="bytep" x1="344" y1="300" x2="344" y2="336"/>
-  <line class="bytep" x1="362" y1="300" x2="362" y2="336"/>
-  <line class="bytep" x1="380" y1="300" x2="380" y2="336"/>
-  <rect class="mem" x="398" y="300" width="144" height="36"/>
-  <line class="byte" x1="416" y1="300" x2="416" y2="336"/>
-  <line class="byte" x1="434" y1="300" x2="434" y2="336"/>
-  <line class="byte" x1="452" y1="300" x2="452" y2="336"/>
-  <line class="byte" x1="470" y1="300" x2="470" y2="336"/>
-  <line class="byte" x1="488" y1="300" x2="488" y2="336"/>
-  <line class="byte" x1="506" y1="300" x2="506" y2="336"/>
-  <line class="byte" x1="524" y1="300" x2="524" y2="336"/>
-  <text class="code" x="470.0" y="323.0" text-anchor="middle" font-weight="bold" font-size="13" stroke="#eef3fb" stroke-width="5" paint-order="stroke">p</text>
-  <rect class="mem" x="542" y="300" width="18" height="36"/>
-  <text class="code" x="551.0" y="323.0" text-anchor="middle" font-weight="bold" font-size="13" stroke="#eef3fb" stroke-width="5" paint-order="stroke">c</text>
-  <rect class="pad" x="560" y="300" width="126" height="36"/>
-  <line class="bytep" x1="578" y1="300" x2="578" y2="336"/>
-  <line class="bytep" x1="596" y1="300" x2="596" y2="336"/>
-  <line class="bytep" x1="614" y1="300" x2="614" y2="336"/>
-  <line class="bytep" x1="632" y1="300" x2="632" y2="336"/>
-  <line class="bytep" x1="650" y1="300" x2="650" y2="336"/>
-  <line class="bytep" x1="668" y1="300" x2="668" y2="336"/>
-  <text class="off" x="110" y="290" text-anchor="middle">0</text>
-  <text class="addr" x="254" y="290" text-anchor="middle">8</text>
-  <text class="off" x="398" y="290" text-anchor="middle">16</text>
-  <text class="addr" x="542" y="290" text-anchor="middle">24</text>
-  <text class="addr" x="686" y="290" text-anchor="middle">32</text>
-  <path class="brace" d="M112,344 L112,350 L396,350 L396,344" stroke="#4a6fa5"/>
-  <text class="code" x="254.0" y="368" text-anchor="middle" font-size="13">a[0]</text>
-  <path class="brace" d="M400,344 L400,350 L684,350 L684,344" stroke="#4a6fa5"/>
-  <text class="code" x="542.0" y="368" text-anchor="middle" font-size="13">a[1]</text>
-  <text class="note" x="24" y="394">サイズが 16 なので、<tspan class="code">a[1]</tspan> は 16 から始まり、<tspan class="code">a[1].p</tspan> も 8 の倍数に来る。</text>
-  <text class="note" x="24" y="414">サイズを 9 のままにすると、<tspan class="code">a[1].p</tspan> は 9 から始まり、8 の倍数に揃わない。</text>
+  <rect width="716" height="322" fill="#ffffff"/>
+  <text class="head" x="20" y="28">規則 1: 型ごとのアラインメント ── 置いてよいアドレスの区切り</text>
+  <text class="addr" x="20" y="62">アドレス</text>
+  <text class="off" x="110" y="62" text-anchor="middle">0</text>
+  <text class="addr" x="146" y="62" text-anchor="middle">1</text>
+  <text class="addr" x="182" y="62" text-anchor="middle">2</text>
+  <text class="addr" x="218" y="62" text-anchor="middle">3</text>
+  <text class="addr" x="254" y="62" text-anchor="middle">4</text>
+  <text class="addr" x="290" y="62" text-anchor="middle">5</text>
+  <text class="addr" x="326" y="62" text-anchor="middle">6</text>
+  <text class="addr" x="362" y="62" text-anchor="middle">7</text>
+  <text class="off" x="398" y="62" text-anchor="middle">8</text>
+  <text class="addr" x="434" y="62" text-anchor="middle">9</text>
+  <text class="addr" x="470" y="62" text-anchor="middle">10</text>
+  <text class="addr" x="506" y="62" text-anchor="middle">11</text>
+  <text class="addr" x="542" y="62" text-anchor="middle">12</text>
+  <text class="addr" x="578" y="62" text-anchor="middle">13</text>
+  <text class="addr" x="614" y="62" text-anchor="middle">14</text>
+  <text class="addr" x="650" y="62" text-anchor="middle">15</text>
+  <text class="off" x="686" y="62" text-anchor="middle">16</text>
+  <text class="code" x="20" y="90" font-weight="bold">char</text>
+  <text class="dim" x="20" y="105">1 の倍数</text>
+  <rect class="mem" x="110" y="74" width="36" height="36"/>
+  <path class="tick" d="M106,68 L114,68 L110,74 z"/>
+  <rect class="mem" x="146" y="74" width="36" height="36"/>
+  <path class="tick" d="M142,68 L150,68 L146,74 z"/>
+  <rect class="mem" x="182" y="74" width="36" height="36"/>
+  <path class="tick" d="M178,68 L186,68 L182,74 z"/>
+  <rect class="mem" x="218" y="74" width="36" height="36"/>
+  <path class="tick" d="M214,68 L222,68 L218,74 z"/>
+  <rect class="mem" x="254" y="74" width="36" height="36"/>
+  <path class="tick" d="M250,68 L258,68 L254,74 z"/>
+  <rect class="mem" x="290" y="74" width="36" height="36"/>
+  <path class="tick" d="M286,68 L294,68 L290,74 z"/>
+  <rect class="mem" x="326" y="74" width="36" height="36"/>
+  <path class="tick" d="M322,68 L330,68 L326,74 z"/>
+  <rect class="mem" x="362" y="74" width="36" height="36"/>
+  <path class="tick" d="M358,68 L366,68 L362,74 z"/>
+  <rect class="mem" x="398" y="74" width="36" height="36"/>
+  <path class="tick" d="M394,68 L402,68 L398,74 z"/>
+  <rect class="mem" x="434" y="74" width="36" height="36"/>
+  <path class="tick" d="M430,68 L438,68 L434,74 z"/>
+  <rect class="mem" x="470" y="74" width="36" height="36"/>
+  <path class="tick" d="M466,68 L474,68 L470,74 z"/>
+  <rect class="mem" x="506" y="74" width="36" height="36"/>
+  <path class="tick" d="M502,68 L510,68 L506,74 z"/>
+  <rect class="mem" x="542" y="74" width="36" height="36"/>
+  <path class="tick" d="M538,68 L546,68 L542,74 z"/>
+  <rect class="mem" x="578" y="74" width="36" height="36"/>
+  <path class="tick" d="M574,68 L582,68 L578,74 z"/>
+  <rect class="mem" x="614" y="74" width="36" height="36"/>
+  <path class="tick" d="M610,68 L618,68 L614,74 z"/>
+  <rect class="mem" x="650" y="74" width="36" height="36"/>
+  <path class="tick" d="M646,68 L654,68 L650,74 z"/>
+  <text class="code" x="20" y="142" font-weight="bold">int</text>
+  <text class="dim" x="20" y="157">4 の倍数</text>
+  <rect class="mem" x="110" y="126" width="144" height="36"/>
+  <line class="byte" x1="146" y1="126" x2="146" y2="162"/>
+  <line class="byte" x1="182" y1="126" x2="182" y2="162"/>
+  <line class="byte" x1="218" y1="126" x2="218" y2="162"/>
+  <path class="tick" d="M106,120 L114,120 L110,126 z"/>
+  <rect class="mem" x="254" y="126" width="144" height="36"/>
+  <line class="byte" x1="290" y1="126" x2="290" y2="162"/>
+  <line class="byte" x1="326" y1="126" x2="326" y2="162"/>
+  <line class="byte" x1="362" y1="126" x2="362" y2="162"/>
+  <path class="tick" d="M250,120 L258,120 L254,126 z"/>
+  <rect class="mem" x="398" y="126" width="144" height="36"/>
+  <line class="byte" x1="434" y1="126" x2="434" y2="162"/>
+  <line class="byte" x1="470" y1="126" x2="470" y2="162"/>
+  <line class="byte" x1="506" y1="126" x2="506" y2="162"/>
+  <path class="tick" d="M394,120 L402,120 L398,126 z"/>
+  <rect class="mem" x="542" y="126" width="144" height="36"/>
+  <line class="byte" x1="578" y1="126" x2="578" y2="162"/>
+  <line class="byte" x1="614" y1="126" x2="614" y2="162"/>
+  <line class="byte" x1="650" y1="126" x2="650" y2="162"/>
+  <path class="tick" d="M538,120 L546,120 L542,126 z"/>
+  <text class="note" x="20" y="194" font-weight="bold">ポインタ</text>
+  <text class="dim" x="20" y="209">8 の倍数</text>
+  <rect class="mem" x="110" y="178" width="288" height="36"/>
+  <line class="byte" x1="146" y1="178" x2="146" y2="214"/>
+  <line class="byte" x1="182" y1="178" x2="182" y2="214"/>
+  <line class="byte" x1="218" y1="178" x2="218" y2="214"/>
+  <line class="byte" x1="254" y1="178" x2="254" y2="214"/>
+  <line class="byte" x1="290" y1="178" x2="290" y2="214"/>
+  <line class="byte" x1="326" y1="178" x2="326" y2="214"/>
+  <line class="byte" x1="362" y1="178" x2="362" y2="214"/>
+  <path class="tick" d="M106,172 L114,172 L110,178 z"/>
+  <rect class="mem" x="398" y="178" width="288" height="36"/>
+  <line class="byte" x1="434" y1="178" x2="434" y2="214"/>
+  <line class="byte" x1="470" y1="178" x2="470" y2="214"/>
+  <line class="byte" x1="506" y1="178" x2="506" y2="214"/>
+  <line class="byte" x1="542" y1="178" x2="542" y2="214"/>
+  <line class="byte" x1="578" y1="178" x2="578" y2="214"/>
+  <line class="byte" x1="614" y1="178" x2="614" y2="214"/>
+  <line class="byte" x1="650" y1="178" x2="650" y2="214"/>
+  <path class="tick" d="M394,172 L402,172 L398,178 z"/>
+  <text class="note" x="20" y="252" font-weight="bold">ポインタ</text>
+  <text class="ngt" x="20" y="267" font-size="12">置けない例</text>
+  <rect class="ng" x="254" y="236" width="288" height="36"/>
+  <line class="mark" x1="398" y1="228" x2="398" y2="280"/>
+  <text class="ngt" x="326.0" y="259.0" text-anchor="middle" font-weight="bold" font-size="13" stroke="#fdf2f2" stroke-width="5" paint-order="stroke">4 から ✕</text>
+  <text class="dim" x="552" y="259">8 の区切りをまたぐ</text>
+  <text class="note" x="20" y="302">マスの左端（<tspan class="hot">▼</tspan>）が置いてよいアドレス。アラインメントの倍数で、型の大きさと同じ間隔になる</text>
 </svg>

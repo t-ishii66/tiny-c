@@ -1,92 +1,111 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 490" width="640" height="490" font-family="'Hiragino Sans','Hiragino Kaku Gothic ProN','Noto Sans JP','Yu Gothic',Meiryo,sans-serif" font-size="14" fill="#1a202c">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 380" width="1000" height="380" font-family="'Hiragino Sans','Hiragino Kaku Gothic ProN','Noto Sans JP','Yu Gothic',Meiryo,sans-serif" font-size="14" fill="#1a202c">
   <style>
-    .type { fill: #eef3fb; stroke: #4a6fa5; stroke-width: 1.5; }
-    .st   { fill: #fff1dc; stroke: #dd8a2a; stroke-width: 1.5; }
-    .res  { fill: #ffffff; stroke: #4a6fa5; stroke-width: 1.5; }
-    .head { font-weight: bold; }
-    .row  { stroke: #cbd5e0; stroke-width: 1; }
-    .code { font-family: SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace; font-size: 13px; }
-    .mid  { font-family: SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace; font-size: 13px; text-anchor: middle; }
-    .val  { font-family: SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace; font-size: 13px; text-anchor: end; }
-    .hot  { font-family: SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace; font-size: 13px; text-anchor: end; fill: #b86b14; font-weight: bold; }
-    .dim  { font-family: SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace; font-size: 13px; text-anchor: end; fill: #a0aec0; }
-    .hl   { fill: none; stroke: #b86b14; stroke-width: 2; }
-    .note { font-size: 12px; fill: #4a5568; }
-    .read { font-size: 12px; fill: #4a6fa5; }
-    .link { stroke: #dd8a2a; stroke-width: 1.5; fill: none; }
-    .dot  { fill: #dd8a2a; }
-    .panel { fill: #fafbfc; stroke: #e2e8f0; stroke-width: 1; }
-    .flow { stroke: #4a6fa5; stroke-width: 2.5; fill: none; }
+    .bandA { fill: #dbe6f5; }
+    .bandB { fill: #ffffff; }
+    .frame { fill: none; stroke: #a0aec0; stroke-width: 1; }
+    .tick  { stroke: #a0aec0; stroke-width: 1; }
+    .mul   { stroke: #4a6fa5; stroke-width: 2.5; }
+    .num   { font-family: SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace; font-size: 12px; fill: #718096; text-anchor: middle; }
+    .numM  { font-family: SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace; font-size: 13px; fill: #4a6fa5; font-weight: bold; text-anchor: middle; }
+    .code  { font-family: SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace; font-size: 14px; }
+    .res   { font-family: SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace; font-size: 14px; fill: #4a6fa5; font-weight: bold; }
+    .add   { stroke: #dd8a2a; stroke-width: 2; fill: none; }
+    .addL  { font-size: 12px; fill: #b86b14; text-anchor: middle; }
+    .flo   { stroke: #4a6fa5; stroke-width: 2; fill: none; stroke-dasharray: 6 4; }
+    .note  { font-size: 12px; fill: #4a5568; }
+    .start { fill: #dd8a2a; }
+    .end   { fill: #4a6fa5; }
   </style>
   <defs>
-    <marker id="o" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+    <marker id="o" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
       <path d="M0,0 L10,5 L0,10 z" fill="#dd8a2a"/>
     </marker>
     <marker id="b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
       <path d="M0,0 L10,5 L0,10 z" fill="#4a6fa5"/>
     </marker>
   </defs>
-  <rect width="640" height="490" fill="#ffffff"/>
+  <rect width="1000" height="380" fill="#ffffff"/>
 
-  <text class="head" x="20" y="30">elem_size(t) ── T のサイズをどこから取るか</text>
+  <text class="code" x="30" y="30">align_up(n, 4) = (n + 3) / 4 * 4</text>
+  <text class="note" x="30" y="52">① 3（= a − 1）を足す　② 4 の倍数に切り捨てる（/ 4 は小数点以下を捨てるので、/ 4 * 4 は「その帯の左端」に戻る）</text>
+  <circle class="start" cx="36" cy="72" r="5"/><text class="note" x="46" y="76">n</text>
+  <circle cx="86" cy="72" r="5" fill="#ffffff" stroke="#dd8a2a" stroke-width="2"/><text class="note" x="96" y="76">n + 3</text>
+  <circle class="end" cx="166" cy="72" r="5"/><text class="note" x="176" y="76">結果</text>
+  <rect class="bandA" x="226" y="65" width="28" height="14"/><rect class="bandB" x="254" y="65" width="28" height="14"/><rect class="frame" x="226" y="65" width="56" height="14"/><text class="note" x="290" y="76">帯 = / 4 の答えが同じ範囲</text>
 
-  <!-- ===== left: non-struct type ===== -->
-  <rect class="panel" x="20" y="44" width="280" height="370" rx="6"/>
-  <text class="head" x="34" y="68">構造体以外の型</text>
-  <text class="code" x="34" y="90">int *q;</text>
+  <!-- x(v) = 80 + 55 v -->
 
-  <rect class="type" x="50" y="104" width="200" height="92"/>
-  <text class="head" x="60" y="120">q の型（Type）</text>
-  <line class="row" x1="50" y1="126" x2="250" y2="126"/>
-  <text class="code" x="60" y="142">is_pointer</text><text class="val" x="238" y="142">1</text>
-  <line class="row" x1="50" y1="148" x2="250" y2="148"/>
-  <text class="code" x="60" y="164">base_size</text><text class="hot" x="238" y="164">4</text>
-  <line class="row" x1="50" y1="170" x2="250" y2="170"/>
-  <text class="code" x="60" y="186">st</text><text class="dim" x="238" y="186">NULL</text>
-  <rect class="hl" x="52" y="150" width="196" height="19" rx="2"/>
+  <!-- Row 1: n = 1 -->
+  <g transform="translate(0,110)">
+    <rect class="bandA" x="80" y="0" width="220" height="28"/>
+    <rect class="bandB" x="300" y="0" width="220" height="28"/>
+    <rect class="bandA" x="520" y="0" width="220" height="28"/>
+    <rect class="frame" x="80" y="0" width="660" height="28"/>
+    <line class="mul" x1="80" y1="0" x2="80" y2="28"/><line class="mul" x1="300" y1="0" x2="300" y2="28"/><line class="mul" x1="520" y1="0" x2="520" y2="28"/><line class="mul" x1="740" y1="0" x2="740" y2="28"/>
+    <line class="tick" x1="135" y1="20" x2="135" y2="28"/><line class="tick" x1="190" y1="20" x2="190" y2="28"/><line class="tick" x1="245" y1="20" x2="245" y2="28"/>
+    <line class="tick" x1="355" y1="20" x2="355" y2="28"/><line class="tick" x1="410" y1="20" x2="410" y2="28"/><line class="tick" x1="465" y1="20" x2="465" y2="28"/>
+    <line class="tick" x1="575" y1="20" x2="575" y2="28"/><line class="tick" x1="630" y1="20" x2="630" y2="28"/><line class="tick" x1="685" y1="20" x2="685" y2="28"/>
+    <text class="numM" x="80" y="44">0</text><text class="num" x="135" y="44">1</text><text class="num" x="190" y="44">2</text><text class="num" x="245" y="44">3</text>
+    <text class="numM" x="300" y="44">4</text><text class="num" x="355" y="44">5</text><text class="num" x="410" y="44">6</text><text class="num" x="465" y="44">7</text>
+    <text class="numM" x="520" y="44">8</text><text class="num" x="575" y="44">9</text><text class="num" x="630" y="44">10</text><text class="num" x="685" y="44">11</text>
+    <text class="numM" x="740" y="44">12</text>
+    <path class="add" d="M135,8 Q217,-34 298,8" marker-end="url(#o)"/>
+    <text class="addL" x="217" y="-18">① +3 → 4</text>
+    <circle class="start" cx="135" cy="14" r="6"/>
+    <circle class="end" cx="300" cy="14" r="6"/>
+    <text class="note" x="310" y="-4">② 4 はもう倍数なので動かない</text>
+    <text class="code" x="770" y="12">align_up(1, 4)</text>
+    <text class="res" x="770" y="32">= 4</text>
+  </g>
 
-  <path class="flow" d="M150,198 L150,364" marker-end="url(#b)"/>
-  <text class="read" x="160" y="274">Type の</text>
-  <text class="read" x="160" y="290">base_size を読む</text>
+  <!-- Row 2: n = 4 -->
+  <g transform="translate(0,215)">
+    <rect class="bandA" x="80" y="0" width="220" height="28"/>
+    <rect class="bandB" x="300" y="0" width="220" height="28"/>
+    <rect class="bandA" x="520" y="0" width="220" height="28"/>
+    <rect class="frame" x="80" y="0" width="660" height="28"/>
+    <line class="mul" x1="80" y1="0" x2="80" y2="28"/><line class="mul" x1="300" y1="0" x2="300" y2="28"/><line class="mul" x1="520" y1="0" x2="520" y2="28"/><line class="mul" x1="740" y1="0" x2="740" y2="28"/>
+    <line class="tick" x1="135" y1="20" x2="135" y2="28"/><line class="tick" x1="190" y1="20" x2="190" y2="28"/><line class="tick" x1="245" y1="20" x2="245" y2="28"/>
+    <line class="tick" x1="355" y1="20" x2="355" y2="28"/><line class="tick" x1="410" y1="20" x2="410" y2="28"/><line class="tick" x1="465" y1="20" x2="465" y2="28"/>
+    <line class="tick" x1="575" y1="20" x2="575" y2="28"/><line class="tick" x1="630" y1="20" x2="630" y2="28"/><line class="tick" x1="685" y1="20" x2="685" y2="28"/>
+    <text class="numM" x="80" y="44">0</text><text class="num" x="135" y="44">1</text><text class="num" x="190" y="44">2</text><text class="num" x="245" y="44">3</text>
+    <text class="numM" x="300" y="44">4</text><text class="num" x="355" y="44">5</text><text class="num" x="410" y="44">6</text><text class="num" x="465" y="44">7</text>
+    <text class="numM" x="520" y="44">8</text><text class="num" x="575" y="44">9</text><text class="num" x="630" y="44">10</text><text class="num" x="685" y="44">11</text>
+    <text class="numM" x="740" y="44">12</text>
+    <path class="add" d="M300,8 Q382,-34 463,8" marker-end="url(#o)"/>
+    <text class="addL" x="382" y="-18">① +3 → 7</text>
+    <path class="flo" d="M459,14 L310,14" marker-end="url(#b)"/>
+    <circle cx="465" cy="14" r="5" fill="#ffffff" stroke="#dd8a2a" stroke-width="2"/>
+    <circle cx="300" cy="14" r="9" fill="none" stroke="#4a6fa5" stroke-width="2.5"/>
+    <circle class="start" cx="300" cy="14" r="5"/>
+    <text class="note" x="478" y="-4">② 帯の左端 4 に戻る</text>
+    <text class="code" x="770" y="12">align_up(4, 4)</text>
+    <text class="res" x="770" y="32">= 4</text>
+    <text class="note" x="770" y="52">もとから倍数なら、そのまま</text>
+  </g>
 
-  <rect class="res" x="50" y="368" width="200" height="34" rx="4"/>
-  <text class="mid" x="150" y="390">q + 1 → 4 バイト進む</text>
-
-  <!-- ===== right: struct type ===== -->
-  <rect class="panel" x="320" y="44" width="300" height="370" rx="6"/>
-  <text class="head" x="334" y="68">構造体の型</text>
-  <text class="code" x="334" y="90">struct Node *p;</text>
-
-  <rect class="type" x="350" y="104" width="200" height="92"/>
-  <text class="head" x="360" y="120">p の型（Type）</text>
-  <line class="row" x1="350" y1="126" x2="550" y2="126"/>
-  <text class="code" x="360" y="142">is_pointer</text><text class="val" x="538" y="142">1</text>
-  <line class="row" x1="350" y1="148" x2="550" y2="148"/>
-  <text class="code" x="360" y="164">base_size</text><text class="dim" x="538" y="164">0（使わない）</text>
-  <line class="row" x1="350" y1="170" x2="550" y2="170"/>
-  <text class="code" x="360" y="186">st</text><circle class="dot" cx="534" cy="181" r="4"/>
-
-  <rect class="st" x="350" y="236" width="200" height="90"/>
-  <text class="head" x="360" y="252">struct Node（Struct）</text>
-  <line class="row" x1="350" y1="258" x2="550" y2="258"/>
-  <text class="code" x="360" y="274">name</text><text class="val" x="538" y="274">"Node"</text>
-  <line class="row" x1="350" y1="280" x2="550" y2="280"/>
-  <text class="code" x="360" y="296">size</text><text class="hot" x="538" y="296">16</text>
-  <line class="row" x1="350" y1="302" x2="550" y2="302"/>
-  <text class="code" x="360" y="318">align</text><text class="val" x="538" y="318">8</text>
-  <rect class="hl" x="352" y="282" width="196" height="19" rx="2"/>
-
-  <path class="link" d="M538,181 L590,181 L590,291 L552,291" marker-end="url(#o)"/>
-  <text class="note" x="560" y="214">st が</text>
-  <text class="note" x="560" y="228">指す先</text>
-
-  <path class="flow" d="M450,328 L450,364" marker-end="url(#b)"/>
-  <text class="read" x="460" y="350">Struct の size を読む</text>
-
-  <rect class="res" x="350" y="368" width="200" height="34" rx="4"/>
-  <text class="mid" x="450" y="390">p + 1 → 16 バイト進む</text>
-
-  <text class="note" x="20" y="440">構造体のサイズは Type に写さない。struct Node * 型は定義の途中（①）でも作られ、</text>
-  <text class="note" x="20" y="458">そのときの size はまだ 0 だから。elem_size が呼ばれる codegen の時点では定義が</text>
-  <text class="note" x="20" y="476">終わっていて、st の先の size は 16 になっている。</text>
+  <!-- Row 3: n = 6 -->
+  <g transform="translate(0,320)">
+    <rect class="bandA" x="80" y="0" width="220" height="28"/>
+    <rect class="bandB" x="300" y="0" width="220" height="28"/>
+    <rect class="bandA" x="520" y="0" width="220" height="28"/>
+    <rect class="frame" x="80" y="0" width="660" height="28"/>
+    <line class="mul" x1="80" y1="0" x2="80" y2="28"/><line class="mul" x1="300" y1="0" x2="300" y2="28"/><line class="mul" x1="520" y1="0" x2="520" y2="28"/><line class="mul" x1="740" y1="0" x2="740" y2="28"/>
+    <line class="tick" x1="135" y1="20" x2="135" y2="28"/><line class="tick" x1="190" y1="20" x2="190" y2="28"/><line class="tick" x1="245" y1="20" x2="245" y2="28"/>
+    <line class="tick" x1="355" y1="20" x2="355" y2="28"/><line class="tick" x1="410" y1="20" x2="410" y2="28"/><line class="tick" x1="465" y1="20" x2="465" y2="28"/>
+    <line class="tick" x1="575" y1="20" x2="575" y2="28"/><line class="tick" x1="630" y1="20" x2="630" y2="28"/><line class="tick" x1="685" y1="20" x2="685" y2="28"/>
+    <text class="numM" x="80" y="44">0</text><text class="num" x="135" y="44">1</text><text class="num" x="190" y="44">2</text><text class="num" x="245" y="44">3</text>
+    <text class="numM" x="300" y="44">4</text><text class="num" x="355" y="44">5</text><text class="num" x="410" y="44">6</text><text class="num" x="465" y="44">7</text>
+    <text class="numM" x="520" y="44">8</text><text class="num" x="575" y="44">9</text><text class="num" x="630" y="44">10</text><text class="num" x="685" y="44">11</text>
+    <text class="numM" x="740" y="44">12</text>
+    <path class="add" d="M410,8 Q492,-34 573,8" marker-end="url(#o)"/>
+    <text class="addL" x="492" y="-18">① +3 → 9</text>
+    <path class="flo" d="M569,14 L528,14" marker-end="url(#b)"/>
+    <circle cx="575" cy="14" r="5" fill="#ffffff" stroke="#dd8a2a" stroke-width="2"/>
+    <circle class="start" cx="410" cy="14" r="6"/>
+    <circle class="end" cx="520" cy="14" r="6"/>
+    <text class="note" x="588" y="-4">② 帯の左端 8 に戻る</text>
+    <text class="code" x="770" y="12">align_up(6, 4)</text>
+    <text class="res" x="770" y="32">= 8</text>
+  </g>
 </svg>
