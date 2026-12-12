@@ -52,7 +52,7 @@
   <line class="mark" x1="434" y1="94" x2="434" y2="164"/>
   <text class="dim" x="440" y="160">最後のメンバの直後 = 9</text>
   <path class="brace" d="M110,176 L110,184 L686,184 L686,176"/>
-  <text class="note" x="398.0" y="204" text-anchor="middle">サイズ = align_up(9, <tspan class="hot">8</tspan>) = <tspan class="hot">16</tspan></text>
+  <text class="note" x="398.0" y="204" text-anchor="middle">サイズ = 9 以上でいちばん小さい <tspan class="hot">8</tspan> の倍数 = <tspan class="hot">16</tspan></text>
   <rect class="panel" x="10" y="232" width="696" height="196" rx="6"/>
   <text class="head" x="24" y="256">なぜ切り上げるのか ── <tspan class="code" font-weight="normal" font-size="13">struct T a[2];</tspan> にしたとき</text>
   <text class="addr" x="24" y="290">オフセット</text>
