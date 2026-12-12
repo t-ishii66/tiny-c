@@ -5,10 +5,10 @@
 | ファイル | 変更 | 追加 | 削除 |
 |----------|------|------|------|
 | `lexer.l` | `struct` キーワードと、`->`・`.` の 2 記号（8.1.4） | 3 | 0 |
-| `parser.y` | 構造体の定義と、`struct S` / `struct S *` の型（8.1.5）。`a[i]`、`s.x`、`p->x` をまとめて読む `postfix` 規則（8.2.4） | 31 | 10 |
-| `ast.h` | `Type.st`、`Struct`、`Member`（8.1.3）と、`NODE_MEMBER`（8.2.1） | 32 | 3 |
+| `parser.y` | 構造体の定義と、`struct S` / `struct S *` の型（8.1.5）。`a[i]`、`s.x`、`p->x` をまとめて読む `postfix` 規則（8.2.2） | 31 | 10 |
+| `ast.h` | `Type.st`、`Struct`、`Member`（8.1.3）と、`NODE_MEMBER`（8.2.2） | 32 | 3 |
 | `ast.c` | 構造体の表と、オフセットを決める `define_struct`（8.1.6〜8.1.8） | 105 | 5 |
-| `codegen.c` | `s.x` のアドレス（8.2 節）。**ポインタ算術**（8.3.3、8.3.4）。**ポインタの比較を 64 ビットに**（8.3.5）。構造体を丸ごと値として使う式はエラー（8.2.6） | 145 | 47 |
+| `codegen.c` | `s.x` のアドレス（8.2 節）。**ポインタ算術**（8.3.3、8.3.4）。**ポインタの比較を 64 ビットに**（8.3.5）。構造体を丸ごと値として使う式はエラー（8.2.3、8.2.7） | 145 | 47 |
 | `optimize.c` | `s.x` の中にある添字やポインタの式も畳み込む（8.4.5） | 5 | 0 |
 | `main.c` / `Makefile` | 変更なし | 0 | 0 |
 
@@ -20,7 +20,7 @@
 
 ## 8.4.2 parser.y — 構造体の定義、型、後置演算子
 
-差分の多くは、8.1.5（構造体の定義と型、変数の宣言）と 8.2.4（`postfix` 規則）で全文を見た。ここでは、まだ見ていない宣言部と `top_levels` だけを載せる。完全版は `steps/ch08/src/parser.y`。
+差分の多くは、8.1.5（構造体の定義と型）、8.1.8（変数の宣言）、8.2.2（`postfix` 規則）で全文を見た。ここでは、まだ見ていない宣言部と `top_levels` だけを載せる。完全版は `steps/ch08/src/parser.y`。
 
 ```yacc
 /* tiny-c のソース（parser.y） */
@@ -49,8 +49,8 @@ top_levels
 | `top_level` | 構造体の定義 `STRUCT IDENT '{' members '}' ';'` を追加。グローバル変数の 2 つの規則は、先頭で `require_defined` を呼ぶ | 8.1.5、8.1.8 |
 | `members` | 新しい規則。メンバの宣言（ふつうの形と配列の形）を並べる | 8.1.5 |
 | `type` | `STRUCT IDENT` と `STRUCT IDENT '*'` を追加 | 8.1.5 |
-| `stmt` | 初期化子なしの宣言 `type IDENT ';'`（構造体だけ）を追加。ローカル変数の規則は、先頭で `require_defined` を呼ぶ | 8.1.5、8.1.8 |
-| `unary` / `postfix` / `primary` | `postfix` 規則を新しく作り、`a[i]`、`s.x`、`p->x` をまとめる。`unary` は `primary` の代わりに `postfix` を使い、`primary` からは `IDENT '[' expr ']'` を外す | 8.2.4 |
+| `stmt` | 初期化子なしの宣言 `type IDENT ';'`（構造体だけ）を追加。ローカル変数の規則は、先頭で `require_defined` を呼ぶ | 8.1.8 |
+| `unary` / `postfix` / `primary` | `postfix` 規則を新しく作り、`a[i]`、`s.x`、`p->x` をまとめる。`unary` は `primary` の代わりに `postfix` を使い、`primary` からは `IDENT '[' expr ']'` を外す | 8.2.2 |
 
 bison の衝突（conflict）は増えない。`%expect 1`（dangling-else）のままでよい。
 
@@ -94,12 +94,12 @@ Node *new_member_ref(Node *lhs, char *name);  /* NODE_MEMBER（追加） */
 /* tiny-c のソース（codegen.c） ── gen_expr の switch 内 */
 case NODE_IDENT:
     ...
-    emit_load(value_size(v->type));              /* 変更: 読むサイズは value_size で決める（8.2.6） */
+    emit_load(value_size(v->type));              /* 変更: 読むサイズは value_size で決める（8.2.3） */
 case NODE_INDEX:
     gen_addr(node);
     emit_load(value_size(expr_type(node)));      /* 変更: 同上 */
     return;
-case NODE_MEMBER:                                /* 追加（8.2.2、8.2.7） */
+case NODE_MEMBER:                                /* 追加（8.2.4） */
     gen_addr(node);
     if (expr_type(node)->is_array)
         return;                                  /* 配列のメンバは、アドレスのまま */
@@ -126,7 +126,7 @@ case NODE_IF:
 /* gen_func ── 引数の登録 */
 for (NodeList *l = fn->params; l; l = l->next) {
     Type *pt = l->node->type;
-    if (pt->st && !pt->is_pointer) {             /* 追加: 構造体の値渡しはエラー（8.2.6） */
+    if (pt->st && !pt->is_pointer) {             /* 追加: 構造体の値渡しはエラー（8.2.7） */
         fprintf(stderr, "struct parameter is not supported (pass a pointer): %s\n", l->node->name);
         exit(1);
     }
@@ -197,7 +197,7 @@ $ ./tinyc list.c > list.s && gcc -o list list.s && ./list; echo $?
 6
 ```
 
-`p->val` と `p->next` は 8.2.3、`while (p != 0)` の 64 ビットの比較は 8.3.5 で見たコードになる。
+`p->val` と `p->next` は 8.2.5、`while (p != 0)` の 64 ビットの比較は 8.3.5 で見たコードになる。
 
 ### エラーになる例
 
@@ -206,7 +206,7 @@ $ ./tinyc assign.c
 struct value is not supported (use s.x or &s)
 ```
 
-（`assign.c` は `n[0] = n[1];` を含むプログラム。ほかの例は 8.2.6 の表のとおり）
+（`assign.c` は `n[0] = n[1];` を含むプログラム。ほかの例は 8.2.7 の表のとおり）
 
 ### 第7章の仕組みと一緒に動く
 
