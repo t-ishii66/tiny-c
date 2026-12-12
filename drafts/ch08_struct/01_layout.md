@@ -20,7 +20,14 @@ struct Point { int x; int y; };
 
 ## 8.1.2 隙間が入ることがある ── アラインメント
 
-型が混ざると話が変わる。`struct Node` は、`int` の `val`（4 バイト）と、ポインタの `next`（8 バイト）を持つ。単純に詰めると `val` が 0、`next` が 4 になりそうだが、実際の配置はこうなる。
+型が混ざると話が変わる。表紙で見た、連結リストのノード `struct Node` だ。
+
+```c
+// 入力プログラム
+struct Node { int val; struct Node *next; };
+```
+
+`val` は `int`（4 バイト）、`next` はポインタ（8 バイト）。単純に詰めると `val` が 0、`next` が 4 になりそうだが、実際の配置はこうなる。
 
 ![struct Node のメモリ配置: val がオフセット 0〜3、4〜7 が隙間、next が 8〜15](images/fig-8-2.svg)
 
