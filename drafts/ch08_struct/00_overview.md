@@ -43,7 +43,7 @@ p = p + 1;                 // p + 1 は次の要素 n[1] を指す
 ```c
 // 入力プログラム（rects.c）
 struct Point { int x; int y; };
-struct Rect { struct Point pt[2]; struct Rect *next; };   // pt[0] が左上、pt[1] が右下
+struct Rect { char c; struct Point pt[2]; struct Rect *next; };   // pt[0] が左上、pt[1] が右下。c はこの例では使わない
 
 struct Rect r[3];
 
@@ -79,7 +79,7 @@ largest: r[2], area 9
 
 | 書き方 | 使っている部品 | 節 |
 |--------|---------------|----|
-| `struct Rect { struct Point pt[2]; struct Rect *next; };` | 構造体の定義。構造体の配列のメンバ、自分を指すポインタ | 8.1 |
+| `struct Rect { char c; struct Point pt[2]; struct Rect *next; };` | 構造体の定義。構造体の配列のメンバ、自分を指すポインタ | 8.1 |
 | `struct Rect r[3];` | 構造体の配列（グローバル変数） | 8.1 |
 | `r[0].pt[1].x`、`p->pt[1].x`、`p->next` | メンバへのアクセス `.` と `->`、添字との組み合わせ | 8.2 |
 | `r + 1`、`big - r`、`p != 0` | ポインタ ± 整数、ポインタ同士の差、ポインタの比較 | 8.3 |

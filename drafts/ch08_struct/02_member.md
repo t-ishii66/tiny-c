@@ -200,7 +200,7 @@ MEMBER .val
 
 ```c
 // 入力プログラム
-struct Rect { struct Point pt[2]; struct Rect *next; };   // pt はオフセット 0、next は 16（8.1.2）
+struct Rect { char c; struct Point pt[2]; struct Rect *next; };   // pt はオフセット 4、next は 24（8.1.2）
 ```
 
 新しく書くコードはない。今ある仕組みが、内側から順に働く。
@@ -213,7 +213,8 @@ struct Rect { struct Point pt[2]; struct Rect *next; };   // pt はオフセッ�
 
 ```asm
   leaq -8(%rbp), %rax
-  movq (%rax), %rax       # %rax = p = &p->pt（オフセット 0）。配列なので load しない
+  movq (%rax), %rax       # %rax = p（構造体のアドレス）
+  addq $4, %rax           # %rax = &p->pt（pt のオフセットは 4）。配列なので load しない
   pushq %rax
   movl $1, %eax           # 添字 1
   movslq %eax, %rax
@@ -224,7 +225,7 @@ struct Rect { struct Point pt[2]; struct Rect *next; };   // pt はオフセッ�
   movl (%rax), %eax       # %eax = p->pt[1].y
 ```
 
-前半が 8.2.5 の `p->x`（`pt` はオフセット 0 なので `addq` もない）、中ほどが第6章の `a[i]`（`movslq` → `imulq` → `addq`）、最後が 8.2.1 の `.y`（`addq $4`）で、新しい命令は出てこない。
+前半が 8.2.5 の `p->x`（`addq $4` で `pt` のオフセットを足す）、中ほどが第6章の `a[i]`（`movslq` → `imulq` → `addq`）、最後が 8.2.1 の `.y`（`addq $4`）で、新しい命令は出てこない。
 
 配列のメンバは、ポインタ算術にもそのまま使える。`r.pt + 1` の `+` は、片側がアドレスかどうかを `is_addr_type`（型がポインタか配列なら真を返す関数。第6章でポインタ算術のエラーを判定するために入れた）で見分けるので、`r.pt` もアドレスとして扱われる（8.3 節）。
 

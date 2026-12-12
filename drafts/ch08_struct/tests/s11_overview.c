@@ -5,7 +5,7 @@
 // self pointer, global array of structs, ., ->, pointer + int,
 // pointer - pointer, pointer comparison).
 struct Point { int x; int y; };
-struct Rect { struct Point pt[2]; struct Rect *next; };   // pt[0]: top-left, pt[1]: bottom-right
+struct Rect { char c; struct Point pt[2]; struct Rect *next; };   // pt[0]: top-left, pt[1]: bottom-right; c is unused here
 
 struct Rect r[3];
 
