@@ -23,9 +23,9 @@
 - 8.1.1 の [images/fig-8-1.svg](images/fig-8-1.svg): `struct Point` のメモリ配置。バイトごとのマスに、オフセットとメンバを書いた。
 - 8.1.2 の [images/fig-8-2.svg](images/fig-8-2.svg): `struct Node` のメモリ配置。`val` の後ろの 4〜7 の隙間（パディング）は斜線で示した。
 - 8.1.2 の [images/fig-8-3.svg](images/fig-8-3.svg): 規則 1（型ごとのアラインメント）。`char`・`int`・ポインタを、それぞれのアラインメントの区切りで敷き詰め、置いてよいアドレスを ▼ で示す。最下段は、ポインタを 4 から置くと 8 の区切りをまたぐ例（置けない）
-- 8.1.2 の [images/fig-8-4.svg](images/fig-8-4.svg): `struct T { char *p; char c; }` のサイズ。`c` の直後 9 を、メンバのアラインメントの最大値 8 の倍数に切り上げて 16（末尾に 7 バイトの隙間）。下段は `struct T a[2]` で、`a[1]` が 16 から始まる
-- 8.1.2 の [images/fig-8-5.svg](images/fig-8-5.svg): `struct Buf { char tag; int a[3]; }` のメモリ配置（規則 1 の続き①）。`tag` の後ろの 1〜3 が隙間、`a[0]`〜`a[2]` が 4〜15。上の括弧に、`a` のアラインメントが 12 ではなく要素の `int` の 4 であること
-- 8.1.2 の [images/fig-8-6.svg](images/fig-8-6.svg): `struct Rect` のメモリ配置（規則 1 の続き②）。`pt[0]`・`pt[1]`（それぞれ `x`・`y`）が 0〜15、`next` が 16〜23。上の括弧に、`pt` のアラインメント 4 と `next` の 8
+- 8.1.2 の [images/fig-8-4.svg](images/fig-8-4.svg): `struct Buf { char tag; int a[3]; }` のメモリ配置（規則 1 の続き①）。`tag` の後ろの 1〜3 が隙間、`a[0]`〜`a[2]` が 4〜15。上の括弧に、`a` のアラインメントが 12 ではなく要素の `int` の 4 であること
+- 8.1.2 の [images/fig-8-5.svg](images/fig-8-5.svg): `struct T { char *p; char c; }` のサイズ。`c` の直後 9 を、メンバのアラインメントの最大値 8 の倍数に切り上げて 16（末尾に 7 バイトの隙間）。下段は `struct T a[2]` で、`a[1]` が 16 から始まる
+- 8.1.2 の [images/fig-8-6.svg](images/fig-8-6.svg): `struct Rect` のメモリ配置（規則を組み合わせる）。`pt[0]`・`pt[1]`（それぞれ `x`・`y`）が 0〜15、`next` が 16〜23。上の括弧に、`pt` のアラインメント 4 と `next` の 8
 - 8.1.3 の [images/fig-8-7.svg](images/fig-8-7.svg): 実行時のメモリ。`struct Node n[3]` が 16 バイトずつ並び、`n[0].next` が `n[1]` を、`n[1].next` が `n[2]` を指す。コンパイラの中の図（fig-8-8）の 16・0・8 と対応させる。
 - 8.1.3 の [images/fig-8-8.svg](images/fig-8-8.svg): `struct Node` と変数 `n`、`p` が、コンパイラの中の `Type` / `Struct` / `Member` でどう表されるか
 - 8.1.6 の [images/fig-8-9.svg](images/fig-8-9.svg): `align_up(n, 4)` を数直線で。3 を足してから、4 の倍数（帯の左端）に切り捨てる
