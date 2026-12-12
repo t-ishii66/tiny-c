@@ -15,56 +15,51 @@
     .mark { stroke: #b86b14; stroke-width: 1.5; stroke-dasharray: 4 3; }
     .brace { stroke: #b86b14; stroke-width: 1.5; fill: none; }
     .tick { fill: #b86b14; }
+    .pad  { fill: url(#hatch); stroke: #a0aec0; stroke-width: 1.5; stroke-dasharray: 5 4; }
+    .bytep { stroke: #a0aec0; stroke-width: 0.8; stroke-opacity: 0.5; }
   </style>
+  <defs>
+    <pattern id="hatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="8" height="8" fill="#f7f8fa"/>
+      <line x1="0" y1="0" x2="0" y2="8" stroke="#d5dbe3" stroke-width="3"/>
+    </pattern>
+  </defs>
   <rect width="716" height="262" fill="#ffffff"/>
-  <text class="head" x="20" y="28">メンバが構造体の配列でも、規則は同じ ── <tspan class="code" font-weight="normal" font-size="13">struct Rect</tspan></text>
-  <text class="code" x="20" y="54" font-size="13">struct Rect { struct Point pt[2]; struct Rect *next; };</text>
-  <path class="brace" d="M110,104 L110,98 L494,98 L494,104"/>
-  <text class="note" x="302" y="90" text-anchor="middle"><tspan class="code">pt</tspan>: アラインメント <tspan class="hot">4</tspan>（<tspan class="code">struct Point</tspan> と同じ）</text>
-  <path class="brace" d="M494,104 L494,98 L686,98 L686,104"/>
-  <text class="note" x="590" y="90" text-anchor="middle"><tspan class="code">next</tspan>: アラインメント <tspan class="hot">8</tspan></text>
+  <text class="head" x="20" y="28">規則 1 の続き①: 配列のアラインメントは、要素のアラインメント</text>
+  <text class="code" x="20" y="54" font-size="13">struct Buf { char tag; int a[3]; };</text>
+  <path class="brace" d="M254,104 L254,98 L686,98 L686,104"/>
+  <text class="note" x="470" y="90" text-anchor="middle"><tspan class="code">a</tspan>（<tspan class="code">int[3]</tspan>、12 バイト）: アラインメントは 12 ではなく <tspan class="hot">4</tspan>（要素の <tspan class="code">int</tspan>）</text>
   <text class="addr" x="20" y="124">オフセット</text>
   <text class="off" x="110" y="124" text-anchor="middle">0</text>
-  <text class="addr" x="206" y="124" text-anchor="middle">4</text>
-  <text class="off" x="302" y="124" text-anchor="middle">8</text>
-  <text class="addr" x="398" y="124" text-anchor="middle">12</text>
-  <text class="off" x="494" y="124" text-anchor="middle">16</text>
-  <text class="addr" x="590" y="124" text-anchor="middle">20</text>
-  <text class="off" x="686" y="124" text-anchor="middle">24</text>
-  <rect class="mem" x="110" y="130" width="96" height="44"/>
-  <line class="byte" x1="134" y1="130" x2="134" y2="174"/>
-  <line class="byte" x1="158" y1="130" x2="158" y2="174"/>
-  <line class="byte" x1="182" y1="130" x2="182" y2="174"/>
-  <text class="code" x="158.0" y="157.0" text-anchor="middle" font-weight="bold" font-size="13" stroke="#eef3fb" stroke-width="5" paint-order="stroke">x</text>
-  <rect class="mem" x="206" y="130" width="96" height="44"/>
-  <line class="byte" x1="230" y1="130" x2="230" y2="174"/>
-  <line class="byte" x1="254" y1="130" x2="254" y2="174"/>
-  <line class="byte" x1="278" y1="130" x2="278" y2="174"/>
-  <text class="code" x="254.0" y="157.0" text-anchor="middle" font-weight="bold" font-size="13" stroke="#eef3fb" stroke-width="5" paint-order="stroke">y</text>
-  <rect class="elem" x="110" y="130" width="192" height="44"/>
-  <text class="code" x="206" y="192" text-anchor="middle" font-size="13">pt[0]</text>
-  <rect class="mem" x="302" y="130" width="96" height="44"/>
+  <text class="addr" x="146" y="124" text-anchor="middle">1</text>
+  <text class="off" x="254" y="124" text-anchor="middle">4</text>
+  <text class="addr" x="398" y="124" text-anchor="middle">8</text>
+  <text class="addr" x="542" y="124" text-anchor="middle">12</text>
+  <text class="off" x="686" y="124" text-anchor="middle">16</text>
+  <rect class="mem" x="110" y="130" width="36" height="44"/>
+  <text class="code" x="128.0" y="157.0" text-anchor="middle" font-weight="bold" font-size="12" stroke="#eef3fb" stroke-width="5" paint-order="stroke">tag</text>
+  <rect class="pad" x="146" y="130" width="108" height="44"/>
+  <line class="bytep" x1="182" y1="130" x2="182" y2="174"/>
+  <line class="bytep" x1="218" y1="130" x2="218" y2="174"/>
+  <text class="dim" x="200.0" y="157.0" text-anchor="middle" font-size="13" stroke="#f7f8fa" stroke-width="5" paint-order="stroke">隙間</text>
+  <rect class="mem" x="254" y="130" width="144" height="44"/>
+  <line class="byte" x1="290" y1="130" x2="290" y2="174"/>
   <line class="byte" x1="326" y1="130" x2="326" y2="174"/>
-  <line class="byte" x1="350" y1="130" x2="350" y2="174"/>
-  <line class="byte" x1="374" y1="130" x2="374" y2="174"/>
-  <text class="code" x="350.0" y="157.0" text-anchor="middle" font-weight="bold" font-size="13" stroke="#eef3fb" stroke-width="5" paint-order="stroke">x</text>
-  <rect class="mem" x="398" y="130" width="96" height="44"/>
-  <line class="byte" x1="422" y1="130" x2="422" y2="174"/>
-  <line class="byte" x1="446" y1="130" x2="446" y2="174"/>
+  <line class="byte" x1="362" y1="130" x2="362" y2="174"/>
+  <text class="code" x="326.0" y="157.0" text-anchor="middle" font-weight="bold" font-size="13" stroke="#eef3fb" stroke-width="5" paint-order="stroke">a[0]</text>
+  <rect class="mem" x="398" y="130" width="144" height="44"/>
+  <line class="byte" x1="434" y1="130" x2="434" y2="174"/>
   <line class="byte" x1="470" y1="130" x2="470" y2="174"/>
-  <text class="code" x="446.0" y="157.0" text-anchor="middle" font-weight="bold" font-size="13" stroke="#eef3fb" stroke-width="5" paint-order="stroke">y</text>
-  <rect class="elem" x="302" y="130" width="192" height="44"/>
-  <text class="code" x="398" y="192" text-anchor="middle" font-size="13">pt[1]</text>
-  <rect class="mem" x="494" y="130" width="192" height="44"/>
-  <line class="byte" x1="518" y1="130" x2="518" y2="174"/>
-  <line class="byte" x1="542" y1="130" x2="542" y2="174"/>
-  <line class="byte" x1="566" y1="130" x2="566" y2="174"/>
-  <line class="byte" x1="590" y1="130" x2="590" y2="174"/>
+  <line class="byte" x1="506" y1="130" x2="506" y2="174"/>
+  <text class="code" x="470.0" y="157.0" text-anchor="middle" font-weight="bold" font-size="13" stroke="#eef3fb" stroke-width="5" paint-order="stroke">a[1]</text>
+  <rect class="mem" x="542" y="130" width="144" height="44"/>
+  <line class="byte" x1="578" y1="130" x2="578" y2="174"/>
   <line class="byte" x1="614" y1="130" x2="614" y2="174"/>
-  <line class="byte" x1="638" y1="130" x2="638" y2="174"/>
-  <line class="byte" x1="662" y1="130" x2="662" y2="174"/>
-  <text class="code" x="590.0" y="157.0" text-anchor="middle" font-weight="bold" font-size="14" stroke="#eef3fb" stroke-width="5" paint-order="stroke">next</text>
-  <text class="dim" x="590" y="192" text-anchor="middle">8 バイト</text>
-  <text class="note" x="20" y="228"><tspan class="code">pt</tspan> は 0〜15（8 バイトの <tspan class="code">struct Point</tspan> が 2 つ）。<tspan class="code">next</tspan> は 16 が 8 の倍数なので隙間なしで置ける</text>
-  <text class="note" x="20" y="250">最後のメンバの直後 24 も 8 の倍数なので、サイズは 24 バイト（規則 3）</text>
+  <line class="byte" x1="650" y1="130" x2="650" y2="174"/>
+  <text class="code" x="614.0" y="157.0" text-anchor="middle" font-weight="bold" font-size="13" stroke="#eef3fb" stroke-width="5" paint-order="stroke">a[2]</text>
+  <rect class="elem" x="254" y="130" width="432" height="44"/>
+  <line class="mark" x1="146" y1="126" x2="146" y2="196"/>
+  <text class="dim" x="152" y="192">tag の直後 = 1 → 4 の倍数の 4 まで進める</text>
+  <text class="note" x="20" y="230"><tspan class="code">a[0]</tspan> が 4 の倍数に来れば、<tspan class="code">a[1]</tspan>（8）も <tspan class="code">a[2]</tspan>（12）も 4 の倍数に来る</text>
+  <text class="note" x="20" y="252">最後のメンバの直後 16 は 4 の倍数なので、サイズは 16 バイト（規則 3）</text>
 </svg>

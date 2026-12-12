@@ -80,6 +80,8 @@ struct T { char *p; char c; };
 struct Buf { char tag; int a[3]; };
 ```
 
+![struct Buf のメモリ配置: tag がオフセット 0、1〜3 が隙間、a[0]〜a[2] が 4〜15。a のアラインメントは要素の int と同じ 4](images/fig-8-5.svg)
+
 | メンバ | 型 | サイズ | アラインメント | オフセット |
 |--------|----|--------|----------------|------------|
 | `tag` | `char` | 1 | 1 | 0 |
@@ -100,7 +102,7 @@ struct Buf { char tag; int a[3]; };
 struct Rect { struct Point pt[2]; struct Rect *next; };
 ```
 
-![struct Rect のメモリ配置: pt[0] が 0〜7、pt[1] が 8〜15、next が 16〜23。サイズは 24](images/fig-8-5.svg)
+![struct Rect のメモリ配置: pt[0] が 0〜7、pt[1] が 8〜15、next が 16〜23。サイズは 24](images/fig-8-6.svg)
 
 | メンバ | 型 | サイズ | アラインメント | オフセット |
 |--------|----|--------|----------------|------------|
@@ -142,7 +144,7 @@ int main() {
 
 この入力プログラムを実行すると、`n[3]` はスタックに 48 バイトの場所をとる。`n[0].next = &n[1];` のようにつないだところを描くと、次のようになる。プログラマが思い描くのは、この実行時の絵だ。
 
-![実行時のメモリ: n[3] が 16 バイトずつ並び、n[0].next が n[1] を、n[1].next が n[2] を指す](images/fig-8-6.svg)
+![実行時のメモリ: n[3] が 16 バイトずつ並び、n[0].next が n[1] を、n[1].next が n[2] を指す](images/fig-8-7.svg)
 
 この絵どおりにメモリを読み書きするコードを出すには、コンパイラは「`struct Node` は 1 個 16 バイト」「`val` はオフセット 0、`next` はオフセット 8」を知っていなければならない。そこでコンパイラは、入力プログラムを読むと、`struct Node` の定義（どんなメンバが、どのオフセットにあるか）と、変数 `n`、`p` の型を、次の 3 つの構造体（`Type`、`Member`、`Struct`）で表して覚えておく。
 
@@ -183,7 +185,7 @@ struct Struct {
 
 `tinyc` が入力プログラムを読み終えたとき、`tinyc` のメモリの中では、これらが次のようにつながっている。
 
-![struct Node と変数 n、p が、コンパイラの中でどう表されるか](images/fig-8-7.svg)
+![struct Node と変数 n、p が、コンパイラの中でどう表されるか](images/fig-8-8.svg)
 
 この図の `Struct Node` の `size` の 16 と、2 つの `Member` の `offset` の 0 と 8 が、先ほどの実行時の絵の 16 と 0・8 そのものだ。codegen は、この数字からアドレスを計算する。たとえば `n[1].next` のアドレスは「`n` の先頭 + 1 × 16 + 8」で、実行時の絵のオフセット 24 になる。
 
@@ -304,7 +306,7 @@ void define_struct(char *name, Member *members) {
 
 `a` = 4 のときを数直線で見る。
 
-![align_up(n, 4) の計算: 3 を足してから、4 の倍数に切り捨てる](images/fig-8-8.svg)
+![align_up(n, 4) の計算: 3 を足してから、4 の倍数に切り捨てる](images/fig-8-9.svg)
 
 図のとおり、1 は 3 を足すとちょうど 4 になる。6 は 3 を足すと 9 になり、9 がいる帯（8〜11）の左端の 8 に戻る。もとから倍数の 4 は、3 を足しても 7 で次の帯に届かないので、4 のまま変わらない。
 
@@ -353,7 +355,7 @@ Struct *get_struct(char *name) {
 
 **② `};` まで読んだとき**: parser が `define_struct("Node", メンバの並び)` を呼ぶ。`define_struct` の最初の `get_struct("Node")` は、① で作った空の `Struct Node` を見つけて返す。新しくは作らない。`define_struct` はメンバのオフセットを決め、その同じ `Struct Node` に、メンバ・アラインメント（8）・サイズ（16）を書き込む。
 
-![struct Node の定義を読むあいだに、Struct Node がどう作られ、埋まるか](images/fig-8-9.svg)
+![struct Node の定義を読むあいだに、Struct Node がどう作られ、埋まるか](images/fig-8-10.svg)
 
 `next` の型の `st` は、① からずっと同じオブジェクトを指している。だから ② のあとは、`next` の型から見ても、`Struct Node` は「メンバあり、サイズ 16」だ。
 
@@ -368,7 +370,7 @@ Struct *get_struct(char *name) {
 - **構造体以外の型**（`int *`、`char *` など）: `Type` の `base_size` から取る
 - **構造体の型**（`struct Node *` など）: `st` が指す `Struct` 自身の `size` から取る
 
-![T のサイズをどこから取るか: 構造体以外は Type の base_size、構造体は st が指す Struct の size](images/fig-8-10.svg)
+![T のサイズをどこから取るか: 構造体以外は Type の base_size、構造体は st が指す Struct の size](images/fig-8-11.svg)
 
 構造体だけ別にしているのは、① で見たとおり、`struct Node *` 型は `struct Node` の定義が終わる前にも作られるからだ。その時点の `Struct Node` はサイズ 0 なので、型を作るときにサイズを `Type` に写してしまうと、0 のまま残る。サイズを `Struct` から読むのはそれを使う式をコンパイルするとき（codegen）で、その時点ではファイル全体を読み終えているので、`st->size` は 16 になっている。
 
