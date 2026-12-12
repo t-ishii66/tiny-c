@@ -24,7 +24,7 @@
 - 8.1.2 の [images/fig-8-2.svg](images/fig-8-2.svg): `struct Node` のメモリ配置。`val` の後ろの 4〜7 の隙間（パディング）は斜線で示した。
 - 8.1.2 の [images/fig-8-3.svg](images/fig-8-3.svg): 規則 1（型ごとのアラインメント）。`char`・`int`・ポインタを、それぞれのアラインメントの区切りで敷き詰め、置いてよいアドレスを ▼ で示す。最下段は、ポインタを 4 から置くと 8 の区切りをまたぐ例（置けない）
 - 8.1.2 の [images/fig-8-4.svg](images/fig-8-4.svg): `struct T { char *p; char c; }` のサイズ。`c` の直後 9 を、メンバのアラインメントの最大値 8 の倍数に切り上げて 16（末尾に 7 バイトの隙間）。下段は `struct T a[2]` で、`a[1]` が 16 から始まる
-- 8.1.2 の [images/fig-8-5.svg](images/fig-8-5.svg): `struct Rect` のメモリ配置（規則 1 の続き）。`pt[0]`・`pt[1]`（それぞれ `x`・`y`）が 0〜15、`next` が 16〜23。上の括弧に、`pt` のアラインメント 4 と `next` の 8
+- 8.1.2 の [images/fig-8-5.svg](images/fig-8-5.svg): `struct Rect` のメモリ配置（規則 1 の続き②）。`pt[0]`・`pt[1]`（それぞれ `x`・`y`）が 0〜15、`next` が 16〜23。上の括弧に、`pt` のアラインメント 4 と `next` の 8
 - 8.1.3 の [images/fig-8-6.svg](images/fig-8-6.svg): 実行時のメモリ。`struct Node n[3]` が 16 バイトずつ並び、`n[0].next` が `n[1]` を、`n[1].next` が `n[2]` を指す。コンパイラの中の図（fig-8-7）の 16・0・8 と対応させる。
 - 8.1.3 の [images/fig-8-7.svg](images/fig-8-7.svg): `struct Node` と変数 `n`、`p` が、コンパイラの中の `Type` / `Struct` / `Member` でどう表されるか
 - 8.1.6 の [images/fig-8-8.svg](images/fig-8-8.svg): `align_up(n, 4)` を数直線で。3 を足してから、4 の倍数（帯の左端）に切り捨てる
@@ -42,7 +42,7 @@ SVG の図の値（サイズ、オフセット、`base_size`、`st` の指す先
 | [03_ptr_arith.md](03_ptr_arith.md) | 8.3 ポインタ算術（第6章の宿題、`gen_ptr_arith`、`p - q`、64 ビットの比較） | 227 |
 | [04_build.md](04_build.md) | 8.4 ファイルごとの変更と行数、ビルドと実行（連結リスト、第7章の仕組みと一緒に動く例）、生成アセンブリ、まとめ | 329 |
 
-例は、8.1〜8.4 を通して `struct Node { int val; struct Node *next; }`（連結リストのノード）を本筋にした。表紙の `rects.c` の `struct Point` / `struct Rect` は、構造体の中の構造体と配列のメンバの例（8.1.2、8.2.4、8.2.6）に使う。ほかに出てくるのは、末尾の隙間を示す `struct T`（8.1.2）だけ。経緯は `PLAN.md`。
+例は、8.1〜8.4 を通して `struct Node { int val; struct Node *next; }`（連結リストのノード）を本筋にした。表紙の `rects.c` の `struct Point` / `struct Rect` は、構造体の中の構造体と配列のメンバの例（8.1.2、8.2.4、8.2.6）に使う。ほかに出てくるのは、末尾の隙間を示す `struct T` と、配列のアラインメントを示す `struct Buf`（どちらも 8.1.2）だけ。経緯は `PLAN.md`。
 
 8.4.2（parser.y の差分）は、8.1.5、8.1.8、8.2.2 と重なっていたので、宣言部と `top_levels` 以外を表にまとめた。
 
