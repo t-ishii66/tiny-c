@@ -122,7 +122,7 @@ struct Struct {
 
 ## 8.1.3 lexer の追加
 
-入力プログラムを読みながら 8.1.2 のデータ構造を作り上げる処理を、tiny-c のソースに書き足していく。順番は第1章と同じで、flex で記号を読めるようにし（8.1.3）、bison の文法規則で並びを読み（8.1.4）、そこから呼ぶ関数を `ast.c` に書く（8.1.5〜8.1.7）。
+入力プログラムを読みながら 8.1.2 のデータ構造を作り上げる処理を、tiny-c のソースに書き足していく。順番は第1章と同じで、flex で記号を読めるようにし（8.1.3）、bison の文法規則で並びを読み（8.1.4）、そこから呼ぶ関数を `ast.c` に書く（8.1.5〜8.1.8）。
 
 まずは flex で、構造体を書くための記号を読めるようにする。足すのは、キーワード 1 つと記号 2 つの 3 行だけだ。
 
@@ -160,7 +160,7 @@ members
     ;
 ```
 
-**構造体の定義はコードを生まないので、AST には残さない**（`$$ = NULL`。`top_levels` 側で読み飛ばす）。その代わり、定義を読み進めるあいだに、8.1.2 の図のデータ構造ができあがっていく。メンバ宣言を読むたびに `new_member` が `Member` を作り、`};` まで読んだら `define_struct` が `Struct Node` にメンバをつなぎ、オフセットとサイズを書き込む。
+**構造体の定義はコードを生まないので、AST には残さない**（`$$ = NULL`。`top_levels` 側で読み飛ばす）。その代わり、定義を読み進めるあいだに、8.1.2 の図のデータ構造ができあがっていく。`}` まで読むと `new_member` がメンバの `Member` を作り、`};` まで読んだら `define_struct` が `Struct Node` にメンバをつなぎ、オフセットとサイズを書き込む。その順番は、8.1.5〜8.1.7 で図にして追う。
 
 メンバの規則は、ローカル変数の宣言と同じく、ふつうの形（`int val;`）と配列の形（`struct Point pt[2];`）の 2 つがある。
 
@@ -180,50 +180,17 @@ type
 
 `type_ptr_to` は「その型へのポインタ」を作る関数で、`st` も引き継ぐ。第6章の `type_ptr(4)` はサイズしか受け取らなかったので、構造体の情報を運べなかった。配列を作る `type_array` も、サイズではなく要素の型を受け取るように変えた。
 
-## 8.1.5 構造体を作る ── `define_struct` でオフセットを決める
+## 8.1.5 メンバを読む ── `get_struct` は、なければ空の構造体を作る
 
-8.1.2 の図の姿は、次の 3 段階でできあがる。
+ここからは、8.1.2 の入力プログラムを先頭から読み進めながら、8.1.2 の図がどの順でできあがっていくかを見る。図はどれも 8.1.2 の図と同じ配置で描き、その時点までにできたものだけを載せる。新しくできた箱には「新」、値が書き込まれた箱には「更新」の印を付ける。
 
-1. **メンバを並べる**: `struct Node {` に続くメンバ宣言（`int val;`、`struct Node *next_node;`）を 1 つ読むたびに、`Member` を 1 つ作ってつなぐ。この時点では名前と型だけで、**オフセットはまだ決まっていない**。
-2. **配置を決める**: `};` まで読んだら `define_struct` を呼ぶ。`define_struct` は `get_struct` で `Struct` を引き（なければ作り）、各メンバのオフセットと、構造体のサイズを決めて書き込む。
-3. **型から指す**: そのあと `struct Node n[3];` や `struct Node *p` を読むと、その `Type` を作り、`st` に `struct Node` を入れる。サイズは写さない。
+| 読んだところ | 起きること | 項 |
+|--------------|------------|----|
+| `struct Node { int val; struct Node *next_node; }` | メンバの `Member` と型ができる。`Struct Node` は空のまま | 8.1.5 |
+| `;`（`};` の `;`） | `define_struct` がオフセットとサイズを決める | 8.1.6 |
+| `struct Node n[3];`、`struct Node *p = &n[0];` | 変数の型ができ、8.1.2 の図が完成する | 8.1.7 |
 
-段階 1 と 3 は、読んだ内容をデータ構造に記録するだけだ。新しく考えることがあるのは段階 2 だけで、8.1.1 の 2 つの約束をそのままコードにする。
-
-```c
-/* tiny-c のソース（ast.c） */
-int round_up_8(int n) { return (n + 7) & ~7; }      /* 8 の倍数に切り上げる */
-
-void define_struct(char *name, Member *members) {
-    Struct *st = get_struct(name);
-    ...
-    int offset = 0;
-    for (Member *m = members; m; m = m->next) {
-        m->offset = offset;                         /* 約束 1: 宣言の順に置く */
-        offset += round_up_8(type_size(m->type));   /* 約束 1: 区画を使う */
-    }
-    st->members = members;
-    st->size = offset;                              /* 約束 2: 使った区画の合計 */
-    ...
-}
-```
-
-`round_up_8` は、ローカル変数の場所を確保する `add_local` が第6章から使ってきた関数だ。`codegen.c` から `ast.c` に移して、構造体のメンバでも同じ切り上げを使う。式 `(n + 7) & ~7` は、5.3 節でフレームを 16 の倍数に切り上げた `(frame_size + 15) & ~15` と同じ形だ。
-
-`struct Node { int val; struct Node *next_node; }` をたどると:
-
-| メンバ | 置く位置（`offset`） | サイズ | 使う区画 | 次の `offset` |
-|--------|----------------------|--------|----------|---------------|
-| `val` | 0 | 4 | 8 | 8 |
-| `next_node` | 8 | 8 | 8 | 16 |
-
-最後の `offset` の 16 が、`struct Node` のサイズになる。
-
-`struct Rect` の `pt` のような、配列や構造体のメンバも同じコードで済む。`type_size` が配列全体のサイズ（要素数 × 要素サイズ）を返すので、`pt` なら 2 × 16 = 32 バイト、区画 4 つぶん進む。
-
-ところが、構造体の名前は、定義が終わる前に出てくることがある。`struct Node *next_node` のように自分の定義の中で使う場合や、後ろで定義される構造体を先に使う場合だ。8.1.6 と 8.1.7 では、そうした場合をどう扱うかを決める。結論から言うと、**ポインタなら定義の前でも使ってよく、値として置くなら定義済みでなければならない**。
-
-## 8.1.6 定義より前の構造体を指すポインタ ── `struct Node *next_node`
+最初は、構造体の定義のメンバだ。
 
 ```c
 // 入力プログラム
@@ -247,17 +214,62 @@ Struct *get_struct(char *name) {
 }
 ```
 
-`get_struct` は、`struct Node` の定義を読むあいだに 2 回呼ばれる。1 回目は `next_node` の型を作るとき、2 回目は `define_struct` の最初だ。2 回とも同じ名前 `"Node"` で引くので、**2 回目は 1 回目に作った構造体がそのまま返ってくる**。
+メンバの `Member` を作る `new_member` は、`}` を読んだところで呼ばれる。8.1.4 の `members` の規則は右再帰（`type IDENT ';' members`）なので、parser は `}` まで読んでから、後ろのメンバから順に `Member` を作り、前へつないでいく。できあがる並びは、宣言の順になる。
 
-**① `struct Node *next_node;` まで読んだとき**: 型 `struct Node *` を読んだところで、parser が `get_struct("Node")` を呼ぶ。表に `Node` はまだないので、中身が空の `Struct Node`（メンバなし、サイズ 0）を作って表に登録する。`next_node` の型の `st` は、いま作った空の `Struct Node` を指す。続けて `next_node;` まで読むと、メンバ `next_node` の `Member` ができる。この時点で、メンバ `val` と `next_node` は `Member` としてできているが、まだどの `Struct` にも属しておらず、オフセットも決まっていない。
+読んだところと、呼ばれる関数、できるものを並べると、次のようになる。
 
-**② `};` まで読んだとき**: parser が `define_struct("Node", メンバの並び)` を呼ぶ。`define_struct` の最初の `get_struct("Node")` は、① で作った空の `Struct Node` を見つけて返す。新しくは作らない。`define_struct` はメンバのオフセットを決め、その同じ `Struct Node` に、メンバとサイズ（16）を書き込む。
+| 読んだところ | 呼ばれる関数 | できるもの |
+|--------------|--------------|------------|
+| `int`（`val` の型） | `type_int()` | `val` の型（`base_size` 4） |
+| `struct Node *`（`next_node` の型） | `get_struct("Node")` → `type_struct` → `type_ptr_to` | 空の `Struct Node`（表にないので作られる。`size` 0、`members` NULL）と、それを `st` で指す `next_node` の型（`is_pointer` 1） |
+| `}` | `new_member("next_node", …)`、`new_member("val", …)` の順 | `Member` が 2 つ。`val` の `next` 欄が `next_node` の `Member` を指す。`offset` はまだ決まっていない |
 
-![struct Node の定義を読むあいだに、Struct Node がどう作られ、埋まるか](images/fig-8-5.svg)
+![} まで読んだとき: Member val と next_node（offset は ?）、それぞれの型、空の Struct Node ができた](images/fig-8-5.svg)
 
-`next_node` の型の `st` は、① からずっと同じオブジェクトを指している。だから ② のあとは、`next_node` の型から見ても、`Struct Node` は「メンバあり、サイズ 16」だ。
+`next_node` の型の `st` は、まだ空の `Struct Node` を指している。中身はこのあと `define_struct` が書き込むので、今は空のまま指しておけばよい。
 
-自分の名前が定義の中に出てこない構造体（`struct Point` など）では、① は起きない。② の `get_struct("Point")` が表に何も見つけず、その場で作って返す。どちらの場合も `get_struct` が「あれば返し、なければ作る」ので、`define_struct` は同じコードで済む。
+## 8.1.6 `};` で配置を決める ── `define_struct`
+
+`};` まで読むと、parser が `define_struct("Node", メンバの並び)` を呼ぶ。8.1.1 の 2 つの約束を、そのままコードにした関数だ。
+
+```c
+/* tiny-c のソース（ast.c） */
+int round_up_8(int n) { return (n + 7) & ~7; }      /* 8 の倍数に切り上げる */
+
+void define_struct(char *name, Member *members) {
+    Struct *st = get_struct(name);
+    ...
+    int offset = 0;
+    for (Member *m = members; m; m = m->next) {
+        m->offset = offset;                         /* 約束 1: 宣言の順に置く */
+        offset += round_up_8(type_size(m->type));   /* 約束 1: 区画を使う */
+    }
+    st->members = members;
+    st->size = offset;                              /* 約束 2: 使った区画の合計 */
+    ...
+}
+```
+
+`round_up_8` は、ローカル変数の場所を確保する `add_local` が第6章から使ってきた関数だ。`codegen.c` から `ast.c` に移して、構造体のメンバでも同じ切り上げを使う。式 `(n + 7) & ~7` は、5.3 節でフレームを 16 の倍数に切り上げた `(frame_size + 15) & ~15` と同じ形だ。
+
+最初の `get_struct("Node")` は、8.1.5 で作った空の `Struct Node` を見つけて返す。新しくは作らない。だから `define_struct` は、`next_node` の型の `st` が指している、その箱に書き込むことになる。
+
+ループの中の変数の値を、回ごとに追うと次のようになる。
+
+| 回 | `m` | `type_size(m->type)` | `m->offset` に入る値 | ループのあとの `offset` |
+|----|-----|----------------------|----------------------|-------------------------|
+| 1 | `val` の `Member` | 4 | 0 | 8 |
+| 2 | `next_node` の `Member` | 8 | 8 | 16 |
+
+ループを抜けると、`st->members` にメンバの並びが、`st->size` に `offset` の 16 が入る。
+
+![}; まで読み、define_struct を呼んだあと: offset 0 と 8、size 16 が書き込まれ、Struct Node から members がつながった](images/fig-8-6.svg)
+
+`next_node` の型の `st` は、8.1.5 からずっと同じ箱を指している。だから今は、`next_node` の型から見ても、`Struct Node` は「メンバあり、サイズ 16」だ。
+
+自分の名前が定義の中に出てこない構造体（`struct Point` など）では、8.1.5 の空の構造体は作られない。`define_struct` の `get_struct("Point")` が表に何も見つけず、その場で作って返す。どちらの場合も `get_struct` が「あれば返し、なければ作る」ので、`define_struct` は同じコードで済む。
+
+`struct Rect` の `pt` のような、配列や構造体のメンバも同じコードで済む。`type_size` が配列全体のサイズ（要素数 × 要素サイズ）を返すので、`pt` なら 2 × 16 = 32 バイト、区画 4 つぶん進む。
 
 ### サイズは、使うときに `Struct` から読む
 
@@ -268,9 +280,9 @@ Struct *get_struct(char *name) {
 - **構造体以外の型**（`int *`、`char *` など）: `Type` の `base_size` から取る
 - **構造体の型**（`struct Node *` など）: `st` が指す `Struct` 自身の `size` から取る
 
-![T のサイズをどこから取るか: 構造体以外は Type の base_size、構造体は st が指す Struct の size](images/fig-8-6.svg)
+![T のサイズをどこから取るか: 構造体以外は Type の base_size、構造体は st が指す Struct の size](images/fig-8-7.svg)
 
-構造体だけ別にしているのは、① で見たとおり、`struct Node *` 型は `struct Node` の定義が終わる前にも作られるからだ。その時点の `Struct Node` はサイズ 0 なので、型を作るときにサイズを `Type` に写してしまうと、0 のまま残る。サイズを `Struct` から読むのはそれを使う式をコンパイルするとき（codegen）で、その時点ではファイル全体を読み終えているので、`st->size` は 16 になっている。
+構造体だけ別にしているのは、8.1.5 で見たとおり、`struct Node *` 型は `struct Node` の定義が終わる前にも作られるからだ。その時点の `Struct Node` はサイズ 0 なので、型を作るときにサイズを `Type` に写してしまうと、0 のまま残る。サイズを `Struct` から読むのはそれを使う式をコンパイルするとき（codegen）で、その時点ではファイル全体を読み終えているので、`st->size` は 16 になっている。
 
 この振り分けをするのが、要素のサイズを返す関数 `elem_size` だ。`a[i]` の添字の計算も、ポインタ算術の `p + 1`（8.3 節）も、構造体の変数や配列が占めるバイト数（`type_size`）も、要素のサイズはこの関数から読む。
 
@@ -292,7 +304,32 @@ int elem_size(Type *t) {
 
 定義の途中の構造体を指すポインタを、特別扱いする必要はない。後で定義される別の構造体へのポインタ（2 つの構造体が互いを指す場合も含む）も、同じ理由で書ける。
 
-## 8.1.7 構造体を値として置く ── 定義済みでなければならない
+## 8.1.7 変数を宣言する ── 8.1.2 の図ができあがる
+
+構造体の定義のあとは、`main` の中の変数の宣言だ。
+
+```c
+// 入力プログラム
+int main() {
+    struct Node n[3];
+    struct Node *p = &n[0];
+    ...
+}
+```
+
+| 読んだところ | 呼ばれる関数 | できるもの |
+|--------------|--------------|------------|
+| `struct Node`（`n` の型） | `get_struct("Node")`（定義済みの `Struct Node` を返す）→ `type_struct` | `st` が `Struct Node` を指す型 |
+| `n[3];` | `type_array(…, 3)` | `n` の型（`is_array` 1、`array_size` 3。`st` はそのまま） |
+| `struct Node *`（`p` の型） | `get_struct("Node")` → `type_struct` → `type_ptr_to` | `p` の型（`is_pointer` 1。`st` はそのまま） |
+
+![n と p の宣言まで読んだあと: n の型と p の型が加わり、8.1.2 の図ができあがった](images/fig-8-8.svg)
+
+これで、8.1.2 の図と同じものができあがった。`n` の型も `p` の型も `base_size` は 0 のままで、サイズは `st` の先の `Struct Node` の `size`（16）にだけある。
+
+`p` は、`next_node` と同じく `struct Node` へのポインタだ。一方 `n` は、`struct Node` そのものを 3 つ並べて置く変数で、置くためには `struct Node` のサイズが要る。この違いが大事になるのは、構造体の定義より前で変数を宣言したときだ。次の 8.1.8 で見る。
+
+## 8.1.8 構造体を値として置く ── 定義済みでなければならない
 
 ポインタなら、指す先の構造体がまだ定義されていなくてもよい。ポインタそのもののサイズは中身によらず 8 バイトなので、配置を決めるときには困らないし、指す先のサイズは使うときに読めばよいからだ。
 
@@ -329,7 +366,7 @@ void require_defined(Type *t) {
 
 `!t->st->members`（メンバがまだない）が「まだ定義されていない」の印だ。
 
-呼ぶのは、値として置く場所を決める 2 か所だ。1 つ目はメンバで、`define_struct` がメンバを並べるループの先頭で呼ぶ（8.1.5 のコードに 1 行足す）。
+呼ぶのは、値として置く場所を決める 2 か所だ。1 つ目はメンバで、`define_struct` がメンバを並べるループの先頭で呼ぶ（8.1.6 のコードに 1 行足す）。
 
 ```c
 /* tiny-c のソース（ast.c） ── define_struct のループ */

@@ -7,7 +7,7 @@
 | `lexer.l` | `struct` キーワードと、`->`・`.` の 2 記号（8.1.3） | 3 | 0 |
 | `parser.y` | 構造体の定義と、`struct S` / `struct S *` の型（8.1.4）。`a[i]`、`s.x`、`p->x` をまとめて読む `postfix` 規則（8.2.2） | 31 | 10 |
 | `ast.h` | `Type.st`、`Struct`、`Member`（8.1.2）と、`NODE_MEMBER`（8.2.2） | 32 | 3 |
-| `ast.c` | 構造体の表と、オフセットを決める `define_struct`（8.1.5〜8.1.7）。`round_up_8` を `codegen.c` から移す | 96 | 5 |
+| `ast.c` | 構造体の表と、オフセットを決める `define_struct`（8.1.5〜8.1.8）。`round_up_8` を `codegen.c` から移す | 96 | 5 |
 | `codegen.c` | `s.x` のアドレス（8.2 節）。**ポインタ算術**（8.3.3、8.3.4）。**ポインタの比較を 64 ビットに**（8.3.5）。構造体を丸ごと値として使う式はエラー（8.2.3、8.2.7） | 145 | 49 |
 | `optimize.c` | `s.x` の中にある添字やポインタの式も畳み込む（8.4.5） | 5 | 0 |
 | `main.c` / `Makefile` | 変更なし | 0 | 0 |
@@ -20,7 +20,7 @@
 
 ## 8.4.2 parser.y — 構造体の定義、型、後置演算子
 
-差分の多くは、8.1.4（構造体の定義と型）、8.1.7（変数の宣言）、8.2.2（`postfix` 規則）で全文を見た。ここでは、まだ見ていない宣言部と `top_levels` だけを載せる。完全版は `steps/ch08/src/parser.y`。
+差分の多くは、8.1.4（構造体の定義と型）、8.1.8（変数の宣言）、8.2.2（`postfix` 規則）で全文を見た。ここでは、まだ見ていない宣言部と `top_levels` だけを載せる。完全版は `steps/ch08/src/parser.y`。
 
 ```yacc
 /* tiny-c のソース（parser.y） */
@@ -46,10 +46,10 @@ top_levels
 
 | 規則 | 変更 | 本文 |
 |------|------|------|
-| `top_level` | 構造体の定義 `STRUCT IDENT '{' members '}' ';'` を追加。グローバル変数の 2 つの規則は、先頭で `require_defined` を呼ぶ | 8.1.4、8.1.7 |
+| `top_level` | 構造体の定義 `STRUCT IDENT '{' members '}' ';'` を追加。グローバル変数の 2 つの規則は、先頭で `require_defined` を呼ぶ | 8.1.4、8.1.8 |
 | `members` | 新しい規則。メンバの宣言（ふつうの形と配列の形）を並べる | 8.1.4 |
 | `type` | `STRUCT IDENT` と `STRUCT IDENT '*'` を追加 | 8.1.4 |
-| `stmt` | 初期化子なしの宣言 `type IDENT ';'`（構造体だけ）を追加。ローカル変数の規則は、先頭で `require_defined` を呼ぶ | 8.1.7 |
+| `stmt` | 初期化子なしの宣言 `type IDENT ';'`（構造体だけ）を追加。ローカル変数の規則は、先頭で `require_defined` を呼ぶ | 8.1.8 |
 | `unary` / `postfix` / `primary` | `postfix` 規則を新しく作り、`a[i]`、`s.x`、`p->x` をまとめる。`unary` は `primary` の代わりに `postfix` を使い、`primary` からは `IDENT '[' expr ']'` を外す | 8.2.2 |
 
 bison の衝突（conflict）は増えない。`%expect 1`（dangling-else）のままでよい。
@@ -77,7 +77,7 @@ Member *new_member(char *name, Type *type, Member *next);
 Node *new_member_ref(Node *lhs, char *name);  /* NODE_MEMBER（追加） */
 ```
 
-`ast.c` の追加の大半は、8.1.5 の `define_struct`（`add_local` と同じ `round_up_8` で、メンバを 8 バイトの区画に置く）と、8.1.6 の `get_struct` と `elem_size`、8.1.7 の `require_defined` だ。`type_struct` は `base_size` を設定せず、`type_size` も `elem_size` を通す（8.1.6）。`--dump-ast` も `MEMBER .x` と `struct S*` を表示するようにした。
+`ast.c` の追加の大半は、8.1.5 の `get_struct`、8.1.6 の `define_struct`（`add_local` と同じ `round_up_8` で、メンバを 8 バイトの区画に置く）と `elem_size`、8.1.8 の `require_defined` だ。`type_struct` は `base_size` を設定せず、`type_size` も `elem_size` を通す（8.1.6）。`--dump-ast` も `MEMBER .x` と `struct S*` を表示するようにした。
 
 ## 8.4.4 codegen.c — 3 つの変更
 

@@ -240,8 +240,8 @@ tiny-c の構造体は、メンバを通して読み書きするか、アドレ�
 | `r.pt = 0;`（配列への代入） | `array cannot be assigned (assign to its elements)` | `value_size`（8.2.3） |
 | `p.val`（`p` がポインタ） | `left of .val is not a struct` | `member_of`（8.2.3） |
 | `n[0].value`（ないメンバ） | `no member value in struct Node` | `find_member`（8.2.3） |
-| `struct Node { int val; struct Node next_node; };` | `struct Node is not defined yet (use a pointer)` | `require_defined`（8.1.7） |
-| `struct Node n;`（`Node` の定義より前） | `struct Node is not defined yet (use a pointer)` | `require_defined`（8.1.7） |
+| `struct Node { int val; struct Node next_node; };` | `struct Node is not defined yet (use a pointer)` | `require_defined`（8.1.8） |
+| `struct Node n;`（`Node` の定義より前） | `struct Node is not defined yet (use a pointer)` | `require_defined`（8.1.8） |
 | `int sum(struct Node p)`（値渡し） | `struct parameter is not supported (pass a pointer): p` | `gen_func` |
 
 値渡しの引数だけは、`gen_func` で引数を登録するときに別に確かめている。引数はレジスタで渡されるので、load / store を通らないからだ。
