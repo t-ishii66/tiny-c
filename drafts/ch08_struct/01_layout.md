@@ -252,6 +252,8 @@ void define_struct(char *name, Member *members) {
 }
 ```
 
+`type_size` は第6章（6.1 節）からある関数で、その型の値がまるごと占めるバイト数を返す。`int` なら 4、ポインタなら 8、配列なら 要素サイズ × 要素数 だ。この章では、構造体のサイズも返せるように少し修正している（8.1.6 の後半で見る）。
+
 `round_up_8` は、ローカル変数の場所を確保する `add_local` が第6章から使ってきた関数だ。`codegen.c` から `ast.c` に移して、構造体のメンバでも同じ切り上げを使う。式 `(n + 7) & ~7` は、5.3 節でフレームを 16 の倍数に切り上げた `(frame_size + 15) & ~15` と同じ形だ。
 
 この章に出てくるメンバの大きさで、数直線に描くと次のようになる。7 を足してから、いる区画の左端（8 の倍数）に戻る。
@@ -275,7 +277,7 @@ void define_struct(char *name, Member *members) {
 
 自分の名前が定義の中に出てこない構造体（`struct Point` など）では、8.1.5 の空の構造体は作られない。`define_struct` の `get_struct("Point")` が表に何も見つけず、その場で作って返す。どちらの場合も `get_struct` が「あれば返し、なければ作る」ので、`define_struct` は同じコードで済む。
 
-`struct Rect` の `pt` のような、配列や構造体のメンバも同じコードで済む。`type_size` が配列全体のサイズ（要素数 × 要素サイズ）を返すので、`pt` なら 2 × 16 = 32 バイト、区画 4 つぶん進む。
+`struct Rect` の `pt` のような、配列や構造体のメンバも同じコードで済む。`pt` の `type_size` は 16 × 2 = 32 バイトなので、区画 4 つぶん進む。
 
 ### サイズは、使うときに `Struct` から読む
 
@@ -307,6 +309,20 @@ int elem_size(Type *t) {
 ```
 
 最後まで定義されない構造体へのポインタで `p + 1` を書いたときだけ、エラーになる。
+
+`define_struct` で使った `type_size` も、この `elem_size` を通すように修正した。第7章までは `base_size` を直接読んでいたが、構造体の型の `base_size` は 0 なので、そのままでは `struct Node n[3];` のサイズが 0 × 3 = 0 になってしまう。
+
+```c
+/* tiny-c のソース（ast.c） ── その型の値がまるごと占めるバイト数 */
+int type_size(Type *t) {
+    if (!t) return 8;
+    if (t->is_pointer) return 8;
+    if (t->is_array) return elem_size(t) * t->array_size;   /* 変更: base_size → elem_size */
+    return elem_size(t);                                    /* 変更: base_size → elem_size */
+}
+```
+
+これで、`struct Node` なら 16、`struct Node n[3];` なら 16 × 3 = 48 が返る。`int` や `char` の型は、`elem_size` がこれまでどおり `base_size` を返すので、第7章と同じ値になる。
 
 定義の途中の構造体を指すポインタを、特別扱いする必要はない。後で定義される別の構造体へのポインタ（2 つの構造体が互いを指す場合も含む）も、同じ理由で書ける。
 
