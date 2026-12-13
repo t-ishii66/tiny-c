@@ -25,7 +25,7 @@
     </pattern>
   </defs>
   <rect width="716" height="240" fill="#ffffff"/>
-  <text class="head" x="20" y="28">規則 1 の続き①: 配列のアラインメントは、要素のアラインメント</text>
+  <text class="head" x="20" y="28">規則 3: 配列のアラインメントは、要素のアラインメント</text>
   <text class="code" x="20" y="54" font-size="13">struct Buf { char tag; int a[3]; };</text>
   <path class="brace" d="M254,104 L254,98 L686,98 L686,104"/>
   <text class="note" x="470" y="90" text-anchor="middle"><tspan class="code">a</tspan>（<tspan class="code">int[3]</tspan>、12 バイト）: アラインメントは 12 ではなく <tspan class="hot">4</tspan>（要素の <tspan class="code">int</tspan>）</text>

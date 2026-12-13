@@ -22,7 +22,7 @@
     </pattern>
   </defs>
   <rect width="716" height="440" fill="#ffffff"/>
-  <text class="head" x="20" y="28">規則 3: 構造体のサイズ ── 最後のメンバの直後を、メンバのアラインメントの最大値の倍数に切り上げる</text>
+  <text class="head" x="20" y="28">規則 5: 構造体のサイズ ── 最後のメンバの直後を、構造体のアラインメントの倍数に切り上げる</text>
   <text class="code" x="20" y="54" font-size="13">struct T { char *p; char c; };</text>
   <text class="note" x="280" y="54">p のアラインメント 8、c は 1 → <tspan class="hot">最大値は 8</tspan></text>
   <text class="addr" x="20" y="88">オフセット</text>
