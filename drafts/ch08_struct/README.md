@@ -23,8 +23,8 @@
 - 8.1.1 の [images/fig-8-1.svg](images/fig-8-1.svg): `struct Point` のメモリ配置。メンバを 8 バイトの区画に 1 つずつ置く。`x` が 0、`y` が 8、区画の余り（4〜7、12〜15）は斜線、区画の境目は太線。
 - 8.1.1 の [images/fig-8-2.svg](images/fig-8-2.svg): `struct Rect { char c; struct Point pt[2]; struct Rect *next_node; }` のメモリ配置。`c` が 0（1〜7 は余り）、`pt` が 8〜39（`struct Point` が 2 つで区画 4 つ）、`next_node` が 40〜47。サイズは 48。
 - 8.1.2 の [images/fig-8-3.svg](images/fig-8-3.svg): 実行時のメモリ。`struct Node n[3]` が 16 バイトずつ並び、`n[0].next_node` が `n[1]` を、`n[1].next_node` が `n[2]` を指す。コンパイラの中の図（fig-8-4）の 16・0・8 と対応させる。
-- 8.1.2 の [images/fig-8-4.svg](images/fig-8-4.svg): `struct Node` と変数 `n`、`p` が、コンパイラの中の `Type` / `Struct` / `Member` でどう表されるか
-- 8.1.5 の [images/fig-8-5.svg](images/fig-8-5.svg): 組み立て 1。`}` まで読んだとき。8.1.2 の図（fig-8-4）と同じ配置で、`Member` 2 つ（offset は ?）、メンバの型 2 つ、空の `Struct Node`（size 0、破線）を描く。新しくできた箱に「新」の印。入力プログラムの読んでいない行は薄くする
+- 8.1.2 の [images/fig-8-4.svg](images/fig-8-4.svg): `struct Node` と変数 `n`、`p` が、コンパイラの中の `Type` / `Struct` / `Member` でどう表されるか。構造体の表の先頭 `structs`（`ast.c`）と、`Struct` の `next` 欄も描く。組み立ての 3 枚と同じ生成スクリプトで描いた
+- 8.1.5 の [images/fig-8-5.svg](images/fig-8-5.svg): 組み立て 1。`}` まで読んだとき。8.1.2 の図（fig-8-4）と同じ配置で、`Member` 2 つ（offset は ?）、メンバの型 2 つ、空の `Struct Node`（size 0、破線）と、それを指す `ast.c` の `structs` を描く。新しくできた箱に「新」の印。入力プログラムの読んでいない行は薄くする
 - 8.1.6 の [images/fig-8-6.svg](images/fig-8-6.svg): 組み立て 2。`};` まで読み、`define_struct` を呼んだあと。offset 0・8、size 16、`members` のつながりが入る。値が書き込まれた箱に「更新」の印
 - 8.1.6 の [images/fig-8-7.svg](images/fig-8-7.svg): `elem_size` が T のサイズをどこから取るか。左が `int *q`（`Type` の `base_size` = 4）、右が `struct Node *p`（`st` の先の `Struct` の `size` = 16）
 - 8.1.7 の [images/fig-8-8.svg](images/fig-8-8.svg): 組み立て 3。`n` と `p` の宣言まで読んだあと。`n` の型と `p` の型が加わり、fig-8-4 と同じ絵になる

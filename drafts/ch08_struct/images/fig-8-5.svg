@@ -36,7 +36,7 @@
   <text class="code unread" x="260" y="86">// 構造体へのポインタ</text>
   <text class="mark" x="440" y="42">← } まで読んだ</text>
   <text class="note" x="20" y="113">▼ } まで読んだときの tinyc のメモリの中（Member と型ができた。オフセットはまだ決まっていない）</text>
-  <rect class="stE" x="320" y="200" width="200" height="88"/>
+  <rect class="stE" x="320" y="200" width="200" height="110"/>
   <text class="head" x="330" y="216">struct Node（Struct）</text>
   <line class="row" x1="320" y1="222" x2="520" y2="222"/>
   <text class="code" x="330" y="238">name</text><text class="val" x="508" y="238">"Node"</text>
@@ -44,9 +44,17 @@
   <text class="code" x="330" y="260">size</text><text class="dim" x="508" y="260">0</text>
   <line class="row" x1="320" y1="266" x2="520" y2="266"/>
   <text class="code" x="330" y="282">members</text><text class="dim" x="508" y="282">NULL</text>
-  <rect class="new" x="316" y="196" width="208" height="96" rx="3"/>
+  <line class="row" x1="320" y1="288" x2="520" y2="288"/>
+  <text class="code" x="330" y="304">next</text><text class="cm" x="370" y="304" font-size="11">（次の構造体へ）</text><text class="val" x="508" y="304">NULL</text>
+  <rect class="new" x="316" y="196" width="208" height="118" rx="3"/>
   <rect class="badge" x="494" y="188" width="28" height="16" rx="3"/>
   <text class="badget" x="508.0" y="200">新</text>
+  <rect class="src" x="345" y="150" width="150" height="28" rx="3"/>
+  <text class="code" x="355" y="169">structs</text><text class="cm" x="414" y="169" font-size="11">（ast.c）</text><circle class="dot" cx="472" cy="164" r="4"/>
+  <rect class="new" x="341" y="146" width="158" height="36" rx="3"/>
+  <rect class="badge" x="471" y="138" width="28" height="16" rx="3"/>
+  <text class="badget" x="485" y="150">新</text>
+  <path class="link" d="M472,168 L472,198" marker-end="url(#o)"/>
   <rect class="mem" x="590" y="130" width="200" height="110"/>
   <text class="head" x="600" y="146">Member</text>
   <line class="row" x1="590" y1="152" x2="790" y2="152"/>
@@ -106,6 +114,6 @@
   <path class="link" d="M778,185 L810,185 L810,141 L828,141" marker-end="url(#o)"/>
   <path class="link" d="M778,229 L808,229 L808,280 L690,280 L690,298" marker-end="url(#o)"/>
   <path class="link" d="M778,355 L810,355 L810,311 L828,311" marker-end="url(#o)"/>
-  <path class="link" d="M1008,421 L1036,421 L1036,480 L420,480 L420,290" marker-end="url(#o)"/>
+  <path class="link" d="M1008,421 L1036,421 L1036,480 L420,480 L420,312" marker-end="url(#o)"/>
   <text class="note" x="728" y="500" text-anchor="middle">自分を指すポインタ: next_node の型の st は、まだ空の struct Node を指している</text>
 </svg>

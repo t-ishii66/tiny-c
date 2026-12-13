@@ -118,7 +118,7 @@ struct Struct {
 
 **2. `next_node` の型は、自分を含む構造体そのものを指す。** メンバ `next_node` の型は `struct Node *` なので、その `st` は `next_node` を含む `struct Node` 自身を指す（図の下を回る矢印）。
 
-`Struct` は、定義された構造体ごとに 1 つずつ作り、`next` でつないだ表（構造体の表）にして `ast.c` に置く。parser が型 `struct Node` を読んだ時点で、名前から引けるようにするためだ。
+`Struct` は、定義された構造体ごとに 1 つずつ作り、`next` でつないだ表（構造体の表）にして `ast.c` に置く。表の先頭は、`ast.c` の変数 `structs` が指す（図の上の `structs`）。parser が型 `struct Node` を読んだ時点で、名前から引けるようにするためだ。
 
 ## 8.1.3 lexer の追加
 
@@ -214,6 +214,8 @@ Struct *get_struct(char *name) {
 }
 ```
 
+構造体の表は、`ast.c` の変数 `structs` を先頭にした連結リストだ。新しく作った構造体は、最後の 2 行（`s->next = structs; structs = s;`）で表の先頭につなぐ。`struct Node` はこのプログラムで最初の構造体なので、`structs` は `Struct Node` を指し、その `next` は NULL になる。
+
 メンバの `Member` を作る `new_member` は、次に `}` が来ると分かった時点で呼ばれる。8.1.4 の `members` の規則は右再帰（`type IDENT ';' members`）なので、parser は次のトークンが `}` だと分かったところでメンバの並びの終わりを知り、後ろのメンバから順に `Member` を作って、前へつないでいく。できあがる並びは、宣言の順になる。`define_struct` が呼ばれるのは、そのあと `}` と `;` を読み終えてからだ（8.1.6）。
 
 読んだところと、呼ばれる関数、できるものを並べると、次のようになる。
@@ -221,7 +223,7 @@ Struct *get_struct(char *name) {
 | 読んだところ | 呼ばれる関数 | できるもの |
 |--------------|--------------|------------|
 | `int`（`val` の型） | `type_int()` | `val` の型（`base_size` 4） |
-| `struct Node *`（`next_node` の型） | `get_struct("Node")` → `type_struct` → `type_ptr_to` | 空の `Struct Node`（表にないので作られる。`size` 0、`members` NULL）と、それを `st` で指す `next_node` の型（`is_pointer` 1） |
+| `struct Node *`（`next_node` の型） | `get_struct("Node")` → `type_struct` → `type_ptr_to` | 空の `Struct Node`（表にないので作られ、`structs` が指す表の先頭につながる。`size` 0、`members` NULL）と、それを `st` で指す `next_node` の型（`is_pointer` 1） |
 | `}`（次に来ると分かった時点） | `new_member("next_node", …)`、`new_member("val", …)` の順 | `Member` が 2 つ。`val` の `next` 欄が `next_node` の `Member` を指す。`offset` はまだ決まっていない |
 
 ![} まで読んだとき: Member val と next_node（offset は ?）、それぞれの型、空の Struct Node ができた](images/fig-8-5.svg)
