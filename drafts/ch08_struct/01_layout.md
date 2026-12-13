@@ -254,6 +254,12 @@ void define_struct(char *name, Member *members) {
 
 `round_up_8` は、ローカル変数の場所を確保する `add_local` が第6章から使ってきた関数だ。`codegen.c` から `ast.c` に移して、構造体のメンバでも同じ切り上げを使う。式 `(n + 7) & ~7` は、5.3 節でフレームを 16 の倍数に切り上げた `(frame_size + 15) & ~15` と同じ形だ。
 
+この章に出てくるメンバの大きさで、数直線に描くと次のようになる。7 を足してから、いる区画の左端（8 の倍数）に戻る。
+
+![round_up_8 の具体例: 1→8、4→8、8→8、12→16、32→32。7 を足してから 8 の倍数に切り捨てる](images/fig-8-6.svg)
+
+`int val` の 4 は、7 を足すと 11 になり、8〜15 の区画の左端の 8 に戻る。もとから 8 の倍数のポインタ（8）や `pt`（32）は、7 を足しても次の区画に届かないので、そのまま変わらない。
+
 最初の `get_struct("Node")` は、8.1.5 で作った空の `Struct Node` を見つけて返す。新しくは作らない。だから `define_struct` は、`next_node` の型の `st` が指している、その箱に書き込むことになる。
 
 ループの中の変数の値を、回ごとに追うと次のようになる。
@@ -265,7 +271,7 @@ void define_struct(char *name, Member *members) {
 
 ループを抜けると、`st->members` にメンバの並びが、`st->size` に `offset` の 16 が入る。
 
-![}; まで読み、define_struct を呼んだあと: offset 0 と 8、size 16 が書き込まれ、Struct Node から members がつながった](images/fig-8-6.svg)
+![}; まで読み、define_struct を呼んだあと: offset 0 と 8、size 16 が書き込まれ、Struct Node から members がつながった](images/fig-8-7.svg)
 
 `next_node` の型の `st` は、8.1.5 からずっと同じ箱を指している。だから今は、`next_node` の型から見ても、`Struct Node` は「メンバあり、サイズ 16」だ。
 
@@ -282,7 +288,7 @@ void define_struct(char *name, Member *members) {
 - **構造体以外の型**（`int *`、`char *` など）: `Type` の `base_size` から取る
 - **構造体の型**（`struct Node *` など）: `st` が指す `Struct` 自身の `size` から取る
 
-![T のサイズをどこから取るか: 構造体以外は Type の base_size、構造体は st が指す Struct の size](images/fig-8-7.svg)
+![T のサイズをどこから取るか: 構造体以外は Type の base_size、構造体は st が指す Struct の size](images/fig-8-8.svg)
 
 構造体だけ別にしているのは、8.1.5 で見たとおり、`struct Node *` 型は `struct Node` の定義が終わる前にも作られるからだ。その時点の `Struct Node` はサイズ 0 なので、型を作るときにサイズを `Type` に写してしまうと、0 のまま残る。サイズを `Struct` から読むのはそれを使う式をコンパイルするとき（codegen）で、その時点ではファイル全体を読み終えているので、`st->size` は 16 になっている。
 
@@ -325,7 +331,7 @@ int main() {
 | `n[3];` | `type_array(…, 3)` | `n` の型（`is_array` 1、`array_size` 3。`st` はそのまま） |
 | `struct Node *`（`p` の型） | `get_struct("Node")` → `type_struct` → `type_ptr_to` | `p` の型（`is_pointer` 1。`st` はそのまま） |
 
-![n と p の宣言まで読んだあと: n の型と p の型が加わり、8.1.2 の図ができあがった](images/fig-8-8.svg)
+![n と p の宣言まで読んだあと: n の型と p の型が加わり、8.1.2 の図ができあがった](images/fig-8-9.svg)
 
 これで、8.1.2 の図と同じものができあがった。`n` の型も `p` の型も `base_size` は 0 のままで、サイズは `st` の先の `Struct Node` の `size`（16）にだけある。
 

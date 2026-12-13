@@ -1,111 +1,99 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1050 530" width="1050" height="530" font-family="'Hiragino Sans','Hiragino Kaku Gothic ProN','Noto Sans JP','Yu Gothic',Meiryo,sans-serif" font-size="14" fill="#1a202c">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 780 486" width="780" height="486" font-family="'Hiragino Sans','Hiragino Kaku Gothic ProN','Noto Sans JP','Yu Gothic',Meiryo,sans-serif" font-size="14" fill="#1a202c">
   <style>
-    .src  { fill: #f4f6f8; stroke: #718096; stroke-width: 1.5; }
-    .type { fill: #eef3fb; stroke: #4a6fa5; stroke-width: 1.5; }
-    .st   { fill: #fff1dc; stroke: #dd8a2a; stroke-width: 1.5; }
-    .stE  { fill: #fffaf2; stroke: #dd8a2a; stroke-width: 1.5; stroke-dasharray: 5 4; }
-    .mem  { fill: #ffffff; stroke: #718096; stroke-width: 1.5; }
-    .new  { fill: none; stroke: #c05621; stroke-width: 3; }
-    .badge { fill: #c05621; }
-    .badget { fill: #ffffff; font-size: 11px; font-weight: bold; text-anchor: middle; }
+    .code { font-family: SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace; }
     .head { font-weight: bold; }
-    .row  { stroke: #cbd5e0; stroke-width: 1; }
-    .code { font-family: SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace; font-size: 13px; }
-    .unread { fill: #b8c2cc; }
-    .val  { font-family: SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace; font-size: 13px; text-anchor: end; }
-    .hot  { font-family: SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace; font-size: 13px; text-anchor: end; fill: #b86b14; font-weight: bold; }
-    .dim  { font-family: SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace; font-size: 13px; text-anchor: end; fill: #a0aec0; }
-    .note { font-size: 12px; fill: #4a5568; }
-    .mark { font-size: 13px; fill: #c05621; font-weight: bold; }
-    .cm   { fill: #718096; }
-    .link { stroke: #dd8a2a; stroke-width: 1.5; fill: none; }
-    .dot  { fill: #dd8a2a; }
+    .addr { font-size: 12px; fill: #718096; }
+    .off  { font-size: 12px; fill: #b86b14; font-weight: bold; }
+    .dim  { font-size: 12px; fill: #718096; }
+    .note { font-size: 13px; fill: #2d3748; }
+    .hot  { fill: #b86b14; font-weight: bold; }
+    .band { fill: #f4f7fb; }
+    .grid { stroke: #4a6fa5; stroke-width: 1; stroke-dasharray: 3 3; stroke-opacity: 0.6; }
+    .track { stroke: #a0aec0; stroke-width: 1.5; }
+    .plus { stroke: #718096; stroke-width: 1.5; fill: none; stroke-dasharray: 4 3; }
+    .down { stroke: #dd8a2a; stroke-width: 2; fill: none; }
   </style>
   <defs>
-    <marker id="o" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+    <marker id="g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#718096"/>
+    </marker>
+    <marker id="o" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
       <path d="M0,0 L10,5 L0,10 z" fill="#dd8a2a"/>
     </marker>
   </defs>
-  <rect width="1050" height="530" fill="#ffffff"/>
-  <rect class="src" x="20" y="16" width="1010" height="84" rx="4"/>
-  <text class="note" x="1018" y="34" text-anchor="end">入力プログラム（./tinyc に与える）</text>
-  <text class="code" x="36" y="42">struct Node { int val; struct Node *next_node; };</text>
-  <text class="code unread" x="36" y="64">struct Node n[3];</text>
-  <text class="code unread" x="260" y="64">// 構造体の配列</text>
-  <text class="code unread" x="36" y="86">struct Node *p = &amp;n[0];</text>
-  <text class="code unread" x="260" y="86">// 構造体へのポインタ</text>
-  <text class="mark" x="440" y="42">← }; まで読んだ</text>
-  <text class="note" x="20" y="113">▼ }; まで読み、define_struct を呼んだあと（オフセットとサイズが決まった）</text>
-  <rect class="st" x="320" y="200" width="200" height="110"/>
-  <text class="head" x="330" y="216">struct Node（Struct）</text>
-  <line class="row" x1="320" y1="222" x2="520" y2="222"/>
-  <text class="code" x="330" y="238">name</text><text class="val" x="508" y="238">"Node"</text>
-  <line class="row" x1="320" y1="244" x2="520" y2="244"/>
-  <text class="code" x="330" y="260">size</text><text class="hot" x="508" y="260">16</text>
-  <line class="row" x1="320" y1="266" x2="520" y2="266"/>
-  <text class="code" x="330" y="282">members</text><circle class="dot" cx="504" cy="277" r="4"/>
-  <line class="row" x1="320" y1="288" x2="520" y2="288"/>
-  <text class="code" x="330" y="304">next</text><text class="cm" x="370" y="304" font-size="11">（次の構造体へ）</text><text class="val" x="508" y="304">NULL</text>
-  <rect class="new" x="316" y="196" width="208" height="118" rx="3"/>
-  <rect class="badge" x="480" y="188" width="42" height="16" rx="3"/>
-  <text class="badget" x="501.0" y="200">更新</text>
-  <rect class="src" x="345" y="150" width="150" height="28" rx="3"/>
-  <text class="code" x="355" y="169">structs</text><text class="cm" x="414" y="169" font-size="11">（ast.c）</text><circle class="dot" cx="472" cy="164" r="4"/>
-  <path class="link" d="M472,168 L472,198" marker-end="url(#o)"/>
-  <rect class="mem" x="590" y="130" width="200" height="110"/>
-  <text class="head" x="600" y="146">Member</text>
-  <line class="row" x1="590" y1="152" x2="790" y2="152"/>
-  <text class="code" x="600" y="168">name</text><text class="val" x="778" y="168">"val"</text>
-  <line class="row" x1="590" y1="174" x2="790" y2="174"/>
-  <text class="code" x="600" y="190">type</text><circle class="dot" cx="774" cy="185" r="4"/>
-  <line class="row" x1="590" y1="196" x2="790" y2="196"/>
-  <text class="code" x="600" y="212">offset</text><text class="hot" x="778" y="212">0</text>
-  <line class="row" x1="590" y1="218" x2="790" y2="218"/>
-  <text class="code" x="600" y="234">next</text><text class="cm" x="640" y="234" font-size="11">（次のメンバへ）</text><circle class="dot" cx="774" cy="229" r="4"/>
-  <rect class="new" x="586" y="126" width="208" height="118" rx="3"/>
-  <rect class="badge" x="750" y="118" width="42" height="16" rx="3"/>
-  <text class="badget" x="771.0" y="130">更新</text>
-  <rect class="mem" x="590" y="300" width="200" height="110"/>
-  <text class="head" x="600" y="316">Member</text>
-  <line class="row" x1="590" y1="322" x2="790" y2="322"/>
-  <text class="code" x="600" y="338">name</text><text class="val" x="778" y="338">"next_node"</text>
-  <line class="row" x1="590" y1="344" x2="790" y2="344"/>
-  <text class="code" x="600" y="360">type</text><circle class="dot" cx="774" cy="355" r="4"/>
-  <line class="row" x1="590" y1="366" x2="790" y2="366"/>
-  <text class="code" x="600" y="382">offset</text><text class="hot" x="778" y="382">8</text>
-  <line class="row" x1="590" y1="388" x2="790" y2="388"/>
-  <text class="code" x="600" y="404">next</text><text class="cm" x="640" y="404" font-size="11">（次のメンバへ）</text><text class="val" x="778" y="404">NULL</text>
-  <rect class="new" x="586" y="296" width="208" height="118" rx="3"/>
-  <rect class="badge" x="750" y="288" width="42" height="16" rx="3"/>
-  <text class="badget" x="771.0" y="300">更新</text>
-  <rect class="type" x="830" y="130" width="190" height="132"/>
-  <text class="head" x="840" y="146">val の型（Type）</text>
-  <line class="row" x1="830" y1="152" x2="1020" y2="152"/>
-  <text class="code" x="840" y="168">is_pointer</text><text class="val" x="1008" y="168">0</text>
-  <line class="row" x1="830" y1="174" x2="1020" y2="174"/>
-  <text class="code" x="840" y="190">is_array</text><text class="val" x="1008" y="190">0</text>
-  <line class="row" x1="830" y1="196" x2="1020" y2="196"/>
-  <text class="code" x="840" y="212">base_size</text><text class="val" x="1008" y="212">4</text>
-  <line class="row" x1="830" y1="218" x2="1020" y2="218"/>
-  <text class="code" x="840" y="234">array_size</text><text class="val" x="1008" y="234">0</text>
-  <line class="row" x1="830" y1="240" x2="1020" y2="240"/>
-  <text class="code" x="840" y="256">st</text><text class="val" x="1008" y="256">NULL</text>
-  <rect class="type" x="830" y="300" width="190" height="132"/>
-  <text class="head" x="840" y="316" font-size="14">next_node の型（Type）</text>
-  <line class="row" x1="830" y1="322" x2="1020" y2="322"/>
-  <text class="code" x="840" y="338">is_pointer</text><text class="val" x="1008" y="338">1</text>
-  <line class="row" x1="830" y1="344" x2="1020" y2="344"/>
-  <text class="code" x="840" y="360">is_array</text><text class="val" x="1008" y="360">0</text>
-  <line class="row" x1="830" y1="366" x2="1020" y2="366"/>
-  <text class="code" x="840" y="382">base_size</text><text class="val" x="1008" y="382">0</text>
-  <line class="row" x1="830" y1="388" x2="1020" y2="388"/>
-  <text class="code" x="840" y="404">array_size</text><text class="val" x="1008" y="404">0</text>
-  <line class="row" x1="830" y1="410" x2="1020" y2="410"/>
-  <text class="code" x="840" y="426">st</text><circle class="dot" cx="1004" cy="421" r="4"/>
-  <path class="link" d="M508,277 L552,277 L552,141 L588,141" marker-end="url(#o)"/>
-  <path class="link" d="M778,185 L810,185 L810,141 L828,141" marker-end="url(#o)"/>
-  <path class="link" d="M778,229 L808,229 L808,280 L690,280 L690,298" marker-end="url(#o)"/>
-  <path class="link" d="M778,355 L810,355 L810,311 L828,311" marker-end="url(#o)"/>
-  <path class="link" d="M1008,421 L1036,421 L1036,480 L420,480 L420,312" marker-end="url(#o)"/>
-  <text class="note" x="728" y="500" text-anchor="middle">自分を指すポインタ: next_node の型の st は、next_node を含む struct Node 自身を指す</text>
+  <rect width="780" height="486" fill="#ffffff"/>
+  <text class="head" x="20" y="28">round_up_8(n) = <tspan class="code" font-weight="normal">(n + 7) &amp; ~7</tspan> ── 7 を足してから、8 の倍数に切り捨てる</text>
+  <rect class="band" x="200" y="66" width="80" height="288"/>
+  <rect class="band" x="360" y="66" width="80" height="288"/>
+  <rect class="band" x="520" y="66" width="80" height="288"/>
+  <line class="grid" x1="200" y1="66" x2="200" y2="354"/>
+  <text class="off" x="200" y="58" text-anchor="middle">0</text>
+  <line class="grid" x1="280" y1="66" x2="280" y2="354"/>
+  <text class="off" x="280" y="58" text-anchor="middle">8</text>
+  <line class="grid" x1="360" y1="66" x2="360" y2="354"/>
+  <text class="off" x="360" y="58" text-anchor="middle">16</text>
+  <line class="grid" x1="440" y1="66" x2="440" y2="354"/>
+  <text class="off" x="440" y="58" text-anchor="middle">24</text>
+  <line class="grid" x1="520" y1="66" x2="520" y2="354"/>
+  <text class="off" x="520" y="58" text-anchor="middle">32</text>
+  <line class="grid" x1="600" y1="66" x2="600" y2="354"/>
+  <text class="off" x="600" y="58" text-anchor="middle">40</text>
+  <text class="addr" x="20" y="58">バイト数</text>
+  <text class="code" x="20" y="100" font-size="12">char c</text>
+  <line class="track" x1="200" y1="96" x2="600" y2="96"/>
+  <path class="plus" d="M210,91 Q245.0,70 280,91" marker-end="url(#g)"/>
+  <text class="dim" x="245.0" y="76" text-anchor="middle">+7</text>
+  <circle cx="280" cy="96" r="4" fill="#ffffff" stroke="#718096" stroke-width="1.5"/>
+  <text class="dim" x="280" y="114" text-anchor="middle">8</text>
+  <circle cx="210" cy="96" r="4.5" fill="#4a6fa5"/>
+  <text class="code" x="210" y="87" text-anchor="middle" font-size="12" font-weight="bold" fill="#4a6fa5">1</text>
+  <circle cx="280" cy="96" r="5" fill="#dd8a2a"/>
+  <text class="note" x="614" y="101"><tspan class="code" font-size="12">round_up_8(1)</tspan> = <tspan class="hot">8</tspan></text>
+  <text class="code" x="20" y="158" font-size="12">int val</text>
+  <line class="track" x1="200" y1="154" x2="600" y2="154"/>
+  <path class="plus" d="M240,149 Q275.0,128 310,149" marker-end="url(#g)"/>
+  <text class="dim" x="275.0" y="134" text-anchor="middle">+7</text>
+  <circle cx="310" cy="154" r="4" fill="#ffffff" stroke="#718096" stroke-width="1.5"/>
+  <text class="dim" x="310" y="172" text-anchor="middle">11</text>
+  <path class="down" d="M310,159 Q295.0,178 285,160" marker-end="url(#o)"/>
+  <circle cx="240" cy="154" r="4.5" fill="#4a6fa5"/>
+  <text class="code" x="240" y="145" text-anchor="middle" font-size="12" font-weight="bold" fill="#4a6fa5">4</text>
+  <circle cx="280" cy="154" r="5" fill="#dd8a2a"/>
+  <text class="note" x="614" y="159"><tspan class="code" font-size="12">round_up_8(4)</tspan> = <tspan class="hot">8</tspan></text>
+  <text class="code" x="20" y="216" font-size="12">struct Node *next_node</text>
+  <line class="track" x1="200" y1="212" x2="600" y2="212"/>
+  <path class="plus" d="M280,207 Q315.0,186 350,207" marker-end="url(#g)"/>
+  <text class="dim" x="315.0" y="192" text-anchor="middle">+7</text>
+  <circle cx="350" cy="212" r="4" fill="#ffffff" stroke="#718096" stroke-width="1.5"/>
+  <text class="dim" x="350" y="230" text-anchor="middle">15</text>
+  <path class="down" d="M350,217 Q315.0,236 285,218" marker-end="url(#o)"/>
+  <circle cx="280" cy="212" r="4.5" fill="#4a6fa5"/>
+  <text class="code" x="280" y="203" text-anchor="middle" font-size="12" font-weight="bold" fill="#4a6fa5">8</text>
+  <circle cx="280" cy="212" r="5" fill="#dd8a2a"/>
+  <text class="note" x="614" y="217"><tspan class="code" font-size="12">round_up_8(8)</tspan> = <tspan class="hot">8</tspan></text>
+  <text class="code" x="20" y="274" font-size="12">int a[3]</text>
+  <line class="track" x1="200" y1="270" x2="600" y2="270"/>
+  <path class="plus" d="M320,265 Q355.0,244 390,265" marker-end="url(#g)"/>
+  <text class="dim" x="355.0" y="250" text-anchor="middle">+7</text>
+  <circle cx="390" cy="270" r="4" fill="#ffffff" stroke="#718096" stroke-width="1.5"/>
+  <text class="dim" x="390" y="288" text-anchor="middle">19</text>
+  <path class="down" d="M390,275 Q375.0,294 365,276" marker-end="url(#o)"/>
+  <circle cx="320" cy="270" r="4.5" fill="#4a6fa5"/>
+  <text class="code" x="320" y="261" text-anchor="middle" font-size="12" font-weight="bold" fill="#4a6fa5">12</text>
+  <circle cx="360" cy="270" r="5" fill="#dd8a2a"/>
+  <text class="note" x="614" y="275"><tspan class="code" font-size="12">round_up_8(12)</tspan> = <tspan class="hot">16</tspan></text>
+  <text class="code" x="20" y="332" font-size="12">struct Point pt[2]</text>
+  <line class="track" x1="200" y1="328" x2="600" y2="328"/>
+  <path class="plus" d="M520,323 Q555.0,302 590,323" marker-end="url(#g)"/>
+  <text class="dim" x="555.0" y="308" text-anchor="middle">+7</text>
+  <circle cx="590" cy="328" r="4" fill="#ffffff" stroke="#718096" stroke-width="1.5"/>
+  <text class="dim" x="590" y="346" text-anchor="middle">39</text>
+  <path class="down" d="M590,333 Q555.0,352 525,334" marker-end="url(#o)"/>
+  <circle cx="520" cy="328" r="4.5" fill="#4a6fa5"/>
+  <text class="code" x="520" y="319" text-anchor="middle" font-size="12" font-weight="bold" fill="#4a6fa5">32</text>
+  <circle cx="520" cy="328" r="5" fill="#dd8a2a"/>
+  <text class="note" x="614" y="333"><tspan class="code" font-size="12">round_up_8(32)</tspan> = <tspan class="hot">32</tspan></text>
+  <text class="note" x="20" y="394"><tspan fill="#4a6fa5" font-weight="bold">●</tspan> もとのサイズ　○ 7 を足した値　<tspan fill="#dd8a2a" font-weight="bold">●</tspan> 8 の倍数に切り捨てた値（使う区画の合計）</text>
+  <text class="note" x="20" y="416">もとから 8 の倍数（8 や 32）なら、7 を足しても次の区画に届かないので、変わらない</text>
+  <text class="note" x="20" y="438"><tspan class="code">&amp; ~7</tspan> は、下 3 ビットを 0 にする切り捨て: <tspan class="code">11 = 0b1011</tspan> → <tspan class="code">0b1000 = 8</tspan>、<tspan class="code">19 = 0b10011</tspan> → <tspan class="code">0b10000 = 16</tspan></text>
 </svg>
