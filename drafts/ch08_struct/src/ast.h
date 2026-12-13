@@ -61,8 +61,7 @@ struct Member {
 struct Struct {
     char *name;
     Member *members;
-    int size;          /* rounded up to align */
-    int align;         /* largest member alignment */
+    int size;          /* a multiple of 8 */
     Struct *next;
 };
 
@@ -102,6 +101,7 @@ Type *type_array(Type *base, int n);    /* T[n] */
 Type *type_struct(Struct *st); /* struct S */
 Type *type_ptr_to(Type *base); /* T* (keeps the struct, if any) */
 Type *type_base(Type *t);      /* T for T* or T[n] */
+int round_up_8(int n);         /* round up to a multiple of 8 (one slot) */
 int type_size(Type *t);        /* total bytes occupied */
 int elem_size(Type *t);        /* size of T in T, T*, T[n] (st->size for a struct) */
 

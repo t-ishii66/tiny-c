@@ -64,9 +64,6 @@ static int str_count;
 static const char *arg_regs64[] = {"%rdi", "%rsi", "%rdx", "%rcx", "%r8",  "%r9"};
 static const char *arg_regs32[] = {"%edi", "%esi", "%edx", "%ecx", "%r8d", "%r9d"};
 
-/* Round up size to multiple of 8 (for stack slot allocation). */
-static int round_up_8(int n) { return (n + 7) & ~7; }
-
 static int new_label(void) { return label_count++; }
 
 static void emit_push(void) {

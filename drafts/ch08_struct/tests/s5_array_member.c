@@ -1,4 +1,4 @@
-// output: hi 60 16 24
+// output: hi 60 24 32
 struct Buf { char tag; int vals[3]; char name[5]; };
 
 int sum(struct Buf *p) {

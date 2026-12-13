@@ -46,6 +46,9 @@ Type *type_base(Type *t) {
     b->st = t->st;
     return b;
 }
+/* Round up to a multiple of 8: variables and struct members get 8-byte slots. */
+int round_up_8(int n) { return (n + 7) & ~7; }
+
 int type_size(Type *t) {
     if (!t) return 8;
     if (t->is_pointer) return 8;
@@ -79,15 +82,6 @@ Struct *get_struct(char *name) {
     return s;
 }
 
-/* Alignment of a member type: pointers 8, structs their own, others their size. */
-static int align_of(Type *t) {
-    if (t->is_pointer) return 8;
-    if (t->st) return t->st->align;
-    return t->base_size;
-}
-
-static int align_up(int n, int a) { return (n + a - 1) / a * a; }
-
 /* A struct placed by value (a member, a variable, an array element) must be
    defined already: its size is needed right there. A pointer to it is fine
    (its element size is filled in later by elem_size).
@@ -99,24 +93,20 @@ void require_defined(Type *t) {
     }
 }
 
-/* Lay out the members: place each at the next offset that fits its alignment,
-   then round the total size up to the largest alignment. */
+/* Lay out the members in declaration order, each in its own 8-byte slots
+   (the same rule add_local uses for local variables). */
 void define_struct(char *name, Member *members) {
     Struct *st = get_struct(name);
     if (st->members) { fprintf(stderr, "redefined struct: %s\n", name); exit(1); }
     if (!members) { fprintf(stderr, "struct %s has no members\n", name); exit(1); }
-    int offset = 0, align = 1;
+    int offset = 0;
     for (Member *m = members; m; m = m->next) {
         require_defined(m->type);
-        int a = align_of(m->type);
-        offset = align_up(offset, a);
         m->offset = offset;
-        offset += type_size(m->type);
-        if (a > align) align = a;
+        offset += round_up_8(type_size(m->type));
     }
     st->members = members;
-    st->align = align;
-    st->size = align_up(offset, align);
+    st->size = offset;
 }
 
 Member *find_member(Struct *st, char *name) {
