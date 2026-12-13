@@ -98,7 +98,7 @@ case NODE_INDEX:
 
 `type_ptr_to(T)` は「T へのポインタ」の型を作る関数（8.1.4）、`type_base(T)` はその逆で、`T*` や `T[N]` から T を取り出す関数だ。どちらも `base_size` と `st` をまとめて引き継ぐ。これで `(*p).x`、`a[i].x`、`(&s)->x` のどれも、**左側が構造体だと分かる**。
 
-型からは、読み書きのバイト数も決まる。`struct Node` なら、`val` は `movl`（4 バイト）、`next` は `movq`（8 バイト）で読み書きする。`char` のメンバなら `movb` / `movsbl`（1 バイト）だ。このバイト数を返すのが `value_size` で、**構造体を丸ごと 1 つの値として読み書きしようとしたら、ここで止める**。
+型からは、読み書きのバイト数も決まる。`struct Node` なら、`val` は `movl`（4 バイト）、`next_node` は `movq`（8 バイト）で読み書きする。`char` のメンバなら `movb` / `movsbl`（1 バイト）だ。このバイト数を返すのが `value_size` で、**構造体を丸ごと 1 つの値として読み書きしようとしたら、ここで止める**。
 
 ```c
 /* tiny-c のソース（codegen.c） */
@@ -177,13 +177,13 @@ MEMBER .val
 2. `case NODE_UNARY '*'`（6.2.4.2）は `gen_expr(p)` を呼ぶ ──「`*p` のアドレスは `p` の値」
 3. `%rax` = `p` の値（構造体の先頭アドレス）に、オフセットを足す
 
-連結リストをたどる関数で、引数 `p`（`struct Node *`）の `p->next` を読むと、こうなる（`p` は `-8(%rbp)` に置かれている）。
+連結リストをたどる関数で、引数 `p`（`struct Node *`）の `p->next_node` を読むと、こうなる（`p` は `-8(%rbp)` に置かれている）。
 
 ```asm
   leaq -8(%rbp), %rax     # %rax = &p
   movq (%rax), %rax       # %rax = p（構造体のアドレス）
-  addq $8, %rax           # %rax = &p->next（next のオフセットは 8）
-  movq (%rax), %rax       # %rax = p->next（ポインタなので 8 バイト）
+  addq $8, %rax           # %rax = &p->next_node（next_node のオフセットは 8）
+  movq (%rax), %rax       # %rax = p->next_node（ポインタなので 8 バイト）
 ```
 
 `p->val` はオフセット 0 なので、`addq` がなく `movl (%rax), %eax` で読む。
@@ -200,7 +200,7 @@ MEMBER .val
 
 ```c
 // 入力プログラム
-struct Rect { char c; struct Point pt[2]; struct Rect *next; };   // pt はオフセット 8、next は 40（8.1.1）
+struct Rect { char c; struct Point pt[2]; struct Rect *next_node; };   // pt はオフセット 8、next_node は 40（8.1.1）
 ```
 
 新しく書くコードはない。今ある仕組みが、内側から順に働く。
@@ -240,7 +240,7 @@ tiny-c の構造体は、メンバを通して読み書きするか、アドレ�
 | `r.pt = 0;`（配列への代入） | `array cannot be assigned (assign to its elements)` | `value_size`（8.2.3） |
 | `p.val`（`p` がポインタ） | `left of .val is not a struct` | `member_of`（8.2.3） |
 | `n[0].value`（ないメンバ） | `no member value in struct Node` | `find_member`（8.2.3） |
-| `struct Node { int val; struct Node next; };` | `struct Node is not defined yet (use a pointer)` | `require_defined`（8.1.7） |
+| `struct Node { int val; struct Node next_node; };` | `struct Node is not defined yet (use a pointer)` | `require_defined`（8.1.7） |
 | `struct Node n;`（`Node` の定義より前） | `struct Node is not defined yet (use a pointer)` | `require_defined`（8.1.7） |
 | `int sum(struct Node p)`（値渡し） | `struct parameter is not supported (pass a pointer): p` | `gen_func` |
 

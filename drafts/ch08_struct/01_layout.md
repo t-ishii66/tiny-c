@@ -18,20 +18,20 @@ tiny-c は、メンバを宣言の順に、**8 バイトの区画** に 1 つず
 
 構造体の先頭から各メンバまでのバイト数を **オフセット** と呼ぶ。`p.y` のアドレスは「`p` の先頭アドレス + 8」で求まる。`int` は 4 バイトなので、区画の後ろ半分（4〜7 と 12〜15）は使わない余りになる。
 
-表紙の `struct Node`（`int val; struct Node *next;`）も同じで、`val` のオフセットは 0、`next` は 8、`struct Node` のサイズは 16 バイトだ。
+表紙の `struct Node`（`int val; struct Node *next_node;`）も同じで、`val` のオフセットは 0、`next_node` は 8、`struct Node` のサイズは 16 バイトだ。
 
 8 バイトより大きいメンバ（配列や構造体）には、区画を続けて割り当てる。表紙の `struct Rect` で確かめる。
 
 ```c
 // 入力プログラム
-struct Rect { char c; struct Point pt[2]; struct Rect *next; };
+struct Rect { char c; struct Point pt[2]; struct Rect *next_node; };
 ```
 
-![struct Rect のメモリ配置: c がオフセット 0、pt が 8〜39（struct Point が 2 つ）、next が 40〜47。サイズは 48](images/fig-8-2.svg)
+![struct Rect のメモリ配置: c がオフセット 0、pt が 8〜39（struct Point が 2 つ）、next_node が 40〜47。サイズは 48](images/fig-8-2.svg)
 
 - `c` は 1 バイトだが、区画を 1 つ使う。オフセットは 0
 - `pt` は 16 バイトの `struct Point` が 2 つで 32 バイト。区画を 4 つ続けて使い、オフセットは 8
-- `next` のオフセットは 40
+- `next_node` のオフセットは 40
 - `struct Rect` のサイズは 48 バイト
 
 まとめると、tiny-c の構造体の配置は 2 つの約束で決まる。
@@ -59,7 +59,7 @@ tiny-c の 8 バイトの区画は、`char` の 1、`int` の 4、ポインタ�
 
 ```c
 // 入力プログラム
-struct Node { int val; struct Node *next; };
+struct Node { int val; struct Node *next_node; };
 
 int main() {
     struct Node n[3];
@@ -68,11 +68,11 @@ int main() {
 }
 ```
 
-この入力プログラムを実行すると、`n[3]` はスタックに 48 バイトの場所をとる。`n[0].next = &n[1];` のようにつないだところを描くと、次のようになる。プログラマが思い描くのは、この実行時の絵だ。
+この入力プログラムを実行すると、`n[3]` はスタックに 48 バイトの場所をとる。`n[0].next_node = &n[1];` のようにつないだところを描くと、次のようになる。プログラマが思い描くのは、この実行時の絵だ。
 
-![実行時のメモリ: n[3] が 16 バイトずつ並び、n[0].next が n[1] を、n[1].next が n[2] を指す](images/fig-8-3.svg)
+![実行時のメモリ: n[3] が 16 バイトずつ並び、n[0].next_node が n[1] を、n[1].next_node が n[2] を指す](images/fig-8-3.svg)
 
-この絵どおりにメモリを読み書きするコードを出すには、コンパイラは「`struct Node` は 1 個 16 バイト」「`val` はオフセット 0、`next` はオフセット 8」を知っていなければならない。そこでコンパイラは、入力プログラムを読むと、`struct Node` の定義（どんなメンバが、どのオフセットにあるか）と、変数 `n`、`p` の型を、次の 3 つの構造体（`Type`、`Member`、`Struct`）で表して覚えておく。
+この絵どおりにメモリを読み書きするコードを出すには、コンパイラは「`struct Node` は 1 個 16 バイト」「`val` はオフセット 0、`next_node` はオフセット 8」を知っていなければならない。そこでコンパイラは、入力プログラムを読むと、`struct Node` の定義（どんなメンバが、どのオフセットにあるか）と、変数 `n`、`p` の型を、次の 3 つの構造体（`Type`、`Member`、`Struct`）で表して覚えておく。
 
 ```c
 /* tiny-c のソース（ast.h） */
@@ -103,22 +103,20 @@ struct Struct {
 | 構造体 | 何を表すか | 例での中身 |
 |--------|------------|------------|
 | `Struct` | 構造体の定義 1 つ。名前、サイズ、メンバの並び | `struct Node` |
-| `Member` | メンバ 1 つ。名前、型、オフセット。宣言の順に `next` でつながる | `val`、`next` |
-| `Type` | 変数やメンバの型。第6章からあるもので、`st` を足した | `n`、`p`、`val`、`next` の型 |
-
-`Member` の `next` 欄は、メンバを宣言の順につなぐためのもので、`struct Node` のメンバ `next` とは名前がたまたま同じなだけだ。
+| `Member` | メンバ 1 つ。名前、型、オフセット。宣言の順に `next` でつながる | `val`、`next_node` |
+| `Type` | 変数やメンバの型。第6章からあるもので、`st` を足した | `n`、`p`、`val`、`next_node` の型 |
 
 `tinyc` が入力プログラムを読み終えたとき、`tinyc` のメモリの中では、これらが次のようにつながっている。
 
 ![struct Node と変数 n、p が、コンパイラの中でどう表されるか](images/fig-8-4.svg)
 
-この図の `Struct Node` の `size` の 16 と、2 つの `Member` の `offset` の 0 と 8 が、先ほどの実行時の絵の 16 と 0・8 そのものだ。codegen は、この数字からアドレスを計算する。たとえば `n[1].next` のアドレスは「`n` の先頭 + 1 × 16 + 8」で、実行時の絵のオフセット 24 になる。
+この図の `Struct Node` の `size` の 16 と、2 つの `Member` の `offset` の 0 と 8 が、先ほどの実行時の絵の 16 と 0・8 そのものだ。codegen は、この数字からアドレスを計算する。たとえば `n[1].next_node` のアドレスは「`n` の先頭 + 1 × 16 + 8」で、実行時の絵のオフセット 24 になる。
 
 図の読みどころは 2 つある。
 
 **1. `Type` の `st` が `Struct` を指す。** 第6章の `Type` は「`int` か `char` か、ポインタか配列か」しか表せなかった。`st` が `Struct` を指していれば、「その型の中身は構造体だ」と分かる。`n` の型も `p` の型も、`st` で同じ `struct Node` を指している。構造体の型の `base_size` は 0 のままで、サイズは `st` の先の `size`（図の橙の 16）にだけある。
 
-**2. `next` の型は、自分を含む構造体そのものを指す。** メンバ `next` の型は `struct Node *` なので、その `st` は `next` を含む `struct Node` 自身を指す（図の下を回る矢印）。
+**2. `next_node` の型は、自分を含む構造体そのものを指す。** メンバ `next_node` の型は `struct Node *` なので、その `st` は `next_node` を含む `struct Node` 自身を指す（図の下を回る矢印）。
 
 `Struct` は、定義された構造体ごとに 1 つずつ作り、`next` でつないだ表（構造体の表）にして `ast.c` に置く。parser が型 `struct Node` を読んだ時点で、名前から引けるようにするためだ。
 
@@ -186,7 +184,7 @@ type
 
 8.1.2 の図の姿は、次の 3 段階でできあがる。
 
-1. **メンバを並べる**: `struct Node {` に続くメンバ宣言（`int val;`、`struct Node *next;`）を 1 つ読むたびに、`Member` を 1 つ作ってつなぐ。この時点では名前と型だけで、**オフセットはまだ決まっていない**。
+1. **メンバを並べる**: `struct Node {` に続くメンバ宣言（`int val;`、`struct Node *next_node;`）を 1 つ読むたびに、`Member` を 1 つ作ってつなぐ。この時点では名前と型だけで、**オフセットはまだ決まっていない**。
 2. **配置を決める**: `};` まで読んだら `define_struct` を呼ぶ。`define_struct` は `get_struct` で `Struct` を引き（なければ作り）、各メンバのオフセットと、構造体のサイズを決めて書き込む。
 3. **型から指す**: そのあと `struct Node n[3];` や `struct Node *p` を読むと、その `Type` を作り、`st` に `struct Node` を入れる。サイズは写さない。
 
@@ -212,27 +210,27 @@ void define_struct(char *name, Member *members) {
 
 `round_up_8` は、ローカル変数の場所を確保する `add_local` が第6章から使ってきた関数だ。`codegen.c` から `ast.c` に移して、構造体のメンバでも同じ切り上げを使う。式 `(n + 7) & ~7` は、5.3 節でフレームを 16 の倍数に切り上げた `(frame_size + 15) & ~15` と同じ形だ。
 
-`struct Node { int val; struct Node *next; }` をたどると:
+`struct Node { int val; struct Node *next_node; }` をたどると:
 
 | メンバ | 置く位置（`offset`） | サイズ | 使う区画 | 次の `offset` |
 |--------|----------------------|--------|----------|---------------|
 | `val` | 0 | 4 | 8 | 8 |
-| `next` | 8 | 8 | 8 | 16 |
+| `next_node` | 8 | 8 | 8 | 16 |
 
 最後の `offset` の 16 が、`struct Node` のサイズになる。
 
 `struct Rect` の `pt` のような、配列や構造体のメンバも同じコードで済む。`type_size` が配列全体のサイズ（要素数 × 要素サイズ）を返すので、`pt` なら 2 × 16 = 32 バイト、区画 4 つぶん進む。
 
-ところが、構造体の名前は、定義が終わる前に出てくることがある。`struct Node *next` のように自分の定義の中で使う場合や、後ろで定義される構造体を先に使う場合だ。8.1.6 と 8.1.7 では、そうした場合をどう扱うかを決める。結論から言うと、**ポインタなら定義の前でも使ってよく、値として置くなら定義済みでなければならない**。
+ところが、構造体の名前は、定義が終わる前に出てくることがある。`struct Node *next_node` のように自分の定義の中で使う場合や、後ろで定義される構造体を先に使う場合だ。8.1.6 と 8.1.7 では、そうした場合をどう扱うかを決める。結論から言うと、**ポインタなら定義の前でも使ってよく、値として置くなら定義済みでなければならない**。
 
-## 8.1.6 定義より前の構造体を指すポインタ ── `struct Node *next`
+## 8.1.6 定義より前の構造体を指すポインタ ── `struct Node *next_node`
 
 ```c
 // 入力プログラム
-struct Node { int val; struct Node *next; };
+struct Node { int val; struct Node *next_node; };
 ```
 
-`next` の型 `struct Node *` を読んでいる時点では、`struct Node` の定義はまだ終わっていない。サイズも分からない。
+`next_node` の型 `struct Node *` を読んでいる時点では、`struct Node` の定義はまだ終わっていない。サイズも分からない。
 
 そこで `get_struct` は、名前で構造体の表を引き、**見つかればそれを返し、見つからなければ中身が空の構造体を作って表に登録してから返す**。
 
@@ -249,15 +247,15 @@ Struct *get_struct(char *name) {
 }
 ```
 
-`get_struct` は、`struct Node` の定義を読むあいだに 2 回呼ばれる。1 回目は `next` の型を作るとき、2 回目は `define_struct` の最初だ。2 回とも同じ名前 `"Node"` で引くので、**2 回目は 1 回目に作った構造体がそのまま返ってくる**。
+`get_struct` は、`struct Node` の定義を読むあいだに 2 回呼ばれる。1 回目は `next_node` の型を作るとき、2 回目は `define_struct` の最初だ。2 回とも同じ名前 `"Node"` で引くので、**2 回目は 1 回目に作った構造体がそのまま返ってくる**。
 
-**① `struct Node *next;` まで読んだとき**: 型 `struct Node *` を読んだところで、parser が `get_struct("Node")` を呼ぶ。表に `Node` はまだないので、中身が空の `Struct Node`（メンバなし、サイズ 0）を作って表に登録する。`next` の型の `st` は、いま作った空の `Struct Node` を指す。続けて `next;` まで読むと、メンバ `next` の `Member` ができる。この時点で、メンバ `val` と `next` は `Member` としてできているが、まだどの `Struct` にも属しておらず、オフセットも決まっていない。
+**① `struct Node *next_node;` まで読んだとき**: 型 `struct Node *` を読んだところで、parser が `get_struct("Node")` を呼ぶ。表に `Node` はまだないので、中身が空の `Struct Node`（メンバなし、サイズ 0）を作って表に登録する。`next_node` の型の `st` は、いま作った空の `Struct Node` を指す。続けて `next_node;` まで読むと、メンバ `next_node` の `Member` ができる。この時点で、メンバ `val` と `next_node` は `Member` としてできているが、まだどの `Struct` にも属しておらず、オフセットも決まっていない。
 
 **② `};` まで読んだとき**: parser が `define_struct("Node", メンバの並び)` を呼ぶ。`define_struct` の最初の `get_struct("Node")` は、① で作った空の `Struct Node` を見つけて返す。新しくは作らない。`define_struct` はメンバのオフセットを決め、その同じ `Struct Node` に、メンバとサイズ（16）を書き込む。
 
 ![struct Node の定義を読むあいだに、Struct Node がどう作られ、埋まるか](images/fig-8-5.svg)
 
-`next` の型の `st` は、① からずっと同じオブジェクトを指している。だから ② のあとは、`next` の型から見ても、`Struct Node` は「メンバあり、サイズ 16」だ。
+`next_node` の型の `st` は、① からずっと同じオブジェクトを指している。だから ② のあとは、`next_node` の型から見ても、`Struct Node` は「メンバあり、サイズ 16」だ。
 
 自分の名前が定義の中に出てこない構造体（`struct Point` など）では、① は起きない。② の `get_struct("Point")` が表に何も見つけず、その場で作って返す。どちらの場合も `get_struct` が「あれば返し、なければ作る」ので、`define_struct` は同じコードで済む。
 
@@ -302,8 +300,8 @@ int elem_size(Type *t) {
 
 ```c
 // 入力プログラム
-struct Point { int x; int y; };                                   // 16 バイト
-struct Rect { char c; struct Point pt[2]; struct Rect *next; };   // メンバ: Rect の中に Point が 2 つ並ぶ
+struct Point { int x; int y; };                                        // 16 バイト
+struct Rect { char c; struct Point pt[2]; struct Rect *next_node; };   // メンバ: Rect の中に Point が 2 つ並ぶ
 
 struct Point origin;                            // グローバル変数: .bss に 16 バイト
 
@@ -317,7 +315,7 @@ int main() {
 
 `pt`、`origin`、`p`、`a` は、どれも `struct Point` の中身をその場所に持つ。`q` だけはポインタなので、持っているのは 8 バイトのアドレスで、`struct Point` の中身ではない。
 
-値として置くときは、メンバならオフセットを決めるとき、ローカル変数ならスタックの場所を確保するとき、グローバル変数なら `.zero N` を出すときに、**その場で** サイズが要る。上の例なら、`Rect` の `next` のオフセット（40）も、`a` が確保するスタックの大きさ（48）も、`struct Point` のサイズ 16 が分からないと決まらない。そこで、値として置く構造体は、定義済みでなければならない、という規則を設ける。
+値として置くときは、メンバならオフセットを決めるとき、ローカル変数ならスタックの場所を確保するとき、グローバル変数なら `.zero N` を出すときに、**その場で** サイズが要る。上の例なら、`Rect` の `next_node` のオフセット（40）も、`a` が確保するスタックの大きさ（48）も、`struct Point` のサイズ 16 が分からないと決まらない。そこで、値として置く構造体は、定義済みでなければならない、という規則を設ける。
 
 ```c
 /* tiny-c のソース（ast.c） ── 値として置く構造体（メンバ、変数、配列の要素）は定義済みであること */
@@ -371,7 +369,7 @@ stmt
 
 | 書き方 | なぜエラーか |
 |--------|--------------|
-| `struct Node { int val; struct Node next; };`（`*` の書き忘れ） | `next` を置く時点で、`Node` はまだ定義の途中 |
+| `struct Node { int val; struct Node next_node; };`（`*` の書き忘れ） | `next_node` を置く時点で、`Node` はまだ定義の途中 |
 | `struct Node n;` が `struct Node { ... };` より前にある | `n` を宣言する時点で、`Node` はまだ定義されていない |
 
 1 つ目は、そもそも成り立たない書き方だ。自分の中に自分を置くと、サイズが決まらない（自分のサイズを決めるのに、自分のサイズが要る）。`*` を付けてポインタにすれば書ける。

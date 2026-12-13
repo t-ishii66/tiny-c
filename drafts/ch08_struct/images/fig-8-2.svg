@@ -25,7 +25,7 @@
     </pattern>
   </defs>
   <rect width="716" height="250" fill="#ffffff"/>
-  <text class="code" x="20" y="28" font-size="13">struct Rect { char c; struct Point pt[2]; struct Rect *next; };</text>
+  <text class="code" x="20" y="28" font-size="13">struct Rect { char c; struct Point pt[2]; struct Rect *next_node; };</text>
   <path class="brace" d="M206,80 L206,74 L590,74 L590,80"/>
   <text class="note" x="398.0" y="66" text-anchor="middle"><tspan class="code">pt</tspan>: 16 バイトの <tspan class="code">struct Point</tspan> が 2 つで 32 バイト（区画 4 つ）</text>
   <text class="addr" x="20" y="100">オフセット</text>
@@ -94,12 +94,12 @@
   <line class="byte" x1="650" y1="110" x2="650" y2="154"/>
   <line class="byte" x1="662" y1="110" x2="662" y2="154"/>
   <line class="byte" x1="674" y1="110" x2="674" y2="154"/>
-  <text class="code" x="638.0" y="137.0" text-anchor="middle" font-weight="bold" font-size="13" stroke="#eef3fb" stroke-width="5" paint-order="stroke">next</text>
+  <text class="code" x="638.0" y="137.0" text-anchor="middle" font-weight="bold" font-size="13" stroke="#eef3fb" stroke-width="5" paint-order="stroke">next_node</text>
   <line stroke="#4a6fa5" stroke-width="2" x1="206" y1="106" x2="206" y2="156"/>
   <line stroke="#4a6fa5" stroke-width="2" x1="302" y1="106" x2="302" y2="156"/>
   <line stroke="#4a6fa5" stroke-width="2" x1="398" y1="106" x2="398" y2="156"/>
   <line stroke="#4a6fa5" stroke-width="2" x1="494" y1="106" x2="494" y2="156"/>
   <line stroke="#4a6fa5" stroke-width="2" x1="590" y1="106" x2="590" y2="156"/>
   <text class="note" x="20" y="210"><tspan class="code">c</tspan> は 1 バイトでも区画 1 つ。8 バイトより大きいメンバは、区画を続けて使う</text>
-  <text class="note" x="20" y="232"><tspan class="code">c</tspan> は 0、<tspan class="code">pt</tspan> は 8、<tspan class="code">next</tspan> は 40。サイズは 48 バイト</text>
+  <text class="note" x="20" y="232"><tspan class="code">c</tspan> は 0、<tspan class="code">pt</tspan> は 8、<tspan class="code">next_node</tspan> は 40。サイズは 48 バイト</text>
 </svg>

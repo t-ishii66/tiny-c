@@ -173,22 +173,22 @@ largest: r[2], area 9
 
 ```c
 // 入力プログラム（list.c）
-struct Node { int val; struct Node *next; };
+struct Node { int val; struct Node *next_node; };
 
 int sum(struct Node *p) {
     int s = 0;
     while (p != 0) {
         s = s + p->val;
-        p = p->next;
+        p = p->next_node;
     }
     return s;
 }
 
 int main() {
     struct Node n[3];
-    n[0].val = 1; n[0].next = &n[1];
-    n[1].val = 2; n[1].next = &n[2];
-    n[2].val = 3; n[2].next = 0;
+    n[0].val = 1; n[0].next_node = &n[1];
+    n[1].val = 2; n[1].next_node = &n[2];
+    n[2].val = 3; n[2].next_node = 0;
     return sum(&n[0]);
 }
 ```
@@ -198,7 +198,7 @@ $ ./tinyc list.c > list.s && gcc -o list list.s && ./list; echo $?
 6
 ```
 
-`p->val` と `p->next` は 8.2.5、`while (p != 0)` の 64 ビットの比較は 8.3.5 で見たコードになる。
+`p->val` と `p->next_node` は 8.2.5、`while (p != 0)` の 64 ビットの比較は 8.3.5 で見たコードになる。
 
 ### エラーになる例
 
@@ -317,7 +317,7 @@ main:
 ## まとめ
 
 - 構造体のメンバは宣言の順に、8 バイトの区画に並ぶ（ローカル変数と同じ割り切り）。構造体のサイズは、使った区画の合計。
-- `Type` に、構造体を指す `st` を足した。構造体のサイズは `Type` に写さず、`st` の先の `size` の 1 か所にだけ置く。要素サイズは `elem_size` で読むので、`a[i]` のスケーリングも構造体の配列でそのまま動く。定義の途中の構造体を指すポインタ（連結リストの `next`）も、特別扱いなしに書ける。
+- `Type` に、構造体を指す `st` を足した。構造体のサイズは `Type` に写さず、`st` の先の `size` の 1 か所にだけ置く。要素サイズは `elem_size` で読むので、`a[i]` のスケーリングも構造体の配列でそのまま動く。定義の途中の構造体を指すポインタ（連結リストの `next_node`）も、特別扱いなしに書ける。
 - `s.x` のアドレスは `&s + オフセット`。`p->x` は parser で `(*p).x` に書き換えるので、専用のコードは要らない。
 - 構造体を丸ごと 1 つの値として読み書きする式は、`value_size` でエラーにする。
 - ポインタ算術は `NODE_INDEX` の写しで、`movslq` → `imulq $要素サイズ` → `addq`。`p - q` は `subq` → `cqto` → `idivq`。

@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 752 290" width="752" height="290" font-family="'Hiragino Sans','Hiragino Kaku Gothic ProN','Noto Sans JP','Yu Gothic',Meiryo,sans-serif" font-size="14" fill="#1a202c">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 752 312" width="752" height="312" font-family="'Hiragino Sans','Hiragino Kaku Gothic ProN','Noto Sans JP','Yu Gothic',Meiryo,sans-serif" font-size="14" fill="#1a202c">
   <style>
     .elem { fill: none; stroke: #4a6fa5; stroke-width: 1.8; }
     .cell { fill: #eef3fb; }
@@ -24,7 +24,7 @@
       <path d="M0,0 L10,5 L0,10 z" fill="#4a5568"/>
     </marker>
   </defs>
-  <rect width="752" height="290" fill="#ffffff"/>
+  <rect width="752" height="312" fill="#ffffff"/>
   <rect class="cell" x="40" y="110" width="56" height="46"/>
   <rect class="pad" x="96" y="110" width="56" height="46"/>
   <rect class="cell" x="152" y="110" width="112" height="46"/>
@@ -32,7 +32,7 @@
   <line class="div" x1="152" y1="110" x2="152" y2="156"/>
   <rect class="elem" x="40" y="110" width="224" height="46"/>
   <text class="mem" x="68" y="138" text-anchor="middle">val</text>
-  <text class="mem" x="208" y="130" text-anchor="middle">next</text>
+  <text class="mem" x="208" y="130" text-anchor="middle">next_node</text>
   <text class="code" x="152" y="100" text-anchor="middle" font-weight="bold">n[0]</text>
   <rect class="cell" x="264" y="110" width="56" height="46"/>
   <rect class="pad" x="320" y="110" width="56" height="46"/>
@@ -41,7 +41,7 @@
   <line class="div" x1="376" y1="110" x2="376" y2="156"/>
   <rect class="elem" x="264" y="110" width="224" height="46"/>
   <text class="mem" x="292" y="138" text-anchor="middle">val</text>
-  <text class="mem" x="432" y="130" text-anchor="middle">next</text>
+  <text class="mem" x="432" y="130" text-anchor="middle">next_node</text>
   <text class="code" x="376" y="100" text-anchor="middle" font-weight="bold">n[1]</text>
   <rect class="cell" x="488" y="110" width="56" height="46"/>
   <rect class="pad" x="544" y="110" width="56" height="46"/>
@@ -50,7 +50,7 @@
   <line class="div" x1="600" y1="110" x2="600" y2="156"/>
   <rect class="elem" x="488" y="110" width="224" height="46"/>
   <text class="mem" x="516" y="138" text-anchor="middle">val</text>
-  <text class="mem" x="656" y="130" text-anchor="middle">next</text>
+  <text class="mem" x="656" y="130" text-anchor="middle">next_node</text>
   <text class="code" x="600" y="100" text-anchor="middle" font-weight="bold">n[2]</text>
   <circle cx="208" cy="144" r="4" fill="#dd8a2a"/>
   <path class="ptr" d="M208,144 L208,178 L270,178 L270,159" marker-end="url(#o)"/>
@@ -69,6 +69,7 @@
   <line class="span" x1="267" y1="62" x2="485" y2="62" marker-start="url(#g)" marker-end="url(#g)"/>
   <rect x="316" y="53" width="120" height="18" fill="#ffffff"/>
   <text class="note" x="376" y="67" text-anchor="middle">1 個 16 バイト</text>
-  <text class="note" x="40" y="250">n[0].next = &amp;n[1]; n[1].next = &amp;n[2]; n[2].next = 0; とつないだあとの、スタック上の n（48 バイト）</text>
-  <text class="note" x="40" y="272">val はオフセット 0、next は 8。4〜7 は隙間（next を 8 の倍数に置くため）</text>
+  <text class="note" x="40" y="250">n[0].next_node = &amp;n[1]; n[1].next_node = &amp;n[2]; n[2].next_node = 0;</text>
+  <text class="note" x="40" y="272">とつないだあとの、スタック上の n（48 バイト）</text>
+  <text class="note" x="40" y="294">val はオフセット 0、next_node は 8。4〜7 は区画の余り（メンバは 8 バイトの区画に置く）</text>
 </svg>

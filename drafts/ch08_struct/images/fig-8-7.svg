@@ -43,7 +43,7 @@
   <line class="byte" x1="215.5" y1="128" x2="215.5" y2="172"/>
   <line class="byte" x1="229" y1="128" x2="229" y2="172"/>
   <line class="byte" x1="242.5" y1="128" x2="242.5" y2="172"/>
-  <text class="code" x="202" y="155" text-anchor="middle" font-weight="bold" font-size="12" stroke="#eef3fb" stroke-width="5" paint-order="stroke">next</text>
+  <text class="code" x="202" y="155" text-anchor="middle" font-weight="bold" font-size="12" stroke="#eef3fb" stroke-width="5" paint-order="stroke">next_node</text>
   <rect class="elem" x="40" y="128" width="216" height="44"/>
   <text class="code" x="148" y="118" text-anchor="middle" font-weight="bold">n[0]</text>
   <rect class="mem" x="256" y="128" width="54" height="44"/>
@@ -63,7 +63,7 @@
   <line class="byte" x1="431.5" y1="128" x2="431.5" y2="172"/>
   <line class="byte" x1="445" y1="128" x2="445" y2="172"/>
   <line class="byte" x1="458.5" y1="128" x2="458.5" y2="172"/>
-  <text class="code" x="418" y="155" text-anchor="middle" font-weight="bold" font-size="12" stroke="#eef3fb" stroke-width="5" paint-order="stroke">next</text>
+  <text class="code" x="418" y="155" text-anchor="middle" font-weight="bold" font-size="12" stroke="#eef3fb" stroke-width="5" paint-order="stroke">next_node</text>
   <rect class="elem" x="256" y="128" width="216" height="44"/>
   <text class="code" x="364" y="118" text-anchor="middle" font-weight="bold">n[1]</text>
   <rect class="mem" x="472" y="128" width="54" height="44"/>
@@ -83,7 +83,7 @@
   <line class="byte" x1="647.5" y1="128" x2="647.5" y2="172"/>
   <line class="byte" x1="661" y1="128" x2="661" y2="172"/>
   <line class="byte" x1="674.5" y1="128" x2="674.5" y2="172"/>
-  <text class="code" x="634" y="155" text-anchor="middle" font-weight="bold" font-size="12" stroke="#eef3fb" stroke-width="5" paint-order="stroke">next</text>
+  <text class="code" x="634" y="155" text-anchor="middle" font-weight="bold" font-size="12" stroke="#eef3fb" stroke-width="5" paint-order="stroke">next_node</text>
   <rect class="elem" x="472" y="128" width="216" height="44"/>
   <text class="code" x="580" y="118" text-anchor="middle" font-weight="bold">n[2]</text>
   <text class="off" x="40" y="190" text-anchor="middle">0</text>

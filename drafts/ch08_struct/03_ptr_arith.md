@@ -15,7 +15,7 @@
 
 ```c
 // 入力プログラム
-struct Node { int val; struct Node *next; };   // サイズ 16（8.1.1）
+struct Node { int val; struct Node *next_node; };   // サイズ 16（8.1.1）
 struct Node n[3];
 ```
 

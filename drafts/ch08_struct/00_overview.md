@@ -20,11 +20,11 @@ C の **構造体** は、いくつかの値をひとまとめにして、新し
 
 ```c
 // 入力プログラム
-struct Node { int val; struct Node *next; };   // 型 struct Node を定義する
+struct Node { int val; struct Node *next_node; };   // 型 struct Node を定義する
 
 struct Node n[3];          // struct Node が 3 つ並ぶ配列
 n[0].val = 1;              // メンバには . でアクセスする
-n[0].next = &n[1];         // next で次のノードを指す
+n[0].next_node = &n[1];    // next_node で次のノードを指す
 
 struct Node *p = &n[0];
 p->val = 5;                // p->val は (*p).val の省略形
@@ -33,7 +33,7 @@ p = p + 1;                 // p + 1 は次の要素 n[1] を指す
 
 - 中の 1 つ 1 つの値を **メンバ** と呼ぶ。変数のメンバには `.`、ポインタの指す先のメンバには `->` でアクセスする。
 - メンバには、別の構造体や配列も置ける。
-- `next` は、同じ `struct Node` を指すポインタだ。こうしてつないでいくと **連結リスト** ができる。自分自身を値として中に置くことはできないが、ポインタなら置ける。
+- `next_node` は、同じ `struct Node` を指すポインタだ。こうしてつないでいくと **連結リスト** ができる。自分自身を値として中に置くことはできないが、ポインタなら置ける。
 - `p + 1` は、1 バイト先ではなく **次の要素**（`struct Node` 1 個ぶん先）を指す。ポインタ同士の差は、間にある要素の数になる。第7章までの tiny-c はポインタ算術をエラーにしていたが、この章で正式に扱う。
 
 ## この章で書けるようになるコード
@@ -43,7 +43,7 @@ p = p + 1;                 // p + 1 は次の要素 n[1] を指す
 ```c
 // 入力プログラム（rects.c）
 struct Point { int x; int y; };
-struct Rect { char c; struct Point pt[2]; struct Rect *next; };   // pt[0] が左上、pt[1] が右下。c はこの例では使わない
+struct Rect { char c; struct Point pt[2]; struct Rect *next_node; };   // pt[0] が左上、pt[1] が右下。c はこの例では使わない
 
 struct Rect r[3];
 
@@ -55,20 +55,20 @@ int main() {
     r[0].pt[1].x = 2; r[0].pt[1].y = 3;   // 2 x 3
     r[1].pt[1].x = 4; r[1].pt[1].y = 1;   // 4 x 1
     r[2].pt[1].x = 3; r[2].pt[1].y = 3;   // 3 x 3
-    r[0].next = r + 1;
-    r[1].next = r + 2;
+    r[0].next_node = r + 1;
+    r[1].next_node = r + 2;
     struct Rect *p = r;
     struct Rect *big = r;
     while (p != 0) {
         if (area(p) > area(big)) big = p;
-        p = p->next;
+        p = p->next_node;
     }
     printf("largest: r[%d], area %d\n", big - r, area(big));
     return 0;
 }
 ```
 
-グローバル変数はゼロで初期化されるので、どの長方形も左上は (0, 0) で、右下だけを決めればよい。最後の `r[2].next` も 0 のままなので、それがリストの終わりの印になる。
+グローバル変数はゼロで初期化されるので、どの長方形も左上は (0, 0) で、右下だけを決めればよい。最後の `r[2].next_node` も 0 のままなので、それがリストの終わりの印になる。
 
 ```bash
 $ ./tinyc rects.c > rects.s && gcc -o rects rects.s && ./rects
@@ -79,9 +79,9 @@ largest: r[2], area 9
 
 | 書き方 | 使っている部品 | 節 |
 |--------|---------------|----|
-| `struct Rect { char c; struct Point pt[2]; struct Rect *next; };` | 構造体の定義。構造体の配列のメンバ、自分を指すポインタ | 8.1 |
+| `struct Rect { char c; struct Point pt[2]; struct Rect *next_node; };` | 構造体の定義。構造体の配列のメンバ、自分を指すポインタ | 8.1 |
 | `struct Rect r[3];` | 構造体の配列（グローバル変数） | 8.1 |
-| `r[0].pt[1].x`、`p->pt[1].x`、`p->next` | メンバへのアクセス `.` と `->`、添字との組み合わせ | 8.2 |
+| `r[0].pt[1].x`、`p->pt[1].x`、`p->next_node` | メンバへのアクセス `.` と `->`、添字との組み合わせ | 8.2 |
 | `r + 1`、`big - r`、`p != 0` | ポインタ ± 整数、ポインタ同士の差、ポインタの比較 | 8.3 |
 
 新しい構文は `struct`、`.`、`->` の 3 つだけだ。ところが、これを動かすには「型にはサイズがある」「アドレスは 64 ビットで計算する」という 2 つのことを、第6章より一段ていねいに扱う必要がある。**この章の本当のテーマは、そちらにある。**

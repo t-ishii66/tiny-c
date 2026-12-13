@@ -21,10 +21,10 @@
 第6章より 19% 多い。Alice と Bob の会話は、表紙と 8.1、8.2、8.3 に 1 つずつ。図は SVG が 7 枚（ASCII の図は残っていない）。
 
 - 8.1.1 の [images/fig-8-1.svg](images/fig-8-1.svg): `struct Point` のメモリ配置。メンバを 8 バイトの区画に 1 つずつ置く。`x` が 0、`y` が 8、区画の余り（4〜7、12〜15）は斜線、区画の境目は太線。
-- 8.1.1 の [images/fig-8-2.svg](images/fig-8-2.svg): `struct Rect { char c; struct Point pt[2]; struct Rect *next; }` のメモリ配置。`c` が 0（1〜7 は余り）、`pt` が 8〜39（`struct Point` が 2 つで区画 4 つ）、`next` が 40〜47。サイズは 48。
-- 8.1.2 の [images/fig-8-3.svg](images/fig-8-3.svg): 実行時のメモリ。`struct Node n[3]` が 16 バイトずつ並び、`n[0].next` が `n[1]` を、`n[1].next` が `n[2]` を指す。コンパイラの中の図（fig-8-4）の 16・0・8 と対応させる。
+- 8.1.1 の [images/fig-8-2.svg](images/fig-8-2.svg): `struct Rect { char c; struct Point pt[2]; struct Rect *next_node; }` のメモリ配置。`c` が 0（1〜7 は余り）、`pt` が 8〜39（`struct Point` が 2 つで区画 4 つ）、`next_node` が 40〜47。サイズは 48。
+- 8.1.2 の [images/fig-8-3.svg](images/fig-8-3.svg): 実行時のメモリ。`struct Node n[3]` が 16 バイトずつ並び、`n[0].next_node` が `n[1]` を、`n[1].next_node` が `n[2]` を指す。コンパイラの中の図（fig-8-4）の 16・0・8 と対応させる。
 - 8.1.2 の [images/fig-8-4.svg](images/fig-8-4.svg): `struct Node` と変数 `n`、`p` が、コンパイラの中の `Type` / `Struct` / `Member` でどう表されるか
-- 8.1.6 の [images/fig-8-5.svg](images/fig-8-5.svg): `struct Node` の定義を読むあいだの上下 2 コマ（どちらもオブジェクト全体を同じ配置で描く）。① `struct Node *next;` で `get_struct` が空の `Struct Node` を作り、② `};` で `define_struct` が同じ箱にメンバとサイズを書き込む
+- 8.1.6 の [images/fig-8-5.svg](images/fig-8-5.svg): `struct Node` の定義を読むあいだの上下 2 コマ（どちらもオブジェクト全体を同じ配置で描く）。① `struct Node *next_node;` で `get_struct` が空の `Struct Node` を作り、② `};` で `define_struct` が同じ箱にメンバとサイズを書き込む
 - 8.1.6 の [images/fig-8-6.svg](images/fig-8-6.svg): `elem_size` が T のサイズをどこから取るか。左が `int *q`（`Type` の `base_size` = 4）、右が `struct Node *p`（`st` の先の `Struct` の `size` = 16）
 - 8.3.2 の [images/fig-8-7.svg](images/fig-8-7.svg): `struct Node n[3]` の配置。`n + 0` と `n + 1` が 16 バイト（1 要素ぶん）離れたところを指す。
 
@@ -38,7 +38,7 @@ SVG の図の値（サイズ、オフセット、`base_size`、`st` の指す先
 | [03_ptr_arith.md](03_ptr_arith.md) | 8.3 ポインタ算術（第6章の宿題、`gen_ptr_arith`、`p - q`、64 ビットの比較） | 228 |
 | [04_build.md](04_build.md) | 8.4 ファイルごとの変更と行数、ビルドと実行（連結リスト、第7章の仕組みと一緒に動く例）、生成アセンブリ、まとめ | 332 |
 
-例は、8.1〜8.4 を通して `struct Node { int val; struct Node *next; }`（連結リストのノード）を本筋にした。表紙の `rects.c` の `struct Point` / `struct Rect` は、構造体の中の構造体と配列のメンバの例（8.1.1、8.2.4、8.2.6）に使う。経緯は `PLAN.md`。
+例は、8.1〜8.4 を通して `struct Node { int val; struct Node *next_node; }`（連結リストのノード）を本筋にした。表紙の `rects.c` の `struct Point` / `struct Rect` は、構造体の中の構造体と配列のメンバの例（8.1.1、8.2.4、8.2.6）に使う。経緯は `PLAN.md`。
 
 8.4.2（parser.y の差分）は、8.1.4、8.1.7、8.2.2 と重なっていたので、宣言部と `top_levels` 以外を表にまとめた。
 
