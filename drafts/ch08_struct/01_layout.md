@@ -214,7 +214,7 @@ Struct *get_struct(char *name) {
 }
 ```
 
-メンバの `Member` を作る `new_member` は、`}` を読んだところで呼ばれる。8.1.4 の `members` の規則は右再帰（`type IDENT ';' members`）なので、parser は `}` まで読んでから、後ろのメンバから順に `Member` を作り、前へつないでいく。できあがる並びは、宣言の順になる。
+メンバの `Member` を作る `new_member` は、次に `}` が来ると分かった時点で呼ばれる。8.1.4 の `members` の規則は右再帰（`type IDENT ';' members`）なので、parser は次のトークンが `}` だと分かったところでメンバの並びの終わりを知り、後ろのメンバから順に `Member` を作って、前へつないでいく。できあがる並びは、宣言の順になる。`define_struct` が呼ばれるのは、そのあと `}` と `;` を読み終えてからだ（8.1.6）。
 
 読んだところと、呼ばれる関数、できるものを並べると、次のようになる。
 
@@ -222,7 +222,7 @@ Struct *get_struct(char *name) {
 |--------------|--------------|------------|
 | `int`（`val` の型） | `type_int()` | `val` の型（`base_size` 4） |
 | `struct Node *`（`next_node` の型） | `get_struct("Node")` → `type_struct` → `type_ptr_to` | 空の `Struct Node`（表にないので作られる。`size` 0、`members` NULL）と、それを `st` で指す `next_node` の型（`is_pointer` 1） |
-| `}` | `new_member("next_node", …)`、`new_member("val", …)` の順 | `Member` が 2 つ。`val` の `next` 欄が `next_node` の `Member` を指す。`offset` はまだ決まっていない |
+| `}`（次に来ると分かった時点） | `new_member("next_node", …)`、`new_member("val", …)` の順 | `Member` が 2 つ。`val` の `next` 欄が `next_node` の `Member` を指す。`offset` はまだ決まっていない |
 
 ![} まで読んだとき: Member val と next_node（offset は ?）、それぞれの型、空の Struct Node ができた](images/fig-8-5.svg)
 
