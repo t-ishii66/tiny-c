@@ -8,7 +8,7 @@
 | `parser.y` | 構造体の定義と、`struct S` / `struct S *` の型（8.1.4）。`primary` に `.` と `->` の 2 行、添字の左側を `primary` に（8.2.3） | 26 | 8 |
 | `ast.h` | `Type.st`、`Struct`、`Member`（8.1.2）と、`NODE_MEMBER`（8.2.3） | 32 | 3 |
 | `ast.c` | 構造体の表と、オフセットを決める `define_struct`（8.1.5〜8.1.8）。`round_up_8` を `codegen.c` から移す | 96 | 5 |
-| `codegen.c` | `s.x` のアドレス（8.2 節）。**ポインタ算術**（8.3.3、8.3.4）。**ポインタの比較を 64 ビットに**（8.3.5）。構造体を丸ごと値として使う式はエラー（8.2.4、8.2.7） | 145 | 49 |
+| `codegen.c` | `s.x` のアドレス（8.2 節）。**ポインタ算術**（8.3.3、8.3.4）。**ポインタの比較を 64 ビットに**（8.3.5）。構造体を丸ごと値として使う式はエラー（8.2.4） | 145 | 49 |
 | `optimize.c` | `s.x` の中にある添字やポインタの式も畳み込む（8.4.5） | 5 | 0 |
 | `main.c` / `Makefile` | 変更なし | 0 | 0 |
 
@@ -126,7 +126,7 @@ case NODE_IF:
 /* gen_func ── 引数の登録 */
 for (NodeList *l = fn->params; l; l = l->next) {
     Type *pt = l->node->type;
-    if (pt->st && !pt->is_pointer) {             /* 追加: 構造体の値渡しはエラー（8.2.7） */
+    if (pt->st && !pt->is_pointer) {             /* 追加: 構造体の値渡しはエラー */
         fprintf(stderr, "struct parameter is not supported (pass a pointer): %s\n", l->node->name);
         exit(1);
     }
@@ -206,7 +206,7 @@ $ ./tinyc assign.c
 struct value is not supported (use s.x or &s)
 ```
 
-（`assign.c` は `n[0] = n[1];` を含むプログラム。ほかの例は 8.2.7 の表のとおり）
+（`assign.c` は `n[0] = n[1];` を含むプログラム）
 
 ### 第7章の仕組みと一緒に動く
 

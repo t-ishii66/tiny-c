@@ -231,23 +231,6 @@ case NODE_MEMBER:
 
 `.` が 1 つ増えるたびに、`addq` が 1 行増えるだけだ。
 
-## 8.2.7 書けないもの
-
-tiny-c の構造体は、メンバを通して読み書きするか、アドレスを取るかのどちらかでしか使えない（第8章の表紙）。止まる例と、出るメッセージ、止める場所をまとめる（`n` は `struct Node n[3];`、`p` は `struct Node *p`、`b` は `struct Buf b;`）。
-
-| 書き方 | メッセージ | 止める場所 |
-|--------|------------|------------|
-| `n[0] = n[1];`（構造体の代入） | `struct value is not supported (use s.x or &s)` | `value_size`（8.2.4） |
-| `struct Node m = n[0];`（構造体の初期化子） | `struct value is not supported (use s.x or &s)` | `value_size`（8.2.4） |
-| `p.val`（`p` がポインタ） | `left of .val is not a struct` | `member_of`（8.2.4） |
-| `n[0].value`（ないメンバ） | `no member value in struct Node` | `find_member`（8.2.4） |
-| `b.name = "hi";`（配列への代入） | `array cannot be assigned (assign to its elements)` | `value_size`（8.2.4） |
-| `struct Node { int val; struct Node next_node; };` | `struct Node is not defined yet (use a pointer)` | `require_defined`（8.1.8） |
-| `struct Node n;`（`Node` の定義より前） | `struct Node is not defined yet (use a pointer)` | `require_defined`（8.1.8） |
-| `int sum(struct Node p)`（値渡し） | `struct parameter is not supported (pass a pointer): p` | `gen_func` |
-
-値渡しの引数だけは、`gen_func` で引数を登録するときに別に確かめている。引数はレジスタで渡されるので、load / store を通らないからだ。
-
 ## 次へ
 
 次の 8.3 節では、第7章まで止めていたポインタ算術を解禁する。
