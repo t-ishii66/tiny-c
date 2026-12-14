@@ -33,14 +33,46 @@ def with_arrow_w(w, *args, **kw):
         g['ARROW_W'] = old
 
 
-# 8.2.3: the parser rewrites p->x into (*p).x
-with_arrow_w(150, 'fig-8-12.svg', [
-    tree_panel(N('p->x', 'tok'), title='ソース'),
+def compose_equal(name, panels, gap=80, margin=20, caption=None):
+    """Two panels side by side with '=' between them (no arrow): same tree, different source."""
+    text_w, escape, FONT = g['text_w'], g['escape'], g['FONT']
+    widths = [p[0] for p in panels]
+    heights = [p[1] for p in panels]
+    content_w = sum(widths) + gap * (len(panels) - 1)
+    cap_w = text_w(caption, 12) if caption else 0
+    W = int(margin * 2 + max(content_w, cap_w)) + 1
+    H = int(margin * 2 + max(heights) + (26 if caption else 0)) + 1
+    shift = (max(content_w, cap_w) - content_w) / 2
+    out = ['<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 %d %d" width="%d" height="%d" '
+           'font-family="%s" font-size="14" fill="#1a202c">' % (W, H, W, H, FONT),
+           '<rect width="%d" height="%d" fill="#ffffff"/>' % (W, H)]
+    x = margin + shift
+    for i, (w, h, draw) in enumerate(panels):
+        draw(out, x, margin)
+        x += w
+        if i < len(panels) - 1:
+            cy = margin + max(heights) / 2 + 14
+            out.append('<text x="%.1f" y="%.1f" text-anchor="middle" font-size="28" font-weight="bold" fill="#4a5568">=</text>'
+                       % (x + gap / 2, cy))
+            out.append('<text x="%.1f" y="%.1f" text-anchor="middle" font-size="11" fill="#4a5568">同じ木</text>'
+                       % (x + gap / 2, cy + 20))
+            x += gap
+    if caption:
+        out.append('<text x="%d" y="%d" font-size="12" fill="#4a5568">%s</text>' % (margin, H - margin + 4, escape(caption)))
+    out.append('</svg>')
+    open(os.path.join(g['OUT'], name), 'w', encoding='utf-8').write('\n'.join(out) + '\n')
+    print('wrote', name, W, H)
+
+
+# 8.2.3: p->x and (*p).x give the same tree
+compose_equal('fig-8-12.svg', [
     tree_panel(N('MEMBER .x', 'op', children=[
-        N('UNARY *', 'hot', note='-> から作った *p', children=[N('IDENT p', 'leaf')]),
-    ]), title='AST'),
-], arrow_labels=['parser が書き換える'],
-   caption='-> 専用のノードはない。(*p).x と書いても、まったく同じ木になる')
+        N('UNARY *', 'hot', note='( ) の中の *p', children=[N('IDENT p', 'leaf')]),
+    ]), title='(*p).x と書いたとき'),
+    tree_panel(N('MEMBER .x', 'op', children=[
+        N('UNARY *', 'hot', note='-> から作る *p', children=[N('IDENT p', 'leaf')]),
+    ]), title='p->x と書いたとき'),
+], caption='-> 専用のノードはない。parser は p->x から、(*p).x と同じ木を作る')
 
 # 8.2.6: how gen_addr walks p->val, which the parser turned into (*p).val
 compose('fig-8-13.svg', [outline_panel(

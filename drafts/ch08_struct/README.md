@@ -31,7 +31,7 @@
 - 8.1.7 の [images/fig-8-9.svg](images/fig-8-9.svg): 組み立て 3。`n` と `p` の宣言まで読んだあと。`n` の型と `p` の型が加わり、fig-8-4 と同じ絵になる
 - 8.2.1 の [images/fig-8-10.svg](images/fig-8-10.svg): 一般的なスタックフレーム（第3章の fig-3-2 と同じ描き方）。上から呼び出し元のフレーム、戻り番地（`+8(%rbp)`）、旧 `%rbp`（`0(%rbp)`）、ローカル変数（`-8(%rbp)`、`-16(%rbp)`、…、`-N(%rbp)`）。`%rbp` と `%rsp`（`subq` のあと）が指す位置と、`subq $N, %rsp` で確保するローカル変数の領域
 - 8.2.1 の [images/fig-8-11.svg](images/fig-8-11.svg): `struct Point p` のスタック上の位置。上の段に構造体の中のオフセット（0、8）、下の段に実行時の位置（`-16(%rbp)`、`-8(%rbp)`）を並べ、`leaq -16(%rbp)` で `&p`、`addq $8` で `&p.y` になることを示す。8.1 節（構造体の中の並び）から 8.2 節（実行時のアドレス）への橋渡し
-- 8.2.3 の [images/fig-8-12.svg](images/fig-8-12.svg): `p->x` を parser が `(*p).x` に書き換える。ソースの `p->x` から、`MEMBER .x` → `UNARY *` → `IDENT p` の木へ
+- 8.2.3 の [images/fig-8-12.svg](images/fig-8-12.svg): `(*p).x` と `p->x` が同じ木になることを、左右に並べて「＝」で示す。どちらも `MEMBER .x` → `UNARY *` → `IDENT p`。右の `UNARY *` には「-> から作る *p」と注記
 - 8.2.6 の [images/fig-8-13.svg](images/fig-8-13.svg): `p->val` を `gen_addr` に渡したときの呼び出し経路。`gen_addr(MEMBER)` → `gen_addr(UNARY *)` → `gen_expr(IDENT p)`、最後にオフセットを足す
 - 8.3.2 の [images/fig-8-14.svg](images/fig-8-14.svg): `struct Node n[3]` の配置。`n + 0` と `n + 1` が 16 バイト（1 要素ぶん）離れたところを指す。
 
