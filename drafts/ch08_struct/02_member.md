@@ -11,9 +11,13 @@
 - **ローカル変数は、`%rbp` より下に置く**（3.2 節）。関数のローカル変数は、スタックフレームの中に `-8(%rbp)`、`-16(%rbp)`、…と下へ並ぶ。場所を決めるのは `add_local` で、型のサイズを 8 の倍数に切り上げた分だけ確保する。構造体の変数も同じで、`struct Point p;` なら 16 バイトを取る。`add_local` は第7章のままで、1 行も変えていない。変えたのは、`add_local` が呼ぶ `type_size` が構造体のサイズ（`st` の先の `size`、8.1.6）を返すようにしたところだけだ。
 - **変数のアドレスは、`gen_addr` が `leaq` で求める**（6.2.4.1）。ローカル変数 `p` のアドレスは、`leaq -N(%rbp), %rax` の 1 命令で `%rax` に入る。代入は、左辺のアドレスをこうして求め、そこに値を書き込む（6.2.5.1）。
 
+1 つ目の、スタックフレームの形を図で思い出しておく。
+
+![一般的なスタックフレーム: 上から呼び出し元のフレーム、戻り番地（+8(%rbp)）、旧 %rbp（0(%rbp)、%rbp が指す）、ローカル変数（-8(%rbp)、-16(%rbp)、…、-N(%rbp)、%rsp が下端を指す）](images/fig-8-10.svg)
+
 `main` の最初のローカル変数として `struct Point p;` を宣言すると、`p` は `%rbp` のすぐ下の 16 バイト、`-16(%rbp)` から `-1(%rbp)` に置かれる。`p` の先頭（= `p.x`）は `-16(%rbp)`、`p.y` はそこから 8 バイト先の `-8(%rbp)` だ。
 
-![struct Point p のスタック上の位置: 構造体の中のオフセット 0 と 8 が、-16(%rbp) と -8(%rbp) に対応する。leaq -16(%rbp) で &p、addq $8 で &p.y](images/fig-8-10.svg)
+![struct Point p のスタック上の位置: 構造体の中のオフセット 0 と 8 が、-16(%rbp) と -8(%rbp) に対応する。leaq -16(%rbp) で &p、addq $8 で &p.y](images/fig-8-11.svg)
 
 上の段が 8.1 節の「構造体の中のオフセット」、下の段が実行時の「スタック上の位置」だ。2 つをつなぐのは足し算 1 つで、**メンバのアドレス = 構造体の先頭アドレス + メンバのオフセット** になる。
 
@@ -66,7 +70,7 @@ primary
 
 `->` には専用のノードを作らない。C の定義では、`p->x` は `(*p).x` と同じ意味だ。そこで **parser の段階で `(*p).x` に書き換えてしまう**。
 
-![p->x は parser が (*p).x に書き換える: MEMBER .x の下に UNARY *、その下に IDENT p](images/fig-8-11.svg)
+![p->x は parser が (*p).x に書き換える: MEMBER .x の下に UNARY *、その下に IDENT p](images/fig-8-12.svg)
 
 この書き換えのおかげで、`->` のための codegen は 1 行も要らない（8.2.6）。
 
@@ -182,7 +186,7 @@ case NODE_MEMBER:
 
 8.2.3 で、`p->x` は parser が `(*p).x` に書き換えた。`p->val` を `gen_addr` に渡すと、次の順に呼ばれる。
 
-![p->val の gen_addr の呼び出し経路: gen_addr(MEMBER .val) が gen_addr(UNARY *) を呼び、それが gen_expr(IDENT p) を呼ぶ。最後にオフセットを足す](images/fig-8-12.svg)
+![p->val の gen_addr の呼び出し経路: gen_addr(MEMBER .val) が gen_addr(UNARY *) を呼び、それが gen_expr(IDENT p) を呼ぶ。最後にオフセットを足す](images/fig-8-13.svg)
 
 1. `case NODE_MEMBER`（8.2.5）が `gen_addr(UNARY *)` を呼ぶ
 2. `case NODE_UNARY '*'`（6.2.4.2）は `gen_expr(p)` を呼ぶ ──「`*p` のアドレスは `p` の値」

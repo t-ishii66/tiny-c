@@ -34,7 +34,7 @@ def with_arrow_w(w, *args, **kw):
 
 
 # 8.2.3: the parser rewrites p->x into (*p).x
-with_arrow_w(150, 'fig-8-11.svg', [
+with_arrow_w(150, 'fig-8-12.svg', [
     tree_panel(N('p->x', 'tok'), title='ソース'),
     tree_panel(N('MEMBER .x', 'op', children=[
         N('UNARY *', 'hot', note='-> から作った *p', children=[N('IDENT p', 'leaf')]),
@@ -43,7 +43,7 @@ with_arrow_w(150, 'fig-8-11.svg', [
    caption='-> 専用のノードはない。(*p).x と書いても、まったく同じ木になる')
 
 # 8.2.6: how gen_addr walks p->val, which the parser turned into (*p).val
-compose('fig-8-12.svg', [outline_panel(
+compose('fig-8-13.svg', [outline_panel(
     N('gen_addr(MEMBER .val)', 'op', note='8.2.5 の case NODE_MEMBER', children=[
         N('gen_addr(UNARY *)', note="6.2.4.2 の case NODE_UNARY '*'", children=[
             N('gen_expr(IDENT p)', 'leaf', note='「*p のアドレスは p の値」 %rax = p'),
