@@ -43,18 +43,18 @@ p = p + 1;                 // p + 1 は次の要素 n[1] を指す
 ```c
 // 入力プログラム（rects.c）
 struct Point { int x; int y; };
-struct Rect { char c; struct Point pt[2]; struct Rect *next_node; };   // pt[0] が左上、pt[1] が右下。c はこの例では使わない
+struct Rect { char c; struct Point lt; struct Point rb; struct Rect *next_node; };   // lt が左上、rb が右下。c はこの例では使わない
 
 struct Rect r[3];
 
 int area(struct Rect *p) {
-    return (p->pt[1].x - p->pt[0].x) * (p->pt[1].y - p->pt[0].y);
+    return (p->rb.x - p->lt.x) * (p->rb.y - p->lt.y);
 }
 
 int main() {
-    r[0].pt[1].x = 2; r[0].pt[1].y = 3;   // 2 x 3
-    r[1].pt[1].x = 4; r[1].pt[1].y = 1;   // 4 x 1
-    r[2].pt[1].x = 3; r[2].pt[1].y = 3;   // 3 x 3
+    r[0].rb.x = 2; r[0].rb.y = 3;   // 2 x 3
+    r[1].rb.x = 4; r[1].rb.y = 1;   // 4 x 1
+    r[2].rb.x = 3; r[2].rb.y = 3;   // 3 x 3
     r[0].next_node = r + 1;
     r[1].next_node = r + 2;
     struct Rect *p = r;
@@ -79,9 +79,9 @@ largest: r[2], area 9
 
 | 書き方 | 使っている部品 | 節 |
 |--------|---------------|----|
-| `struct Rect { char c; struct Point pt[2]; struct Rect *next_node; };` | 構造体の定義。構造体の配列のメンバ、自分を指すポインタ | 8.1 |
+| `struct Rect { char c; struct Point lt; struct Point rb; struct Rect *next_node; };` | 構造体の定義。構造体のメンバ、自分を指すポインタ | 8.1 |
 | `struct Rect r[3];` | 構造体の配列（グローバル変数） | 8.1 |
-| `r[0].pt[1].x`、`p->pt[1].x`、`p->next_node` | メンバへのアクセス `.` と `->`、添字との組み合わせ | 8.2 |
+| `r[0].rb.x`、`p->rb.x`、`p->next_node` | メンバへのアクセス `.` と `->`、続けて書く形 | 8.2 |
 | `r + 1`、`big - r`、`p != 0` | ポインタ ± 整数、ポインタ同士の差、ポインタの比較 | 8.3 |
 
 新しい構文は `struct`、`.`、`->` の 3 つだけだ。ところが、これを動かすには「型にはサイズがある」「アドレスは 64 ビットで計算する」という 2 つのことを、第6章より一段ていねいに扱う必要がある。**この章の本当のテーマは、そちらにある。**
@@ -115,7 +115,7 @@ tiny-c の構造体は、C と比べて削れるところを大きく削って�
 | 節 | 内容 |
 |--------|------|
 | [8.1](01_layout.md) | 構造体の型とメモリ配置 — メンバは 8 バイトの区画に並ぶ、コンパイラの中での表し方、lexer と文法の追加、オフセットを決める `define_struct`、定義の順序（定義より前の構造体を指すポインタ、値として置くなら定義済み） |
-| [8.2](02_member.md) | メンバへのアクセス — `s.x` は「アドレス + オフセット」。文法、型、codegen の順に足し、`p->x` は `(*p).x` として動かす |
+| [8.2](02_member.md) | メンバへのアクセス — `s.x` は「アドレス + オフセット」。`.` と `->` を足し、添字 `[]` と同じく `primary` の後ろに付ける。`p->x` は `(*p).x` として動かし、ほかの書き方は既存の仕組みで動く |
 | [8.3](03_ptr_arith.md) | ポインタ算術 — 第6章の宿題、64 ビットのアドレス計算、`p - q`、ポインタの比較 |
 | [8.4](04_build.md) | 全ファイルの差分、ビルドと実行、生成アセンブリを読む |
 

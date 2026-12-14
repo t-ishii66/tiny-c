@@ -25,7 +25,7 @@ Node *program;
 %token INT CHAR VOID RETURN IF ELSE WHILE STRUCT
 %token EQ_OP NE_OP LE_OP GE_OP ARROW
 
-%type <node> top_level func_def stmt expr assign equality relational add_expr mul_expr unary postfix primary param
+%type <node> top_level func_def stmt expr assign equality relational add_expr mul_expr unary primary param
 %type <list> top_levels stmts params param_list args arg_list
 %type <type> type
 %type <member> members
@@ -149,18 +149,11 @@ mul_expr
     ;
 
 unary
-    : postfix                               { $$ = $1; }
+    : primary                               { $$ = $1; }
     | '-' unary                             { $$ = new_unary('-', $2); }
     | '!' unary                             { $$ = new_unary('!', $2); }
     | '&' unary                             { $$ = new_unary('&', $2); }
     | '*' unary                             { $$ = new_unary('*', $2); }
-    ;
-
-postfix
-    : primary                               { $$ = $1; }
-    | postfix '[' expr ']'                  { $$ = new_index($1, $3); }
-    | postfix '.' IDENT                     { $$ = new_member_ref($1, $3); }
-    | postfix ARROW IDENT                   { $$ = new_member_ref(new_unary('*', $1), $3); }  /* p->x is (*p).x */
     ;
 
 primary
@@ -169,6 +162,9 @@ primary
     | STRING_LIT                            { $$ = new_string_lit($1.s, $1.n); }
     | IDENT                                 { $$ = new_ident($1); }
     | IDENT '(' args ')'                    { $$ = new_call($1, $3); }
+    | primary '[' expr ']'                  { $$ = new_index($1, $3); }
+    | primary '.' IDENT                     { $$ = new_member_ref($1, $3); }
+    | primary ARROW IDENT                   { $$ = new_member_ref(new_unary('*', $1), $3); }  /* p->x is (*p).x */
     | '(' expr ')'                          { $$ = $2; }
     ;
 

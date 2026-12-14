@@ -20,17 +20,17 @@ tiny-c は、メンバを宣言の順に、**8 バイトの区画** に 1 つず
 
 表紙の `struct Node`（`int val; struct Node *next_node;`）も同じで、`val` のオフセットは 0、`next_node` は 8、`struct Node` のサイズは 16 バイトだ。
 
-8 バイトより大きいメンバ（配列や構造体）には、区画を続けて割り当てる。表紙の `struct Rect` で確かめる。
+8 バイトより大きいメンバ（構造体や配列）には、区画を続けて割り当てる。表紙の `struct Rect` で確かめる。
 
 ```c
 // 入力プログラム
-struct Rect { char c; struct Point pt[2]; struct Rect *next_node; };
+struct Rect { char c; struct Point lt; struct Point rb; struct Rect *next_node; };
 ```
 
-![struct Rect のメモリ配置: c がオフセット 0、pt が 8〜39（struct Point が 2 つ）、next_node が 40〜47。サイズは 48](images/fig-8-2.svg)
+![struct Rect のメモリ配置: c がオフセット 0、lt が 8〜23、rb が 24〜39（どちらも struct Point）、next_node が 40〜47。サイズは 48](images/fig-8-2.svg)
 
 - `c` は 1 バイトだが、区画を 1 つ使う。オフセットは 0
-- `pt` は 16 バイトの `struct Point` が 2 つで 32 バイト。区画を 4 つ続けて使い、オフセットは 8
+- `lt` と `rb` は、どちらも 16 バイトの `struct Point`。区画を 2 つずつ続けて使い、オフセットは 8 と 24
 - `next_node` のオフセットは 40
 - `struct Rect` のサイズは 48 バイト
 
@@ -162,7 +162,7 @@ members
 
 **構造体の定義はコードを生まないので、AST には残さない**（`$$ = NULL`。`top_levels` 側で読み飛ばす）。その代わり、定義を読み進めるあいだに、8.1.2 の図のデータ構造ができあがっていく。`}` まで読むと `new_member` がメンバの `Member` を作り、`};` まで読んだら `define_struct` が `Struct Node` にメンバをつなぎ、オフセットとサイズを書き込む。その順番は、8.1.5〜8.1.7 で図にして追う。
 
-メンバの規則は、ローカル変数の宣言と同じく、ふつうの形（`int val;`）と配列の形（`struct Point pt[2];`）の 2 つがある。
+メンバの規則は、ローカル変数の宣言と同じく、ふつうの形（`int val;`）と配列の形（`char name[8];`）の 2 つがある。配列のメンバの型は `type_array` で作るので、配置を決める `define_struct`（8.1.6）には手を入れなくてよい。
 
 型の規則には、`struct S` と `struct S *` を足す。
 
@@ -277,7 +277,7 @@ void define_struct(char *name, Member *members) {
 
 自分の名前が定義の中に出てこない構造体（`struct Point` など）では、8.1.5 の空の構造体は作られない。`define_struct` の `get_struct("Point")` が表に何も見つけず、その場で作って返す。どちらの場合も `get_struct` が「あれば返し、なければ作る」ので、`define_struct` は同じコードで済む。
 
-`struct Rect` の `pt` のような、配列や構造体のメンバも同じコードで済む。`pt` の `type_size` は 16 × 2 = 32 バイトなので、区画 4 つぶん進む。
+`struct Rect` の `lt` のような構造体のメンバも、`char name[8]` のような配列のメンバも、同じコードで済む。`lt` の `type_size` は `struct Point` の 16 バイトなので区画 2 つぶん、`name` は 8 バイトなので区画 1 つぶん進む。
 
 ### サイズは、使うときに `Struct` から読む
 
@@ -359,8 +359,8 @@ int main() {
 
 ```c
 // 入力プログラム
-struct Point { int x; int y; };                                        // 16 バイト
-struct Rect { char c; struct Point pt[2]; struct Rect *next_node; };   // メンバ: Rect の中に Point が 2 つ並ぶ
+struct Point { int x; int y; };                                                   // 16 バイト
+struct Rect { char c; struct Point lt; struct Point rb; struct Rect *next_node; };   // メンバ: Rect の中に Point が 2 つ
 
 struct Point origin;                            // グローバル変数: .bss に 16 バイト
 
@@ -372,7 +372,7 @@ int main() {
 }
 ```
 
-`pt`、`origin`、`p`、`a` は、どれも `struct Point` の中身をその場所に持つ。`q` だけはポインタなので、持っているのは 8 バイトのアドレスで、`struct Point` の中身ではない。
+`lt`、`rb`、`origin`、`p`、`a` は、どれも `struct Point` の中身をその場所に持つ。`q` だけはポインタなので、持っているのは 8 バイトのアドレスで、`struct Point` の中身ではない。
 
 値として置くときは、メンバならオフセットを決めるとき、ローカル変数ならスタックの場所を確保するとき、グローバル変数なら `.zero N` を出すときに、**その場で** サイズが要る。上の例なら、`Rect` の `next_node` のオフセット（40）も、`a` が確保するスタックの大きさ（48）も、`struct Point` のサイズ 16 が分からないと決まらない。そこで、値として置く構造体は、定義済みでなければならない、という規則を設ける。
 

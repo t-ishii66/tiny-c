@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 427 297" width="427" height="297" font-family="'Hiragino Sans','Hiragino Kaku Gothic ProN','Noto Sans JP','Yu Gothic',Meiryo,sans-serif" font-size="14" fill="#1a202c">
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#4a5568"/></marker></defs>
+<rect width="427" height="297" fill="#ffffff"/>
+<text x="86.2" y="36.0" text-anchor="middle" font-size="13" font-weight="bold" fill="#2d3748">ソース</text>
+<rect x="59.1" y="48.0" width="54.2" height="28" rx="6" fill="#f4f6f8" stroke="#718096" stroke-width="1.5"/>
+<text x="86.2" y="67.0" text-anchor="middle" font-family="SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13">p-&gt;x</text>
+<line x1="125.4" y1="64" x2="251.4" y2="64" stroke="#4a5568" stroke-width="1.6" marker-end="url(#a)"/>
+<text x="188.4" y="56" text-anchor="middle" font-size="11" fill="#4a5568">parser が書き換える</text>
+<text x="315.3" y="36.0" text-anchor="middle" font-size="13" font-weight="bold" fill="#2d3748">AST</text>
+<line x1="315.3" y1="76.0" x2="315.3" y2="126.0" stroke="#4a5568" stroke-width="1.3"/>
+<rect x="268.1" y="48.0" width="94.5" height="28" rx="6" fill="#fff1dc" stroke="#dd8a2a" stroke-width="1.5"/>
+<text x="315.3" y="67.0" text-anchor="middle" font-family="SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13">MEMBER .x</text>
+<line x1="315.3" y1="172.0" x2="315.3" y2="204.0" stroke="#4a5568" stroke-width="1.3"/>
+<rect x="276.1" y="126.0" width="78.4" height="28" rx="6" fill="#fde8e8" stroke="#c53030" stroke-width="1.5"/>
+<text x="315.3" y="145.0" text-anchor="middle" font-family="SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13">UNARY *</text>
+<text x="315.3" y="168.0" text-anchor="middle" font-size="11" fill="#4a5568">-&gt; から作った *p</text>
+<rect x="276.1" y="204.0" width="78.4" height="28" rx="6" fill="#f4f6f8" stroke="#718096" stroke-width="1.5"/>
+<text x="315.3" y="223.0" text-anchor="middle" font-family="SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13">IDENT p</text>
+<text x="20" y="281" font-size="12" fill="#4a5568">-&gt; 専用のノードはない。(*p).x と書いても、まったく同じ木になる</text>
+</svg>

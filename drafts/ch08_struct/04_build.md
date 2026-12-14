@@ -5,10 +5,10 @@
 | ファイル | 変更 | 追加 | 削除 |
 |----------|------|------|------|
 | `lexer.l` | `struct` キーワードと、`->`・`.` の 2 記号（8.1.3） | 3 | 0 |
-| `parser.y` | 構造体の定義と、`struct S` / `struct S *` の型（8.1.4）。`a[i]`、`s.x`、`p->x` をまとめて読む `postfix` 規則（8.2.2） | 31 | 10 |
-| `ast.h` | `Type.st`、`Struct`、`Member`（8.1.2）と、`NODE_MEMBER`（8.2.2） | 32 | 3 |
+| `parser.y` | 構造体の定義と、`struct S` / `struct S *` の型（8.1.4）。`primary` に `.` と `->` の 2 行、添字の左側を `primary` に（8.2.3） | 26 | 8 |
+| `ast.h` | `Type.st`、`Struct`、`Member`（8.1.2）と、`NODE_MEMBER`（8.2.3） | 32 | 3 |
 | `ast.c` | 構造体の表と、オフセットを決める `define_struct`（8.1.5〜8.1.8）。`round_up_8` を `codegen.c` から移す | 96 | 5 |
-| `codegen.c` | `s.x` のアドレス（8.2 節）。**ポインタ算術**（8.3.3、8.3.4）。**ポインタの比較を 64 ビットに**（8.3.5）。構造体を丸ごと値として使う式はエラー（8.2.3、8.2.7） | 145 | 49 |
+| `codegen.c` | `s.x` のアドレス（8.2 節）。**ポインタ算術**（8.3.3、8.3.4）。**ポインタの比較を 64 ビットに**（8.3.5）。構造体を丸ごと値として使う式はエラー（8.2.4、8.2.7） | 145 | 49 |
 | `optimize.c` | `s.x` の中にある添字やポインタの式も畳み込む（8.4.5） | 5 | 0 |
 | `main.c` / `Makefile` | 変更なし | 0 | 0 |
 
@@ -18,9 +18,9 @@
 
 8.1.3 の 3 行（`struct`、`->`、`.`）を足すだけだ。
 
-## 8.4.2 parser.y — 構造体の定義、型、後置演算子
+## 8.4.2 parser.y — 構造体の定義、型、`.` と `->`
 
-差分の多くは、8.1.4（構造体の定義と型）、8.1.8（変数の宣言）、8.2.2（`postfix` 規則）で全文を見た。ここでは、まだ見ていない宣言部と `top_levels` だけを載せる。完全版は `steps/ch08/src/parser.y`。
+差分の多くは、8.1.4（構造体の定義と型）、8.1.8（変数の宣言）、8.2.3（`.` と `->`）で全文を見た。ここでは、まだ見ていない宣言部と `top_levels` だけを載せる。完全版は `steps/ch08/src/parser.y`。
 
 ```yacc
 /* tiny-c のソース（parser.y） */
@@ -33,7 +33,6 @@
 %token INT CHAR VOID RETURN IF ELSE WHILE STRUCT              /* STRUCT を追加 */
 %token EQ_OP NE_OP LE_OP GE_OP ARROW                          /* ARROW を追加 */
 
-%type <node> ... unary postfix primary param                  /* postfix を追加 */
 %type <member> members                                        /* 追加 */
 
 top_levels
@@ -50,7 +49,7 @@ top_levels
 | `members` | 新しい規則。メンバの宣言（ふつうの形と配列の形）を並べる | 8.1.4 |
 | `type` | `STRUCT IDENT` と `STRUCT IDENT '*'` を追加 | 8.1.4 |
 | `stmt` | 初期化子なしの宣言 `type IDENT ';'`（構造体だけ）を追加。ローカル変数の規則は、先頭で `require_defined` を呼ぶ | 8.1.8 |
-| `unary` / `postfix` / `primary` | `postfix` 規則を新しく作り、`a[i]`、`s.x`、`p->x` をまとめる。`unary` は `primary` の代わりに `postfix` を使い、`primary` からは `IDENT '[' expr ']'` を外す | 8.2.2 |
+| `primary` | `primary '.' IDENT` と `primary ARROW IDENT` の 2 行を追加。添字の `IDENT '[' expr ']'` を `primary '[' expr ']'` に変える。`unary` は第7章のまま | 8.2.3 |
 
 bison の衝突（conflict）は増えない。`%expect 1`（dangling-else）のままでよい。
 
@@ -85,7 +84,7 @@ Node *new_member_ref(Node *lhs, char *name);  /* NODE_MEMBER（追加） */
 
 | 目的 | 中身 | 説明 |
 |------|------|------|
-| 構造体 | `NODE_MEMBER` の `gen_addr` / `gen_expr` / `expr_type`、`member_of`、`value_size`（構造体と配列の代入を止める）、配列のメンバの decay、値渡しの引数のエラー | 8.2 |
+| 構造体 | `NODE_MEMBER` の `gen_addr` / `gen_expr` / `expr_type`、`member_of`、`expr_type` の `*` と `[]` が構造体の情報を引き継ぐ修正、`value_size`（構造体を丸ごと読み書きする式と、配列への代入を止める）、配列のメンバの decay、値渡しの引数のエラー | 8.2 |
 | ポインタ算術 | `gen_ptr_arith`、`gen_ptr_diff`、`expr_type` の `NODE_BINARY` | 8.3.3、8.3.4 |
 | 64 ビットの比較 | `emit_compare` に `cmpq`、`emit_cmp_zero`（`if` / `while` / `!`） | 8.3.5 |
 
@@ -95,12 +94,12 @@ Node *new_member_ref(Node *lhs, char *name);  /* NODE_MEMBER（追加） */
 /* tiny-c のソース（codegen.c） ── gen_expr の switch 内 */
 case NODE_IDENT:
     ...
-    emit_load(value_size(v->type));              /* 変更: 読むサイズは value_size で決める（8.2.3） */
+    emit_load(value_size(v->type));              /* 変更: 読むサイズは value_size で決める（8.2.4） */
 case NODE_INDEX:
     gen_addr(node);
     emit_load(value_size(expr_type(node)));      /* 変更: 同上 */
     return;
-case NODE_MEMBER:                                /* 追加（8.2.4） */
+case NODE_MEMBER:                                /* 追加（8.2.5） */
     gen_addr(node);
     if (expr_type(node)->is_array)
         return;                                  /* 配列のメンバは、アドレスのまま */
@@ -198,7 +197,7 @@ $ ./tinyc list.c > list.s && gcc -o list list.s && ./list; echo $?
 6
 ```
 
-`p->val` と `p->next_node` は 8.2.5、`while (p != 0)` の 64 ビットの比較は 8.3.5 で見たコードになる。
+`p->val` と `p->next_node` は 8.2.6、`while (p != 0)` の 64 ビットの比較は 8.3.5 で見たコードになる。
 
 ### エラーになる例
 
@@ -310,7 +309,7 @@ main:
 ## 8.4.9 ここまでで作ったもの
 
 - **構造体**: 定義、ローカル変数・グローバル変数、構造体へのポインタ、構造体の配列、構造体の中の構造体、配列のメンバ、自分を指すポインタ（連結リスト）
-- **メンバへのアクセス**: `s.x`、`p->x`、`n[i].val`、`p->pt[1].y`
+- **メンバへのアクセス**: `s.x` と `p->x`。`n[i].val`、`p->next_node->val`、`p->rb.y`、`b.name[1]`、`(n + 1)->val` も、足したコードなしで書ける
 - **ポインタ算術**: `p + i`、`i + p`、`p - i`、`p - q`。要素サイズでスケーリングし、64 ビットで計算する
 - **ポインタの比較**: `p == q`、`p != 0`、`if (p)` を 64 ビットで比べる
 
@@ -318,7 +317,7 @@ main:
 
 - 構造体のメンバは宣言の順に、8 バイトの区画に並ぶ（ローカル変数と同じ割り切り）。構造体のサイズは、使った区画の合計。
 - `Type` に、構造体を指す `st` を足した。構造体のサイズは `Type` に写さず、`st` の先の `size` の 1 か所にだけ置く。要素サイズは `elem_size` で読むので、`a[i]` のスケーリングも構造体の配列でそのまま動く。定義の途中の構造体を指すポインタ（連結リストの `next_node`）も、特別扱いなしに書ける。
-- `s.x` のアドレスは `&s + オフセット`。`p->x` は parser で `(*p).x` に書き換えるので、専用のコードは要らない。
+- `s.x` のアドレスは `&s + オフセット`。足したのは `.` と `->` の処理だけで、`p->x` は parser で `(*p).x` に書き換えるので、専用のコードは要らない。`[]`、`.`、`->` はどれも `primary` の後ろに付くので、ほかの書き方は、第7章までの codegen がそのまま面倒を見る。
 - 構造体を丸ごと 1 つの値として読み書きする式は、`value_size` でエラーにする。
 - ポインタ算術は `NODE_INDEX` の写しで、`movslq` → `imulq $要素サイズ` → `addq`。`p - q` は `subq` → `cqto` → `idivq`。
 - アドレスは 64 ビット。`addl` / `cmpl` ではなく、`addq` / `cmpq` を使う。5.4.6 のゼロ拡張の規則は、`int` には便利だが、アドレスでは上位 32 ビットを消してしまう。

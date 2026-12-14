@@ -82,18 +82,18 @@
   <text class="code" x="320" y="261" text-anchor="middle" font-size="12" font-weight="bold" fill="#4a6fa5">12</text>
   <circle cx="360" cy="270" r="5" fill="#dd8a2a"/>
   <text class="note" x="614" y="275"><tspan class="code" font-size="12">round_up_8(12)</tspan> = <tspan class="hot">16</tspan></text>
-  <text class="code" x="20" y="332" font-size="12">struct Point pt[2]</text>
+  <text class="code" x="20" y="332" font-size="12">struct Point lt</text>
   <line class="track" x1="200" y1="328" x2="600" y2="328"/>
-  <path class="plus" d="M520,323 Q555.0,302 590,323" marker-end="url(#g)"/>
-  <text class="dim" x="555.0" y="308" text-anchor="middle">+7</text>
-  <circle cx="590" cy="328" r="4" fill="#ffffff" stroke="#718096" stroke-width="1.5"/>
-  <text class="dim" x="590" y="346" text-anchor="middle">39</text>
-  <path class="down" d="M590,333 Q555.0,352 525,334" marker-end="url(#o)"/>
-  <circle cx="520" cy="328" r="4.5" fill="#4a6fa5"/>
-  <text class="code" x="520" y="319" text-anchor="middle" font-size="12" font-weight="bold" fill="#4a6fa5">32</text>
-  <circle cx="520" cy="328" r="5" fill="#dd8a2a"/>
-  <text class="note" x="614" y="333"><tspan class="code" font-size="12">round_up_8(32)</tspan> = <tspan class="hot">32</tspan></text>
+  <path class="plus" d="M360,323 Q395.0,302 430,323" marker-end="url(#g)"/>
+  <text class="dim" x="395.0" y="308" text-anchor="middle">+7</text>
+  <circle cx="430" cy="328" r="4" fill="#ffffff" stroke="#718096" stroke-width="1.5"/>
+  <text class="dim" x="430" y="346" text-anchor="middle">23</text>
+  <path class="down" d="M430,333 Q395.0,352 365,334" marker-end="url(#o)"/>
+  <circle cx="360" cy="328" r="4.5" fill="#4a6fa5"/>
+  <text class="code" x="360" y="319" text-anchor="middle" font-size="12" font-weight="bold" fill="#4a6fa5">16</text>
+  <circle cx="360" cy="328" r="5" fill="#dd8a2a"/>
+  <text class="note" x="614" y="333"><tspan class="code" font-size="12">round_up_8(16)</tspan> = <tspan class="hot">16</tspan></text>
   <text class="note" x="20" y="394"><tspan fill="#4a6fa5" font-weight="bold">●</tspan> もとのサイズ　○ 7 を足した値　<tspan fill="#dd8a2a" font-weight="bold">●</tspan> 8 の倍数に切り捨てた値（使う区画の合計）</text>
-  <text class="note" x="20" y="416">もとから 8 の倍数（8 や 32）なら、7 を足しても次の区画に届かないので、変わらない</text>
+  <text class="note" x="20" y="416">もとから 8 の倍数（8 や 16）なら、7 を足しても次の区画に届かないので、変わらない</text>
   <text class="note" x="20" y="438"><tspan class="code">&amp; ~7</tspan> は、下 3 ビットを 0 にする切り捨て: <tspan class="code">11 = 0b1011</tspan> → <tspan class="code">0b1000 = 8</tspan>、<tspan class="code">19 = 0b10011</tspan> → <tspan class="code">0b10000 = 16</tspan></text>
 </svg>

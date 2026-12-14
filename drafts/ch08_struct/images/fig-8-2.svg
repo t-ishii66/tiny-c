@@ -25,14 +25,14 @@
     </pattern>
   </defs>
   <rect width="716" height="250" fill="#ffffff"/>
-  <text class="code" x="20" y="28" font-size="13">struct Rect { char c; struct Point pt[2]; struct Rect *next_node; };</text>
+  <text class="code" x="20" y="28" font-size="13">struct Rect { char c; struct Point lt; struct Point rb; struct Rect *next_node; };</text>
   <path class="brace" d="M206,80 L206,74 L590,74 L590,80"/>
-  <text class="note" x="398.0" y="66" text-anchor="middle"><tspan class="code">pt</tspan>: 16 バイトの <tspan class="code">struct Point</tspan> が 2 つで 32 バイト（区画 4 つ）</text>
+  <text class="note" x="398.0" y="66" text-anchor="middle"><tspan class="code">lt</tspan> と <tspan class="code">rb</tspan>: 16 バイトの <tspan class="code">struct Point</tspan>（区画 2 つずつ）</text>
   <text class="addr" x="20" y="100">オフセット</text>
   <text class="off" x="110" y="100" text-anchor="middle">0</text>
   <text class="off" x="206" y="100" text-anchor="middle">8</text>
   <text class="addr" x="302" y="100" text-anchor="middle">16</text>
-  <text class="addr" x="398" y="100" text-anchor="middle">24</text>
+  <text class="off" x="398" y="100" text-anchor="middle">24</text>
   <text class="addr" x="494" y="100" text-anchor="middle">32</text>
   <text class="off" x="590" y="100" text-anchor="middle">40</text>
   <text class="off" x="686" y="100" text-anchor="middle">48</text>
@@ -65,7 +65,7 @@
   <line class="bytep" x1="374" y1="110" x2="374" y2="154"/>
   <line class="bytep" x1="386" y1="110" x2="386" y2="154"/>
   <rect class="elem" x="206" y="110" width="192" height="44"/>
-  <text class="code" x="302" y="178" text-anchor="middle" font-size="13">pt[0]</text>
+  <text class="code" x="302" y="178" text-anchor="middle" font-size="13">lt</text>
   <rect class="mem" x="398" y="110" width="48" height="44"/>
   <line class="byte" x1="410" y1="110" x2="410" y2="154"/>
   <line class="byte" x1="422" y1="110" x2="422" y2="154"/>
@@ -85,7 +85,7 @@
   <line class="bytep" x1="566" y1="110" x2="566" y2="154"/>
   <line class="bytep" x1="578" y1="110" x2="578" y2="154"/>
   <rect class="elem" x="398" y="110" width="192" height="44"/>
-  <text class="code" x="494" y="178" text-anchor="middle" font-size="13">pt[1]</text>
+  <text class="code" x="494" y="178" text-anchor="middle" font-size="13">rb</text>
   <rect class="mem" x="590" y="110" width="96" height="44"/>
   <line class="byte" x1="602" y1="110" x2="602" y2="154"/>
   <line class="byte" x1="614" y1="110" x2="614" y2="154"/>
@@ -101,5 +101,5 @@
   <line stroke="#4a6fa5" stroke-width="2" x1="494" y1="106" x2="494" y2="156"/>
   <line stroke="#4a6fa5" stroke-width="2" x1="590" y1="106" x2="590" y2="156"/>
   <text class="note" x="20" y="210"><tspan class="code">c</tspan> は 1 バイトでも区画 1 つ。8 バイトより大きいメンバは、区画を続けて使う</text>
-  <text class="note" x="20" y="232"><tspan class="code">c</tspan> は 0、<tspan class="code">pt</tspan> は 8、<tspan class="code">next_node</tspan> は 40。サイズは 48 バイト</text>
+  <text class="note" x="20" y="232"><tspan class="code">c</tspan> は 0、<tspan class="code">lt</tspan> は 8、<tspan class="code">rb</tspan> は 24、<tspan class="code">next_node</tspan> は 40。サイズは 48 バイト</text>
 </svg>
