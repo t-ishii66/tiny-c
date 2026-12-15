@@ -178,7 +178,35 @@ type
 
 `get_struct` は、名前で構造体の表を引く関数だ。型 `struct Node` の `st` は、こうして引いた `Struct Node` を指す。
 
-`type_ptr_to` は「その型へのポインタ」を作る関数で、`st` も引き継ぐ。第6章の `type_ptr(4)` はサイズしか受け取らなかったので、構造体の情報を運べなかった。配列を作る `type_array` も、サイズではなく要素の型を受け取るように変えた。
+`type_struct` と `type_ptr_to` は、この章で足した型を作る関数だ。配列を作る `type_array` も、あわせて直した。
+
+```c
+/* tiny-c のソース（ast.c） */
+Type *type_struct(Struct *st) {          /* struct S（追加） */
+    Type *t = calloc(1, sizeof(Type));
+    t->st = st;                          /* 構造体を指すだけ。base_size は 0 のまま */
+    return t;
+}
+
+Type *type_ptr_to(Type *base) {          /* T → T*（追加） */
+    Type *t = type_ptr(base->base_size); /* 第6章からある type_ptr でポインタ型を作り */
+    t->st = base->st;                    /* st も引き継ぐ */
+    return t;
+}
+
+Type *type_array(Type *base, int n) {    /* T → T[n]（変更: 第6章は type_array(int base_size, int n)） */
+    Type *t = calloc(1, sizeof(Type));
+    t->is_array = 1;
+    t->base_size = base->base_size;
+    t->st = base->st;                    /* 追加: st も引き継ぐ */
+    t->array_size = n;
+    return t;
+}
+```
+
+`type_struct` は、`st` に構造体を入れるだけの型を作る。構造体のサイズは `Type` には写さず、使うときに `st` の先から読む（8.1.6 の後半）。
+
+`type_ptr_to` は「その型へのポインタ」を作る。第6章の `type_ptr(4)` はサイズしか受け取らなかったので、構造体の情報を運べなかった。そこで、型そのものを受け取り、`base_size` と一緒に `st` も引き継ぐ。`type_array` も同じ理由で、サイズではなく要素の型を受け取るように変えた。3 つとも、**`base_size` と一緒に `st` も運ぶ** という同じ考え方で書いている。
 
 ## 8.1.5 メンバを読む ── `get_struct` は、なければ空の構造体を作る
 

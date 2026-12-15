@@ -1,0 +1,105 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 840 490" width="840" height="490" font-family="'Hiragino Sans','Hiragino Kaku Gothic ProN','Noto Sans JP','Yu Gothic',Meiryo,sans-serif" font-size="14" fill="#1a202c">
+  <style>
+    .type { fill: #eef3fb; stroke: #4a6fa5; stroke-width: 1.5; }
+    .typeng { fill: #fdf2f2; stroke: #c53030; stroke-width: 1.5; stroke-dasharray: 5 4; }
+    .st   { fill: #fff1dc; stroke: #dd8a2a; stroke-width: 1.5; }
+    .head { font-weight: bold; }
+    .row  { stroke: #cbd5e0; stroke-width: 1; }
+    .code { font-family: SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace; font-size: 13px; }
+    .val  { font-family: SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace; font-size: 13px; text-anchor: end; }
+    .hot  { font-family: SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace; font-size: 13px; text-anchor: end; fill: #b86b14; font-weight: bold; }
+    .dim  { font-family: SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace; font-size: 13px; text-anchor: end; fill: #a0aec0; }
+    .bad  { font-family: SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace; font-size: 13px; text-anchor: end; fill: #c53030; font-weight: bold; }
+    .note { font-size: 12px; fill: #4a5568; }
+    .ngt  { font-size: 12px; fill: #c53030; }
+    .fn   { font-family: SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace; font-size: 12px; fill: #2d3748; font-weight: bold; }
+    .link { stroke: #dd8a2a; stroke-width: 1.5; fill: none; }
+    .dot  { fill: #dd8a2a; }
+    .flow { stroke: #4a5568; stroke-width: 1.8; fill: none; }
+    .panel { fill: #fafbfc; stroke: #e2e8f0; stroke-width: 1; }
+  </style>
+  <defs>
+    <marker id="o" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#dd8a2a"/>
+    </marker>
+    <marker id="g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#4a5568"/>
+    </marker>
+  </defs>
+  <rect width="840" height="490" fill="#ffffff"/>
+  <text class="head" x="20" y="26">struct Node *p; のとき、expr_type が返す型</text>
+  <text class="code" x="20" y="46">struct Node { int val; struct Node *next_node; };</text>
+  <rect class="panel" x="10" y="58" width="820" height="262" rx="6"/>
+  <text class="head" x="24" y="80">第8章: type_base が st を引き継ぐ</text>
+  <rect class="type" x="30" y="96" width="180" height="92"/>
+  <text class="head" x="40" y="113">p の型</text>
+  <line class="row" x1="30" y1="120" x2="210" y2="120"/>
+  <text class="code" x="40" y="136">is_pointer</text>
+  <text class="val" x="200" y="136">1</text>
+  <line class="row" x1="30" y1="142" x2="210" y2="142"/>
+  <text class="code" x="40" y="158">base_size</text>
+  <text class="dim" x="200" y="158">0</text>
+  <line class="row" x1="30" y1="164" x2="210" y2="164"/>
+  <text class="code" x="40" y="180">st</text>
+  <circle class="dot" cx="194" cy="175" r="4"/>
+  <rect class="type" x="330" y="96" width="180" height="92"/>
+  <text class="head" x="340" y="113">*p の型</text>
+  <line class="row" x1="330" y1="120" x2="510" y2="120"/>
+  <text class="code" x="340" y="136">is_pointer</text>
+  <text class="hot" x="500" y="136">0</text>
+  <line class="row" x1="330" y1="142" x2="510" y2="142"/>
+  <text class="code" x="340" y="158">base_size</text>
+  <text class="dim" x="500" y="158">0</text>
+  <line class="row" x1="330" y1="164" x2="510" y2="164"/>
+  <text class="code" x="340" y="180">st</text>
+  <circle class="dot" cx="494" cy="175" r="4"/>
+  <rect class="type" x="630" y="96" width="180" height="92"/>
+  <text class="head" x="640" y="113">(*p).val の型</text>
+  <line class="row" x1="630" y1="120" x2="810" y2="120"/>
+  <text class="code" x="640" y="136">is_pointer</text>
+  <text class="val" x="800" y="136">0</text>
+  <line class="row" x1="630" y1="142" x2="810" y2="142"/>
+  <text class="code" x="640" y="158">base_size</text>
+  <text class="hot" x="800" y="158">4</text>
+  <line class="row" x1="630" y1="164" x2="810" y2="164"/>
+  <text class="code" x="640" y="180">st</text>
+  <text class="dim" x="800" y="180">NULL</text>
+  <path class="flow" d="M218,136 L322,136" marker-end="url(#g)"/>
+  <text class="fn" x="270.0" y="128" text-anchor="middle">type_base</text>
+  <text class="note" x="270.0" y="154" text-anchor="middle">* で 1 段外す</text>
+  <path class="flow" d="M518,136 L622,136" marker-end="url(#g)"/>
+  <text class="fn" x="570.0" y="128" text-anchor="middle">member_of</text>
+  <text class="note" x="570.0" y="154" text-anchor="middle">val を引く</text>
+  <rect class="st" x="310" y="224" width="220" height="80"/>
+  <text class="head" x="320" y="241">struct Node（Struct）</text>
+  <line class="row" x1="310" y1="248" x2="530" y2="248"/>
+  <text class="code" x="320" y="264">members</text><text class="val" x="520" y="264">val, next_node</text>
+  <line class="row" x1="310" y1="270" x2="530" y2="270"/>
+  <text class="code" x="320" y="286">val の型</text><text class="val" x="520" y="286">int（base_size 4）</text>
+  <path class="link" d="M198,175 L224,175 L224,264 L308,264" marker-end="url(#o)"/>
+  <path class="link" d="M494,179 L494,222" marker-end="url(#o)"/>
+  <text class="note" x="502" y="215">同じ Struct を指す</text>
+  <path class="flow" d="M532,282 L720.0,282 L720.0,192" marker-end="url(#g)" stroke-dasharray="4 3"/>
+  <text class="note" x="728.0" y="254">val の型を返す</text>
+  <rect class="panel" x="10" y="336" width="820" height="140" rx="6"/>
+  <text class="head" x="24" y="358">第7章まで: サイズだけを写して作り直す</text>
+  <rect class="typeng" x="330" y="368" width="180" height="92"/>
+  <text class="head" x="340" y="385">*p の型（第7章）</text>
+  <line class="row" x1="330" y1="392" x2="510" y2="392"/>
+  <text class="code" x="340" y="408">is_pointer</text>
+  <text class="val" x="500" y="408">0</text>
+  <line class="row" x1="330" y1="414" x2="510" y2="414"/>
+  <text class="code" x="340" y="430">base_size</text>
+  <text class="dim" x="500" y="430">0</text>
+  <line class="row" x1="330" y1="436" x2="510" y2="436"/>
+  <text class="code" x="340" y="452">st</text>
+  <text class="bad" x="500" y="452">NULL</text>
+  <text class="note" x="40" y="413">p の型（上と同じ）</text>
+  <path class="flow" d="M218,408 L322,408" marker-end="url(#g)"/>
+  <text class="fn" x="270.0" y="400" text-anchor="middle">*（第7章）</text>
+  <text class="note" x="270.0" y="426" text-anchor="middle">calloc して</text>
+  <text class="note" x="270.0" y="442" text-anchor="middle">base_size だけ写す</text>
+  <text class="ngt" x="530" y="402">st が落ちるので、.val の左側が</text>
+  <text class="ngt" x="530" y="420">どの構造体か分からない</text>
+  <text class="ngt" x="530" y="438">（member_of が val を引けない）</text>
+</svg>
