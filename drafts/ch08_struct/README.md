@@ -36,8 +36,8 @@
 - 8.2.3 の [images/fig-8-14.svg](images/fig-8-14.svg): `(*p).x` と `p->x` が同じ木になることを、左右に並べて「＝」で示す。どちらも `MEMBER .x` → `UNARY *` → `IDENT p`。右の `UNARY *` には「-> から作る *p」と注記
 - 8.2.4 の [images/fig-8-15.svg](images/fig-8-15.svg): `struct Node *p;` のとき `expr_type` が返す型。上の段（第8章）は `p` の型 →（`type_base`）→ `*p` の型 →（`member_of`）→ `(*p).val` の型で、`p` と `*p` の型の `st` が同じ `Struct Node` を指す。下の段（第7章）は `*p` の型の `st` が NULL になり、`val` を引けない。`tools/gen_types_ch08.py` で描いた
 - 8.2.5 の [images/fig-8-16.svg](images/fig-8-16.svg): `(*p).val` を `gen_addr` に渡したとき。左に木（`MEMBER .val` → `UNARY *` → `IDENT p`）を描き、`node`（引数、木の根）と `node->lhs`（`UNARY *` から下の部分木 = `*p`）を指す。右に `gen_addr` の中の 3 段（`member_of` で `val` を引く、`gen_addr(node->lhs)` で `%rax = p`、offset 0 なので `addq` なし）。`tools/gen_types_ch08.py` で描いた
-- 8.2.5 の [images/fig-8-17.svg](images/fig-8-17.svg): `b.name[1]` の AST。`INDEX` が根で、`lhs` が `MEMBER .name`（その下に `IDENT b`）、`rhs` が `INT_LIT 1`
-- 8.2.5 の [images/fig-8-18.svg](images/fig-8-18.svg): `b.name[1]` を値として読むときの `gen_expr` の呼び出し木。`gen_expr(INDEX)` → `gen_addr(INDEX)` → `gen_expr(MEMBER .name)`（配列なので load せずに返る）→ 添字を足す → 最後に `emit_load` で 1 回だけ読む。各呼び出しの横に、出る命令と `%rax` の中身
+- 8.2.5 の参考の [images/fig-8-17.svg](images/fig-8-17.svg): `b.name[1]` の AST。`INDEX` が根で、`lhs` が `MEMBER .name`（その下に `IDENT b`）、`rhs` が `INT_LIT 1`
+- 8.2.5 の参考の [images/fig-8-18.svg](images/fig-8-18.svg): `b.name[1]` を値として読むときの `gen_expr` の呼び出し木。`gen_expr(INDEX)` → `gen_addr(INDEX)` → `gen_expr(MEMBER .name)`（配列なので load せずに返る）→ 添字を足す → 最後に `emit_load` で 1 回だけ読む。各呼び出しの横に、出る命令と `%rax` の中身
 - 8.2.6 の [images/fig-8-19.svg](images/fig-8-19.svg): `p->val` を `gen_addr` に渡したときの呼び出し経路。`gen_addr(MEMBER)` → `gen_addr(UNARY *)` → `gen_expr(IDENT p)`、最後にオフセットを足す
 - 8.2.6 の [images/fig-8-20.svg](images/fig-8-20.svg): `p->s[3].a->q` の AST（`MEMBER .q` → `UNARY *` → `MEMBER .a` → `INDEX` → `MEMBER .s` → `UNARY *` → `IDENT p`）。各ノードの横に、出る命令（`addq`、添字の計算、load）を書いた。`->` から作った `UNARY *` は赤
 - 8.3.2 の [images/fig-8-21.svg](images/fig-8-21.svg): `struct Node n[3]` の配置。`n + 0` と `n + 1` が 16 バイト（1 要素ぶん）離れたところを指す。

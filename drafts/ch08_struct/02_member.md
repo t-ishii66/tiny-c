@@ -328,7 +328,15 @@ static void gen_expr(Node *node) {
 }
 ```
 
-途中の `if` は、配列のメンバのためにある。
+代入 `p.y = 4;`（8.2.2）のほうは、**新しいコードが 1 行も要らない**。6.2.5 の `NODE_ASSIGN` は左辺を `gen_addr` に任せているので、`gen_addr` に `NODE_MEMBER` を足した時点で、`p.y` は代入の左辺にも書けるようになっている。`&p.y` も同じ理由で動く。
+
+| 書き方 | 経路 | 結果 |
+|--------|------|------|
+| `p.y = 4;`（lvalue） | `NODE_ASSIGN` → `gen_addr(MEMBER)` | `&p + 8` に store |
+| `return p.y;`（rvalue） | `gen_expr(MEMBER)` → `gen_addr(MEMBER)` + load | `&p + 8` から load |
+| `&p.y` | `UNARY &` → `gen_addr(MEMBER)` | `&p + 8` そのもの |
+
+足したコードは、これで全部だ。残るのは、`gen_expr` の途中の `if` だ。この `if` は、配列のメンバのためにある。
 
 `struct Buf { int len; char name[8]; }` の `name` は、8 個の `char` を並べた配列だ。では、`b.name` を値として読んだら、何が返るべきか。C の約束では、配列は式の中で **先頭要素のアドレス** に変わる。これを **decay** と呼ぶ（6.2.6.1）。`b.name` の値は、「`name` に入っている 8 文字」ではなく、「`b.name[0]` のアドレス」だ。
 
@@ -357,64 +365,34 @@ static void gen_expr(Node *node) {
 
 `int a[3];` の `a` を値として読むと、第6章から `&a[0]` が返っていた。配列のメンバでも同じことをしているだけだ。
 
-### `b.name[1]` の `[1]` はどう処理されるか
-
-では、`b.name[1]` のように、decay した `b.name` に添字を付けたときは、どう動くのか。ただの変数 `x` なら `gen_expr` に load があるのに、`b.name` では load しない。`[1]` の部分は何か違う処理をするのだろうか。
-
-結論から言うと、違う処理はしていない。`[1]` も「rvalue = lvalue + load」のとおりに処理され、**load は `[1]`（`INDEX`）の段で 1 回だけ** 行われる。`b.name` の段で load しないのは、そこが「値」ではなく、`[1]` の **ベースのアドレス** として使われるからだ。
-
-`return b.name[1];` の `b.name[1]` を AST にすると、`INDEX` が根で、その左側が `MEMBER .name` になる。
-
-![b.name[1] の AST: INDEX が根で、lhs が MEMBER .name（その下に IDENT b）、rhs が INT_LIT 1](images/fig-8-17.svg)
-
-`return` は値が欲しいので、`gen_expr` をこの木の根 `INDEX` に対して呼ぶ。そこから先の呼び出しは、次のように進む。
-
-![b.name[1] の gen_expr の呼び出し木: gen_expr(INDEX) が gen_addr(INDEX) を呼び、その中で gen_expr(MEMBER .name) が gen_addr(MEMBER .name) でアドレスを求め、配列なので load せずに返る。添字を足して &b.name[1] を求め、最後に emit_load で 1 回だけ読む](images/fig-8-18.svg)
-
-1. **`gen_expr(INDEX)`**: 6.2.6.3 の `NODE_INDEX` は、`gen_addr(node)` で `&b.name[1]` を求めてから、`emit_load` で読む。「rvalue = lvalue + load」の形そのものだ。
-2. **`gen_addr(INDEX)`**: 6.2.4.3 の `NODE_INDEX` は、「ベースのアドレス + 添字 × 要素サイズ」を計算する。左側が変数名ではないので、ベースは `gen_expr(node->lhs)` で求める。
-3. **`gen_expr(MEMBER .name)`**: 8.2.5 の `NODE_MEMBER` の case だ。`gen_addr` で `&b.name` を求め、配列なので `if` で load せずに返る。これで `%rax` に、ベースとして欲しかった `b.name[0]` のアドレスが入る。
-4. 戻った `gen_addr(INDEX)` が、添字 1 × 要素サイズ 1 を足して、`%rax` = `&b.name[1]` にする。
-5. 戻った `gen_expr(INDEX)` が、最後に `emit_load` で 1 バイト読む。
-
-ただの変数と並べると、違いがはっきりする。
-
-| 式 | 値（`gen_expr`）の作り方 | load の回数と場所 |
-|----|--------------------------|-------------------|
-| `x` | `gen_addr(x)` ＋ load | 1 回（`x` の段） |
-| `b.name[1]` | `gen_addr(b.name[1])` ＋ load | 1 回（`[1]` の段） |
-| └ その中の `b.name` | `gen_addr(b.name)` だけ | 0 回（ベースのアドレスとして使う） |
-
-`x` も `b.name[1]` も、外から見れば「アドレスを求めて 1 回読む」という同じ形だ。違うのは、`b.name[1]` では、アドレスを求める途中で `b.name` が出てくることだけだ。そこで欲しいのは「`name` の中身」ではなく「`name` がある場所」なので、読まない。これは第6章の `int a[3];` の `a[1]` と同じ構造で、そこでもベースの `a` はアドレスのまま使い、最後に `[1]` の段で 1 回だけ読んでいた。
-
-出てくるアセンブリと、呼び出しの対応は次のとおりだ（`b` は `-16(%rbp)` から 16 バイト、`name` のオフセットは 8）。
-
-```asm
-  leaq -16(%rbp), %rax    # 3. gen_addr(MEMBER .name): %rax = &b
-  addq $8, %rax           #    %rax = &b.name（= &b.name[0]）。配列なので load せずに返る
-  pushq %rax              # 2. gen_addr(INDEX): ベースを退避
-  movl $1, %eax           #    添字 1
-  movslq %eax, %rax       #    要素サイズは 1（char）なので、imulq はない
-  popq %rcx
-  addq %rcx, %rax         # 4. %rax = &b.name[1]
-  movsbl (%rax), %eax     # 5. gen_expr(INDEX) の emit_load: b.name[1] を 1 バイト読む
-```
-
-load（`movsbl`）は最後の 1 行だけだ。`b.name + 1` や `printf("%s", b.name)` でも同じで、どれも `b.name` の値として先頭要素のアドレスを受け取り、それをアドレスとして使う。「配列の値は、先頭要素のアドレス」という約束の上に、すべてが乗っている。
-
 もし `if` がなくて load してしまうと、`name` の先頭 8 バイト（`'h'`、`'i'`、`0`、… という文字の並び）を 1 つのアドレスとして読み込み、でたらめな場所をベースにしてしまう。そもそも `value_size` は配列を受け付けない（8.2.4）ので、`if` は `emit_load(value_size(…))` の手前で返る必要がある。
 
 逆に、配列のメンバへの代入 `b.name = "hi";` は、`NODE_ASSIGN` が `value_size` に配列の型を渡すので、そこで止まる（8.2.4）。配列は「読むと先頭要素のアドレスになり、丸ごとは書き込めない」。これも C と同じだ。
 
-代入 `p.y = 4;`（8.2.2）のほうは、**新しいコードが 1 行も要らない**。6.2.5 の `NODE_ASSIGN` は左辺を `gen_addr` に任せているので、`gen_addr` に `NODE_MEMBER` を足した時点で、`p.y` は代入の左辺にも書けるようになっている。`&p.y` も同じ理由で動く。
+### 参考: `b.name[1]` は、どこで読むか
 
-| 書き方 | 経路 | 結果 |
-|--------|------|------|
-| `p.y = 4;`（lvalue） | `NODE_ASSIGN` → `gen_addr(MEMBER)` | `&p + 8` に store |
-| `return p.y;`（rvalue） | `gen_expr(MEMBER)` → `gen_addr(MEMBER)` + load | `&p + 8` から load |
-| `&p.y` | `UNARY &` → `gen_addr(MEMBER)` | `&p + 8` そのもの |
+`gen_expr` の `case NODE_MEMBER` は、配列のメンバ `b.name` を読まずに、アドレスのまま返す（上の `if`）。では、`b.name[1]` と添字を付けたとき、値はどこで読むのか。`return b.name[1];` で考える。`return` は値が欲しいので、`b.name[1]` は値として読まれる。`b.name[1]` を AST にすると、`INDEX` が根で、その左側が `MEMBER .name` になる。
 
-足したコードは、これで全部だ。
+![b.name[1] の AST: INDEX が根で、lhs が MEMBER .name（その下に IDENT b）、rhs が INT_LIT 1](images/fig-8-17.svg)
+
+load は、いちばん外側の `[1]`（`INDEX`）の段で 1 回だけだ。`b.name` は `[1]` のベースのアドレスとして使うので、読まない。
+
+![b.name[1] の gen_expr の呼び出し木: gen_expr(INDEX) が gen_addr(INDEX) を呼び、その中で gen_expr(MEMBER .name) が gen_addr(MEMBER .name) でアドレスを求め、配列なので load せずに返る。添字を足して &b.name[1] を求め、最後に emit_load で 1 回だけ読む](images/fig-8-18.svg)
+
+出てくるアセンブリは次のとおりだ（`b` は `-16(%rbp)` から 16 バイト、`name` のオフセットは 8）。
+
+```asm
+  leaq -16(%rbp), %rax    # gen_addr(MEMBER .name): %rax = &b
+  addq $8, %rax           #   %rax = &b.name。配列なので load せずに返る
+  pushq %rax              # gen_addr(INDEX): ベースを退避
+  movl $1, %eax           #   添字 1
+  movslq %eax, %rax       #   要素サイズは 1（char）なので imulq はない
+  popq %rcx
+  addq %rcx, %rax         #   %rax = &b.name[1]
+  movsbl (%rax), %eax     # gen_expr(INDEX) の emit_load(1): ここで 1 回だけ読む
+```
+
+第6章の `int a[3];` の `a[1]` と同じ形だ。ベースの `a` はアドレスのまま使い、`[1]` の段で 1 回だけ読んでいた。
 
 ## 8.2.6 ほかの書き方は、既存の仕組みで動く
 
