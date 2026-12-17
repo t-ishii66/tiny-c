@@ -253,18 +253,9 @@ static void gen_addr(Node *node) {
         /* &a[i] = (base address of a) + i * elem_size */
         Type *t = expr_type(node->lhs);
         int es = elem_size(t);
-        /* Get base address: for arrays, gen_addr of IDENT (the array storage);
-           for pointers, gen_expr of IDENT (the address it holds). */
-        Node *base = node->lhs;
-        if (base->kind == NODE_IDENT) {
-            LVar *v = find_var(base->name);
-            if (v && v->type && v->type->is_array)
-                gen_addr(base);          /* array decays to its address */
-            else
-                gen_expr(base);          /* pointer: load its value (address) */
-        } else {
-            gen_expr(base);
-        }
+        /* Base address = value of lhs: an array decays to its address,
+           a pointer holds one. */
+        gen_expr(node->lhs);
         emit_push();                     /* save base */
         gen_expr(node->rhs);             /* %eax = i */
         fprintf(out, "  movslq %%eax, %%rax\n");          /* sign-extend to 64-bit */

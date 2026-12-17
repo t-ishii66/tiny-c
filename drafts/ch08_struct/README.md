@@ -36,9 +36,8 @@
 - 8.2.3 の [images/fig-8-14.svg](images/fig-8-14.svg): `(*p).x` と `p->x` が同じ木になることを、左右に並べて「＝」で示す。どちらも `MEMBER .x` → `UNARY *` → `IDENT p`。右の `UNARY *` には「-> から作る *p」と注記
 - 8.2.4 の [images/fig-8-15.svg](images/fig-8-15.svg): `struct Node *p;` のとき `expr_type` が返す型。上の段（第8章）は `p` の型 →（`type_base`）→ `*p` の型 →（`member_of`）→ `(*p).val` の型で、`p` と `*p` の型の `st` が同じ `Struct Node` を指す。下の段（第7章）は `*p` の型の `st` が NULL になり、`val` を引けない。`tools/gen_types_ch08.py` で描いた
 - 8.2.5 の [images/fig-8-16.svg](images/fig-8-16.svg): `(*p).val` を `gen_addr` に渡したとき。左に木（`MEMBER .val` → `UNARY *` → `IDENT p`）を描き、`node`（引数、木の根）と `node->lhs`（`UNARY *` から下の部分木 = `*p`）を指す。右に `gen_addr` の中の 3 段（`member_of` で `val` を引く、`gen_addr(node->lhs)` で `%rax = p`、offset 0 なので `addq` なし）。`tools/gen_types_ch08.py` で描いた
-- 8.2.6 の [images/fig-8-17.svg](images/fig-8-17.svg): `p->val` を `gen_addr` に渡したときの呼び出し経路。`gen_addr(MEMBER)` → `gen_addr(UNARY *)` → `gen_expr(IDENT p)`、最後にオフセットを足す
-- 8.2.6 の [images/fig-8-18.svg](images/fig-8-18.svg): `p->s[3].a->q` の AST（`MEMBER .q` → `UNARY *` → `MEMBER .a` → `INDEX` → `MEMBER .s` → `UNARY *` → `IDENT p`）。各ノードの横に、出る命令（`addq`、添字の計算、load）を書いた。`->` から作った `UNARY *` は赤
-- 8.3.2 の [images/fig-8-19.svg](images/fig-8-19.svg): `struct Node n[3]` の配置。`n + 0` と `n + 1` が 16 バイト（1 要素ぶん）離れたところを指す。
+- 8.2.6 の [images/fig-8-17.svg](images/fig-8-17.svg): `p->s[3].a->q` の AST（`MEMBER .q` → `UNARY *` → `MEMBER .a` → `INDEX` → `MEMBER .s` → `UNARY *` → `IDENT p`）。各ノードの横に、出る命令（`addq`、添字の計算、load）を書いた。`->` から作った `UNARY *` は赤
+- 8.3.2 の [images/fig-8-18.svg](images/fig-8-18.svg): `struct Node n[3]` の配置。`n + 0` と `n + 1` が 16 バイト（1 要素ぶん）離れたところを指す。
 
 SVG の図の値（サイズ、オフセット、`base_size`、`st` の指す先）は、試作の parser に読ませた直後のデータ構造を出力して確かめた。
 
@@ -56,7 +55,7 @@ SVG の図の値（サイズ、オフセット、`base_size`、`st` の指す先
 
 ## 2. ソースの規模
 
-`src/` は、`steps/ch07/src/` に次の 4 つを足したもの。
+`src/` は、`steps/ch07/src/` に次の 5 つを足したもの。
 
 | 変更 | 中身 |
 |------|------|
@@ -64,6 +63,7 @@ SVG の図の値（サイズ、オフセット、`base_size`、`st` の指す先
 | 64 ビットの比較 | `emit_compare` の `cmpq`、`emit_cmp_zero`（`if` / `while` / `!`） |
 | 構造体 | 8.1〜8.2 のとおり |
 | AST の最適化 | `optimize_ast` に `NODE_MEMBER` を足す（8.4.5） |
+| 添字のベース | `gen_addr` の `NODE_INDEX` が、ベースを `gen_expr(node->lhs)` の 1 行で求める（配列は decay、ポインタはその値）。第6章の試作 `drafts/ch06_decay/` の変更と同じで、出るアセンブリは変わらない。本編では第6章・第7章の側を直すので、第8章の差分ではなくなる（下の差分の行数は、この変更を入れる前に数えたもの） |
 
 `steps/ch07/src/` との差分（空行を除く）:
 
@@ -132,7 +132,7 @@ SVG の図の値（サイズ、オフセット、`base_size`、`st` の指す先
   - **`test/cases/06_ptr_arith_error.c` の扱い（本編に入れるときに決める）**: 第7章までの `tinyc` ではエラーになることを確かめるテストだが、第8章の `tinyc` ではポインタ算術が動くのでエラーにならない。トップの `make test` は第7章のままにするので、今は問題ない。第8章のテストを `make test` に混ぜるなら、このテストを消すか、第7章までの `tinyc` だけで走らせるかを決める。
 - **構造体の配置**: メンバは 8 バイトの区画に置く（ローカル変数を 8 バイトずつ置く第3章の割り切りと同じ）。gcc（System V AMD64 ABI）の配置とは違い、たとえば `struct Point` は gcc では 8 バイト、tiny-c では 16 バイトになる。tiny-c は構造体を外部の関数に渡せないので、配置が gcc と違っても困らない。8 バイトの区画はどの型の区切り（1、4、8）の倍数でもあるので、メンバは自然に揃う。アラインメントの話は 8.1.1 の Tips で、第5章の「`%rsp` を揃えないと `printf` が落ちる」につなげて紹介するだけにした。ABI どおりの配置（型ごとのアラインメント、規則 3 つ）で書いた版は、コミット `0bdb5d2` にある。
 - **グローバル変数の揃え方**: 第8章の差分として、`.bss` の各変数の前に `.align 8` を出すようにした（8.4.4）。これで `char c; struct Point g;` の `g` も 8 の倍数の番地から始まる（試作で確かめた）。第6章・第7章のグローバル変数は `.align` なしのまま。第6章で入れるかどうかは、本編に入れるときに決める。
-- **図**: 19 枚とも SVG にした（8.1.1 に 2 枚、8.1.2 に 2 枚、8.1.5 に 1 枚、8.1.6 に 3 枚、8.1.7 に 1 枚、8.2.1 に 2 枚、8.2.3 に 3 枚、8.2.4、8.2.5、8.2.6 に 2 枚、8.3.2。8.2.3 と 8.2.6 の木構造図 4 枚は `tools/gen_trees_ch08.py` で描いた（本編の `tools/diagrams/gen_trees.py` の描画関数をそのまま使うので、見た目は本編の木構造図と同じ）。組み立ての 3 枚は、生成スクリプトで fig-8-4 と同じ配置に描いた。日本語版のみ。英語版は `translate_svgs.py` の対応表に英訳を足せば作れる）。本編に入れるときは、置き場所を `docs/images/diagrams/{jp,en}/` に移す。ファイル名は第8章の番号（`fig-8-*.svg`）に付け替え済みで、第7章の図（`fig-7-*.svg`）とは重ならない。
+- **図**: 18 枚とも SVG にした（8.1.1 に 2 枚、8.1.2 に 2 枚、8.1.5 に 1 枚、8.1.6 に 3 枚、8.1.7 に 1 枚、8.2.1 に 2 枚、8.2.3 に 3 枚、8.2.4、8.2.5、8.2.6、8.3.2。8.2.3 と 8.2.6 の木構造図 4 枚は `tools/gen_trees_ch08.py` で描いた（本編の `tools/diagrams/gen_trees.py` の描画関数をそのまま使うので、見た目は本編の木構造図と同じ）。組み立ての 3 枚は、生成スクリプトで fig-8-4 と同じ配置に描いた。日本語版のみ。英語版は `translate_svgs.py` の対応表に英訳を足せば作れる）。本編に入れるときは、置き場所を `docs/images/diagrams/{jp,en}/` に移す。ファイル名は第8章の番号（`fig-8-*.svg`）に付け替え済みで、第7章の図（`fig-7-*.svg`）とは重ならない。
 - **英語版**: まだない。
 - **章の表紙の画像**（`![](../../images/img-N.png)`）は付けていない。
 

@@ -1,9 +1,11 @@
 """Figures for the 6.2.6.1 draft (array decay).
 
 Usage: python3 drafts/ch06_decay/tools/gen_figs_ch06.py
-Writes drafts/ch06_decay/images/fig-6-3.svg and fig-6-4.svg (Japanese only).
-fig-6-4 reuses the outline-tree helper of tools/diagrams/gen_trees.py, so it
-looks like the call-path figures fig-6-1 and fig-6-2.
+Writes drafts/ch06_decay/images/fig-6-1.svg, fig-6-3.svg, fig-6-4.svg and
+fig-6-5.svg (Japanese only). The tree figures reuse the helpers of
+tools/diagrams/gen_trees.py, so they look like the call-path figures of the
+main docs. fig-6-1 replaces the main docs' fig-6-1: NODE_INDEX now gets its
+base with gen_expr(lhs), so an array base goes through the decay branch.
 """
 import os, sys
 
@@ -83,8 +85,8 @@ a('</svg>')
 open(os.path.join(OUTDIR, 'fig-6-3.svg'), 'w', encoding='utf-8').write('\n'.join(o) + '\n')
 print('wrote fig-6-3.svg', W, H)
 
-# ---------------------------------------------------------------- fig-6-4
-# int *p = a; : gen_expr(IDENT a) stops after gen_addr, and that address is stored.
+# ---------------------------------------------------------------- fig-6-1
+# a[i] = ... : NODE_INDEX gets the base with gen_expr(IDENT a), which decays.
 SRC = os.path.join(ROOT, 'tools', 'diagrams', 'gen_trees.py')
 code = open(SRC, encoding='utf-8').read()
 code = code[:code.index('# ================================================================ figures')]
@@ -93,6 +95,24 @@ g = {'__file__': SRC, '__name__': 'gen_trees_helpers'}
 exec(compile(code, SRC, 'exec'), g)
 g['OUT'] = OUTDIR
 N, outline_panel, compose = g['N'], g['outline_panel'], g['compose']
+
+compose('fig-6-1.svg', [outline_panel(
+    N('gen_stmt(EXPR_STMT)', children=[
+        N('gen_expr(NODE_ASSIGN)', 'op', note='入口', children=[
+            N('gen_addr(node->lhs)', note='lhs = NODE_INDEX(a, i)', children=[
+                N('case NODE_INDEX', 'hot', note='★ 6.2.4.3 に到達', children=[
+                    N('gen_expr(IDENT a)', 'leaf', note='ベース。配列なので decay して &a[0]（6.2.6.1）'),
+                    N('gen_expr(IDENT i)', 'leaf'),
+                    N('imulq $4, %rax', 'hot', note='スケーリング！'),
+                    N('addq', 'leaf', note='%rax = &a[i]'),
+                ]),
+            ]),
+            N('… store', 'leaf'),
+        ]),
+    ]), note_x=330)])
+
+# ---------------------------------------------------------------- fig-6-4
+# int *p = a; : gen_expr(IDENT a) stops after gen_addr, and that address is stored.
 
 compose('fig-6-4.svg', [outline_panel(
     N('gen_stmt(VAR_DECL p)', 'op', note='int *p = a; を処理する', children=[
@@ -106,11 +126,12 @@ compose('fig-6-4.svg', [outline_panel(
     caption='gen_expr(IDENT a) は gen_addr で終わる。そのアドレスが、そのまま p に入る')
 
 # ---------------------------------------------------------------- fig-6-5
-# a[1]: gen_expr is called on the INDEX root; IDENT a only hands over the base address.
+# a[1]: gen_expr is called on the INDEX root; the parent INDEX asks IDENT a for
+# its value, gets &a[0] (decay), adds 1 x 4 and does the one load itself.
 tree_panel = g['tree_panel']
 compose('fig-6-5.svg', [
     tree_panel(N('INDEX', 'op', note='gen_expr はここ（根）に対して呼ばれる。最後に load して a[1] の値', children=[
-        N('IDENT a', 'leaf', edge='lhs', note='ベースのアドレス &a[0] を渡すだけ'),
+        N('IDENT a', 'leaf', edge='lhs', note='INDEX が gen_expr で値を求める。decay で &a[0] が返る（読まない）'),
         N('INT_LIT 1', 'leaf', edge='rhs', note='添字の値 1'),
     ]), title='return a[1]; の a[1]'),
-], caption='a は途中でアドレスを渡す部品。&a[0] + 1 × 4 = &a[1] を求め、最後に INDEX の段で読む')
+], caption='a の段では読まない。親の INDEX が &a[0] + 1 × 4 = &a[1] を求め、自分の段で読む')

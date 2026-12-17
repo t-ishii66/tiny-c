@@ -135,18 +135,8 @@ compose_equal('fig-8-14.svg', [
     ]), title='p->x と書いたとき'),
 ], caption='-> 専用のノードはない。parser は p->x から、(*p).x と同じ木を作る')
 
-# 8.2.6: how gen_addr walks p->val, which the parser turned into (*p).val
-compose('fig-8-17.svg', [outline_panel(
-    N('gen_addr(MEMBER .val)', 'op', note='8.2.5 の case NODE_MEMBER', children=[
-        N('gen_addr(UNARY *)', note="6.2.4.2 の case NODE_UNARY '*'", children=[
-            N('gen_expr(IDENT p)', 'leaf', note='「*p のアドレスは p の値」 %rax = p'),
-        ]),
-        N('addq $offset, %rax', 'hot', note='val は 0 なので出ない。next_node なら addq $8'),
-    ]), note_x=250)],
-    caption='-> のための新しいコードはない。8.2.5 の . と、第6章の * が順に働くだけ')
-
 # 8.2.6: a tangled expression is still "address arithmetic + a load per ->"
-compose('fig-8-18.svg', [outline_panel(
+compose('fig-8-17.svg', [outline_panel(
     N('MEMBER .q', 'op', note='.q  … addq なし（q のオフセット 0）。最後に値を load', children=[
         N('UNARY *', 'hot', note='2 つめの -> の *  … a の値を load（*x のアドレスは x の値）', children=[
             N('MEMBER .a', 'op', note='.a  … addq $8', children=[
