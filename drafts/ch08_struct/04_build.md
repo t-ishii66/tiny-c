@@ -8,7 +8,7 @@
 | `parser.y` | 構造体の定義と、`struct S` / `struct S *` の型（8.1.4）。`primary` に `.` と `->` の 2 行、添字の左側を `primary` に（8.2.3） | 26 | 8 |
 | `ast.h` | `Type.st`、`Struct`、`Member`（8.1.2）と、`NODE_MEMBER`（8.2.3） | 32 | 3 |
 | `ast.c` | 構造体の表と、オフセットを決める `define_struct`（8.1.5〜8.1.8）。`round_up_8` を `codegen.c` から移す | 96 | 5 |
-| `codegen.c` | `s.x` のアドレス（8.2 節）。**ポインタ算術**（8.3.3、8.3.4）。**ポインタの比較を 64 ビットに**（8.3.5）。構造体を丸ごと値として使う式はエラー（8.2.4） | 145 | 49 |
+| `codegen.c` | `s.x` のアドレス（8.2 節）。**ポインタ算術**（8.3.3、8.3.4）。**ポインタの比較を 64 ビットに**（8.3.5）。構造体を丸ごと値として使う式はエラー（8.2.4）。グローバル変数に `.align 8`（8.4.4） | 146 | 49 |
 | `optimize.c` | `s.x` の中にある添字やポインタの式も畳み込む（8.4.5） | 5 | 0 |
 | `main.c` / `Makefile` | 変更なし | 0 | 0 |
 
@@ -78,15 +78,16 @@ Node *new_member_ref(Node *lhs, char *name);  /* NODE_MEMBER（追加） */
 
 `ast.c` の追加の大半は、8.1.5 の `get_struct`、8.1.6 の `define_struct`（`add_local` と同じ `round_up_8` で、メンバを 8 バイトの区画に置く）と `elem_size`、8.1.8 の `require_defined` だ。`type_struct` は `base_size` を設定せず、`type_size` も `elem_size` を通す（8.1.6）。`--dump-ast` も `MEMBER .x` と `struct S*` を表示するようにした。
 
-## 8.4.4 codegen.c — 3 つの変更
+## 8.4.4 codegen.c — 4 つの変更
 
-`codegen.c` の変更は、目的で 3 つに分かれる。
+`codegen.c` の変更は、目的で 4 つに分かれる。
 
 | 目的 | 中身 | 説明 |
 |------|------|------|
 | 構造体 | `NODE_MEMBER` の `gen_addr` / `gen_expr` / `expr_type`、`member_of`、`expr_type` の `*` と `[]` が構造体の情報を引き継ぐ修正、`value_size`（構造体を丸ごと読み書きする式と、配列への代入を止める）、配列のメンバの decay、値渡しの引数のエラー | 8.2 |
 | ポインタ算術 | `gen_ptr_arith`、`gen_ptr_diff`、`expr_type` の `NODE_BINARY` | 8.3.3、8.3.4 |
 | 64 ビットの比較 | `emit_compare` に `cmpq`、`emit_cmp_zero`（`if` / `while` / `!`） | 8.3.5 |
+| グローバル変数の揃え方 | `.bss` の各変数の前に `.align 8` | この項 |
 
 既存のコードを書き換えたのは、次の箇所だ（新しい関数の中身は、8.2 節と 8.3 節で見た）。
 
@@ -136,6 +137,19 @@ for (NodeList *l = fn->params; l; l = l->next) {
 削除した行は、第7章まで残っていたポインタ算術のエラー（`gen_ptr_arith` の呼び出しに置き換えた）、`expr_type` の `&` / `*` / `[]`（`type_ptr_to` と `type_base` を使う形に書き直した）、load / store のサイズを `value_size` にまとめた箇所、比較の `cmpl` を `emit_compare` / `emit_cmp_zero` に置き換えた箇所だ。
 
 構造体のローカル変数も `add_local` がその場で確保し、大きさは `type_size`（構造体なら `st->size`）から決まる。兄弟ブロックでスロットを使い回す仕組み（7.3.5）も、そのまま構造体に働く。
+
+グローバル変数には、1 行だけ足した。第6章からのグローバル変数は、`.bss` に `.zero 型のサイズ` で詰めて並べていた（6.3.2）。そのままだと、`char c;` のすぐ後ろの `struct Point g;` は 8 の倍数でない番地から始まり、メンバも 8.1.1 の区画どおりには揃わない。そこで、各変数の前に `.align 8` を出し、ローカル変数やメンバと同じく、8 の倍数の番地から置く。
+
+```c
+/* tiny-c のソース（codegen.c） ── codegen 関数の中、.bss の出力 */
+    int sz = type_size(n->type);
+    fprintf(out, "  .align 8\n");                    /* 追加: 8 の倍数の番地から置く */
+    fprintf(out, "  .globl %s\n", n->name);
+    fprintf(out, "%s:\n", n->name);
+    fprintf(out, "  .zero %d\n", sz);
+```
+
+`.align 8` は、アセンブラに「次の位置を 8 の倍数まで進めよ」と指示する疑似命令だ。進めた分の隙間は使わない。
 
 完全版は `steps/ch08/src/codegen.c`。
 

@@ -1,21 +1,24 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 533 297" width="533" height="297" font-family="'Hiragino Sans','Hiragino Kaku Gothic ProN','Noto Sans JP','Yu Gothic',Meiryo,sans-serif" font-size="14" fill="#1a202c">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 612 215" width="612" height="215" font-family="'Hiragino Sans','Hiragino Kaku Gothic ProN','Noto Sans JP','Yu Gothic',Meiryo,sans-serif" font-size="14" fill="#1a202c">
 <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#4a5568"/></marker></defs>
-<rect width="533" height="297" fill="#ffffff"/>
-<text x="266.5" y="36.0" text-anchor="middle" font-size="13" font-weight="bold" fill="#2d3748">return b.name[1]; の b.name[1]</text>
-<line x1="266.5" y1="94.0" x2="211.2" y2="126.0" stroke="#4a5568" stroke-width="1.3"/>
-<line x1="266.5" y1="94.0" x2="342.9" y2="126.0" stroke="#4a5568" stroke-width="1.3"/>
-<text x="238.8" y="114.0" font-size="11" fill="#b86b14" text-anchor="middle" stroke="#ffffff" stroke-width="4" paint-order="stroke">lhs</text>
-<text x="304.7" y="114.0" font-size="11" fill="#b86b14" text-anchor="middle" stroke="#ffffff" stroke-width="4" paint-order="stroke">rhs</text>
-<rect x="235.3" y="48.0" width="62.3" height="28" rx="6" fill="#fff1dc" stroke="#dd8a2a" stroke-width="1.5"/>
-<text x="266.5" y="67.0" text-anchor="middle" font-family="SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13">INDEX</text>
-<text x="266.5" y="90.0" text-anchor="middle" font-size="11" fill="#4a5568">[1]</text>
-<line x1="211.2" y1="172.0" x2="211.2" y2="204.0" stroke="#4a5568" stroke-width="1.3"/>
-<rect x="151.8" y="126.0" width="118.7" height="28" rx="6" fill="#fff1dc" stroke="#dd8a2a" stroke-width="1.5"/>
-<text x="211.2" y="145.0" text-anchor="middle" font-family="SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13">MEMBER .name</text>
-<text x="211.2" y="168.0" text-anchor="middle" font-size="11" fill="#4a5568">b.name（配列のメンバ）</text>
-<rect x="172.0" y="204.0" width="78.4" height="28" rx="6" fill="#f4f6f8" stroke="#718096" stroke-width="1.5"/>
-<text x="211.2" y="223.0" text-anchor="middle" font-family="SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13">IDENT b</text>
-<rect x="295.7" y="126.0" width="94.5" height="28" rx="6" fill="#f4f6f8" stroke="#718096" stroke-width="1.5"/>
-<text x="342.9" y="145.0" text-anchor="middle" font-family="SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13">INT_LIT 1</text>
-<text x="20" y="281" font-size="12" fill="#4a5568">INDEX が根で、その左側（lhs）が MEMBER .name。b.name は [1] のベースになる</text>
+<rect width="612" height="215" fill="#ffffff"/>
+<path d="M32.0,48.0 L32.0,70.0 L54.0,70.0" fill="none" stroke="#a0aec0" stroke-width="1.3"/>
+<path d="M32.0,48.0 L32.0,142.0 L54.0,142.0" fill="none" stroke="#a0aec0" stroke-width="1.3"/>
+<path d="M66.0,84.0 L66.0,106.0 L88.0,106.0" fill="none" stroke="#a0aec0" stroke-width="1.3"/>
+<rect x="20.0" y="20.0" width="189.3" height="28" rx="6" fill="#fff1dc" stroke="#dd8a2a" stroke-width="1.5"/>
+<text x="30.0" y="39.0" font-family="SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13">gen_addr(MEMBER .val)</text>
+<line x1="213.3" y1="34.0" x2="269.0" y2="34.0" stroke="#e2e8f0" stroke-width="1" stroke-dasharray="2 3"/>
+<text x="275.0" y="38.0" font-size="12" fill="#4a5568">8.2.5 の case NODE_MEMBER</text>
+<rect x="54.0" y="56.0" width="157.0" height="28" rx="6" fill="#eef3fb" stroke="#4a6fa5" stroke-width="1.5"/>
+<text x="64.0" y="75.0" font-family="SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13">gen_addr(UNARY *)</text>
+<line x1="215.0" y1="70.0" x2="269.0" y2="70.0" stroke="#e2e8f0" stroke-width="1" stroke-dasharray="2 3"/>
+<text x="275.0" y="74.0" font-size="12" fill="#4a5568">6.2.4.2 の case NODE_UNARY '*'</text>
+<rect x="88.0" y="92.0" width="157.0" height="28" rx="6" fill="#f4f6f8" stroke="#718096" stroke-width="1.5"/>
+<text x="98.0" y="111.0" font-family="SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13">gen_expr(IDENT p)</text>
+<line x1="249.0" y1="106.0" x2="269.0" y2="106.0" stroke="#e2e8f0" stroke-width="1" stroke-dasharray="2 3"/>
+<text x="275.0" y="110.0" font-size="12" fill="#4a5568">「*p のアドレスは p の値」 %rax = p</text>
+<rect x="54.0" y="128.0" width="165.1" height="28" rx="6" fill="#fde8e8" stroke="#c53030" stroke-width="1.5"/>
+<text x="64.0" y="147.0" font-family="SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13">addq $offset, %rax</text>
+<line x1="223.1" y1="142.0" x2="269.0" y2="142.0" stroke="#e2e8f0" stroke-width="1" stroke-dasharray="2 3"/>
+<text x="275.0" y="146.0" font-size="12" fill="#c53030">val は 0 なので出ない。next_node なら addq $8</text>
+<text x="20" y="199" font-size="12" fill="#4a5568">-&gt; のための新しいコードはない。8.2.5 の . と、第6章の * が順に働くだけ</text>
 </svg>

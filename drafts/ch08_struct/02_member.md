@@ -338,61 +338,11 @@ static void gen_expr(Node *node) {
 
 足したコードは、これで全部だ。残るのは、`gen_expr` の途中の `if` だ。この `if` は、配列のメンバのためにある。
 
-`struct Buf { int len; char name[8]; }` の `name` は、8 個の `char` を並べた配列だ。では、`b.name` を値として読んだら、何が返るべきか。C の約束では、配列は式の中で **先頭要素のアドレス** に変わる。これを **decay** と呼ぶ（6.2.6.1）。`b.name` の値は、「`name` に入っている 8 文字」ではなく、「`b.name[0]` のアドレス」だ。
+`struct Buf { int len; char name[8]; }` の `name` のような配列のメンバは、配列の変数と同じく、値として読むと **先頭要素のアドレス** になる（decay）。`gen_addr` で求めた `&b.name` は、そのまま `&b.name[0]` なので、load をせずに返せばよい。なぜアドレスだけで終われるのかは、配列の変数とまったく同じ理屈で、6.2.6.1 で図を使って説明した。
 
-ここで、配列のアドレスと、その先頭要素のアドレスは同じ値になる。配列は要素を隙間なく並べたものなので、`b.name` の先頭は、そのまま `b.name[0]` の先頭でもある。だから、`gen_addr(node)` で求めた `&b.name` が、そのまま答えの「`b.name[0]` のアドレス」になる。あとは load をせずに返せばよい。これが `if` の中身だ。
+`b.name[1]` も、第6章の `a[1]` と同じ形で動く。`b.name` は `[1]` のベースのアドレスとして使われ、load は `[1]` の段で 1 回だけだ（6.2.6.3）。
 
-これは、第6章の配列の変数とまったく同じ扱いだ。
-
-```c
-/* tiny-c のソース（codegen.c） ── 第6章からある gen_expr の NODE_IDENT */
-static void gen_expr(Node *node) {
-    switch (node->kind) {
-    ...
-    case NODE_IDENT: {
-        LVar *v = find_var(node->name);
-        ...
-        if (v->type && v->type->is_array) {
-            gen_addr(node);               /* 配列の変数は、アドレスのまま（decay） */
-            return;
-        }
-        gen_addr(node);
-        emit_load(value_size(v->type));
-        return;
-    }
-    ...
-```
-
-`int a[3];` の `a` を値として読むと、第6章から `&a[0]` が返っていた。配列のメンバでも同じことをしているだけだ。
-
-もし `if` がなくて load してしまうと、`name` の先頭 8 バイト（`'h'`、`'i'`、`0`、… という文字の並び）を 1 つのアドレスとして読み込み、でたらめな場所をベースにしてしまう。そもそも `value_size` は配列を受け付けない（8.2.4）ので、`if` は `emit_load(value_size(…))` の手前で返る必要がある。
-
-逆に、配列のメンバへの代入 `b.name = "hi";` は、`NODE_ASSIGN` が `value_size` に配列の型を渡すので、そこで止まる（8.2.4）。配列は「読むと先頭要素のアドレスになり、丸ごとは書き込めない」。これも C と同じだ。
-
-### 参考: `b.name[1]` は、どこで読むか
-
-`gen_expr` の `case NODE_MEMBER` は、配列のメンバ `b.name` を読まずに、アドレスのまま返す（上の `if`）。では、`b.name[1]` と添字を付けたとき、値はどこで読むのか。`return b.name[1];` で考える。`return` は値が欲しいので、`b.name[1]` は値として読まれる。`b.name[1]` を AST にすると、`INDEX` が根で、その左側が `MEMBER .name` になる。
-
-![b.name[1] の AST: INDEX が根で、lhs が MEMBER .name（その下に IDENT b）、rhs が INT_LIT 1](images/fig-8-17.svg)
-
-load は、いちばん外側の `[1]`（`INDEX`）の段で 1 回だけだ。`b.name` は `[1]` のベースのアドレスとして使うので、読まない。
-
-![b.name[1] の gen_expr の呼び出し木: gen_expr(INDEX) が gen_addr(INDEX) を呼び、その中で gen_expr(MEMBER .name) が gen_addr(MEMBER .name) でアドレスを求め、配列なので load せずに返る。添字を足して &b.name[1] を求め、最後に emit_load で 1 回だけ読む](images/fig-8-18.svg)
-
-出てくるアセンブリは次のとおりだ（`b` は `-16(%rbp)` から 16 バイト、`name` のオフセットは 8）。
-
-```asm
-  leaq -16(%rbp), %rax    # gen_addr(MEMBER .name): %rax = &b
-  addq $8, %rax           #   %rax = &b.name。配列なので load せずに返る
-  pushq %rax              # gen_addr(INDEX): ベースを退避
-  movl $1, %eax           #   添字 1
-  movslq %eax, %rax       #   要素サイズは 1（char）なので imulq はない
-  popq %rcx
-  addq %rcx, %rax         #   %rax = &b.name[1]
-  movsbl (%rax), %eax     # gen_expr(INDEX) の emit_load(1): ここで 1 回だけ読む
-```
-
-第6章の `int a[3];` の `a[1]` と同じ形だ。ベースの `a` はアドレスのまま使い、`[1]` の段で 1 回だけ読んでいた。
+配列のメンバへの代入 `b.name = "hi";` は、`NODE_ASSIGN` が `value_size` に配列の型を渡すので、そこで止まる（8.2.4）。
 
 ## 8.2.6 ほかの書き方は、既存の仕組みで動く
 
@@ -402,7 +352,7 @@ load は、いちばん外側の `[1]`（`INDEX`）の段で 1 回だけだ。`b
 
 8.2.3 で見たとおり、`p->x` は parser が `(*p).x` と同じ木にする。`p->val` を `gen_addr` に渡すと、次の順に呼ばれる。
 
-![p->val の gen_addr の呼び出し経路: gen_addr(MEMBER .val) が gen_addr(UNARY *) を呼び、それが gen_expr(IDENT p) を呼ぶ。最後にオフセットを足す](images/fig-8-19.svg)
+![p->val の gen_addr の呼び出し経路: gen_addr(MEMBER .val) が gen_addr(UNARY *) を呼び、それが gen_expr(IDENT p) を呼ぶ。最後にオフセットを足す](images/fig-8-17.svg)
 
 1. `case NODE_MEMBER`（8.2.5）が `gen_addr(UNARY *)` を呼ぶ
 2. `case NODE_UNARY '*'`（6.2.4.2）は `gen_expr(p)` を呼ぶ ──「`*p` のアドレスは `p` の値」
@@ -468,7 +418,7 @@ int get(struct P *p) {
 
 `p` が指す `struct P` の、配列のメンバ `s` の 4 番目の要素の、ポインタのメンバ `a` が指す `struct Q` の、メンバ `q` の値だ。parser は `->` を `(*…).` に書き換えるので、AST には `.`（`MEMBER`）、`*`（`UNARY *`）、`[]`（`INDEX`）しか出てこない。
 
-![p->s[3].a->q の AST: MEMBER .q の下に UNARY *、MEMBER .a、INDEX、MEMBER .s、UNARY *、IDENT p と重なる。. と [] はアドレスの足し算、-> から作った UNARY * と最後の値で load](images/fig-8-20.svg)
+![p->s[3].a->q の AST: MEMBER .q の下に UNARY *、MEMBER .a、INDEX、MEMBER .s、UNARY *、IDENT p と重なる。. と [] はアドレスの足し算、-> から作った UNARY * と最後の値で load](images/fig-8-18.svg)
 
 `gen_expr` は、この木の上から「アドレスを求めて、値が要るなら読む」を繰り返す。使う規則は 2 つだけだ。
 

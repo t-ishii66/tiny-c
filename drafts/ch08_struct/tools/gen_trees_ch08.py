@@ -135,33 +135,8 @@ compose_equal('fig-8-14.svg', [
     ]), title='p->x と書いたとき'),
 ], caption='-> 専用のノードはない。parser は p->x から、(*p).x と同じ木を作る')
 
-# 8.2.5: the AST of b.name[1]
-compose('fig-8-17.svg', [tree_panel(
-    N('INDEX', 'op', note='[1]', children=[
-        N('MEMBER .name', 'op', note='b.name（配列のメンバ）', edge='lhs', children=[
-            N('IDENT b', 'leaf'),
-        ]),
-        N('INT_LIT 1', 'leaf', edge='rhs'),
-    ]), title='return b.name[1]; の b.name[1]')],
-    caption='INDEX が根で、その左側（lhs）が MEMBER .name。b.name は [1] のベースになる')
-
-# 8.2.5: the gen_expr call tree for b.name[1], with the instructions each call emits
-compose('fig-8-18.svg', [outline_panel(
-    N('gen_expr(INDEX)', 'op', note='値が欲しい（return するので）', children=[
-        N('gen_addr(INDEX)', note='まず &b.name[1] を求める（6.2.4.3）', children=[
-            N('gen_expr(MEMBER .name)', note='ベースのアドレスが欲しい', children=[
-                N('gen_addr(MEMBER .name)', 'leaf', note='leaq -16(%rbp) / addq $8  → %rax = &b.name'),
-                N('if (is_array) return;', 'hot', note='配列なので load せずに返る（decay）'),
-            ]),
-            N('gen_expr(INT_LIT 1)', 'leaf', note='movl $1 / movslq'),
-            N('ベース + 1 × 要素サイズ', 'leaf', note='addq  → %rax = &b.name[1]'),
-        ]),
-        N('emit_load(1)', 'hot', note='movsbl (%rax)  → b.name[1] の値。load はここで 1 回だけ'),
-    ]), note_x=300)],
-    caption='rvalue = lvalue + load: gen_expr(INDEX) = gen_addr(INDEX) + load。途中の b.name はベースのアドレスとして使うので読まない')
-
 # 8.2.6: how gen_addr walks p->val, which the parser turned into (*p).val
-compose('fig-8-19.svg', [outline_panel(
+compose('fig-8-17.svg', [outline_panel(
     N('gen_addr(MEMBER .val)', 'op', note='8.2.5 の case NODE_MEMBER', children=[
         N('gen_addr(UNARY *)', note="6.2.4.2 の case NODE_UNARY '*'", children=[
             N('gen_expr(IDENT p)', 'leaf', note='「*p のアドレスは p の値」 %rax = p'),
@@ -171,7 +146,7 @@ compose('fig-8-19.svg', [outline_panel(
     caption='-> のための新しいコードはない。8.2.5 の . と、第6章の * が順に働くだけ')
 
 # 8.2.6: a tangled expression is still "address arithmetic + a load per ->"
-compose('fig-8-20.svg', [outline_panel(
+compose('fig-8-18.svg', [outline_panel(
     N('MEMBER .q', 'op', note='.q  … addq なし（q のオフセット 0）。最後に値を load', children=[
         N('UNARY *', 'hot', note='2 つめの -> の *  … a の値を load（*x のアドレスは x の値）', children=[
             N('MEMBER .a', 'op', note='.a  … addq $8', children=[

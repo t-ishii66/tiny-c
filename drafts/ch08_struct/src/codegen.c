@@ -675,6 +675,7 @@ void codegen(Node *prog, FILE *output) {
         if (n->kind != NODE_GLOBAL_VAR_DECL) continue;
         if (!has_globals) { fprintf(out, "  .bss\n"); has_globals = 1; }
         int sz = type_size(n->type);
+        fprintf(out, "  .align 8\n");                    /* same 8-byte slots as locals and struct members */
         fprintf(out, "  .globl %s\n", n->name);
         fprintf(out, "%s:\n", n->name);
         fprintf(out, "  .zero %d\n", sz);

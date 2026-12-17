@@ -1,44 +1,42 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 864 359" width="864" height="359" font-family="'Hiragino Sans','Hiragino Kaku Gothic ProN','Noto Sans JP','Yu Gothic',Meiryo,sans-serif" font-size="14" fill="#1a202c">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 762 359" width="762" height="359" font-family="'Hiragino Sans','Hiragino Kaku Gothic ProN','Noto Sans JP','Yu Gothic',Meiryo,sans-serif" font-size="14" fill="#1a202c">
 <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#4a5568"/></marker></defs>
-<rect width="864" height="359" fill="#ffffff"/>
-<path d="M84.0,48.0 L84.0,70.0 L106.0,70.0" fill="none" stroke="#a0aec0" stroke-width="1.3"/>
-<path d="M84.0,48.0 L84.0,286.0 L106.0,286.0" fill="none" stroke="#a0aec0" stroke-width="1.3"/>
-<path d="M118.0,84.0 L118.0,106.0 L140.0,106.0" fill="none" stroke="#a0aec0" stroke-width="1.3"/>
-<path d="M118.0,84.0 L118.0,214.0 L140.0,214.0" fill="none" stroke="#a0aec0" stroke-width="1.3"/>
-<path d="M118.0,84.0 L118.0,250.0 L140.0,250.0" fill="none" stroke="#a0aec0" stroke-width="1.3"/>
-<path d="M152.0,120.0 L152.0,142.0 L174.0,142.0" fill="none" stroke="#a0aec0" stroke-width="1.3"/>
-<path d="M152.0,120.0 L152.0,178.0 L174.0,178.0" fill="none" stroke="#a0aec0" stroke-width="1.3"/>
-<rect x="72.0" y="20.0" width="140.9" height="28" rx="6" fill="#fff1dc" stroke="#dd8a2a" stroke-width="1.5"/>
-<text x="82.0" y="39.0" font-family="SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13">gen_expr(INDEX)</text>
-<line x1="216.9" y1="34.0" x2="395.3" y2="34.0" stroke="#e2e8f0" stroke-width="1" stroke-dasharray="2 3"/>
-<text x="401.3" y="38.0" font-size="12" fill="#4a5568">値が欲しい（return するので）</text>
-<rect x="106.0" y="56.0" width="140.9" height="28" rx="6" fill="#eef3fb" stroke="#4a6fa5" stroke-width="1.5"/>
-<text x="116.0" y="75.0" font-family="SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13">gen_addr(INDEX)</text>
-<line x1="250.9" y1="70.0" x2="395.3" y2="70.0" stroke="#e2e8f0" stroke-width="1" stroke-dasharray="2 3"/>
-<text x="401.3" y="74.0" font-size="12" fill="#4a5568">まず &amp;b.name[1] を求める（6.2.4.3）</text>
-<rect x="140.0" y="92.0" width="197.3" height="28" rx="6" fill="#eef3fb" stroke="#4a6fa5" stroke-width="1.5"/>
-<text x="150.0" y="111.0" font-family="SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13">gen_expr(MEMBER .name)</text>
-<line x1="341.3" y1="106.0" x2="395.3" y2="106.0" stroke="#e2e8f0" stroke-width="1" stroke-dasharray="2 3"/>
-<text x="401.3" y="110.0" font-size="12" fill="#4a5568">ベースのアドレスが欲しい</text>
-<rect x="174.0" y="128.0" width="197.3" height="28" rx="6" fill="#f4f6f8" stroke="#718096" stroke-width="1.5"/>
-<text x="184.0" y="147.0" font-family="SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13">gen_addr(MEMBER .name)</text>
-<line x1="375.3" y1="142.0" x2="395.3" y2="142.0" stroke="#e2e8f0" stroke-width="1" stroke-dasharray="2 3"/>
-<text x="401.3" y="146.0" font-size="12" fill="#4a5568">leaq -16(%rbp) / addq $8  → %rax = &amp;b.name</text>
-<rect x="174.0" y="164.0" width="189.3" height="28" rx="6" fill="#fde8e8" stroke="#c53030" stroke-width="1.5"/>
-<text x="184.0" y="183.0" font-family="SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13">if (is_array) return;</text>
-<line x1="367.2" y1="178.0" x2="395.3" y2="178.0" stroke="#e2e8f0" stroke-width="1" stroke-dasharray="2 3"/>
-<text x="401.3" y="182.0" font-size="12" fill="#c53030">配列なので load せずに返る（decay）</text>
-<rect x="140.0" y="200.0" width="173.1" height="28" rx="6" fill="#f4f6f8" stroke="#718096" stroke-width="1.5"/>
-<text x="150.0" y="219.0" font-family="SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13">gen_expr(INT_LIT 1)</text>
-<line x1="317.1" y1="214.0" x2="395.3" y2="214.0" stroke="#e2e8f0" stroke-width="1" stroke-dasharray="2 3"/>
-<text x="401.3" y="218.0" font-size="12" fill="#4a5568">movl $1 / movslq</text>
-<rect x="140.0" y="236.0" width="180.4" height="28" rx="6" fill="#f4f6f8" stroke="#718096" stroke-width="1.5"/>
-<text x="150.0" y="255.0" font-family="SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13">ベース + 1 × 要素サイズ</text>
-<line x1="324.4" y1="250.0" x2="395.3" y2="250.0" stroke="#e2e8f0" stroke-width="1" stroke-dasharray="2 3"/>
-<text x="401.3" y="254.0" font-size="12" fill="#4a5568">addq  → %rax = &amp;b.name[1]</text>
-<rect x="106.0" y="272.0" width="116.7" height="28" rx="6" fill="#fde8e8" stroke="#c53030" stroke-width="1.5"/>
-<text x="116.0" y="291.0" font-family="SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13">emit_load(1)</text>
-<line x1="226.7" y1="286.0" x2="395.3" y2="286.0" stroke="#e2e8f0" stroke-width="1" stroke-dasharray="2 3"/>
-<text x="401.3" y="290.0" font-size="12" fill="#c53030">movsbl (%rax)  → b.name[1] の値。load はここで 1 回だけ</text>
-<text x="20" y="343" font-size="12" fill="#4a5568">rvalue = lvalue + load: gen_expr(INDEX) = gen_addr(INDEX) + load。途中の b.name はベースのアドレスとして使うので読まない</text>
+<rect width="762" height="359" fill="#ffffff"/>
+<path d="M37.6,48.0 L37.6,70.0 L59.6,70.0" fill="none" stroke="#a0aec0" stroke-width="1.3"/>
+<path d="M71.6,84.0 L71.6,106.0 L93.6,106.0" fill="none" stroke="#a0aec0" stroke-width="1.3"/>
+<path d="M105.6,120.0 L105.6,142.0 L127.6,142.0" fill="none" stroke="#a0aec0" stroke-width="1.3"/>
+<path d="M139.6,156.0 L139.6,178.0 L161.6,178.0" fill="none" stroke="#a0aec0" stroke-width="1.3"/>
+<path d="M139.6,156.0 L139.6,286.0 L161.6,286.0" fill="none" stroke="#a0aec0" stroke-width="1.3"/>
+<path d="M173.6,192.0 L173.6,214.0 L195.6,214.0" fill="none" stroke="#a0aec0" stroke-width="1.3"/>
+<path d="M207.6,228.0 L207.6,250.0 L229.6,250.0" fill="none" stroke="#a0aec0" stroke-width="1.3"/>
+<rect x="25.6" y="20.0" width="92.5" height="28" rx="6" fill="#fff1dc" stroke="#dd8a2a" stroke-width="1.5"/>
+<text x="35.6" y="39.0" font-family="SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13">MEMBER .q</text>
+<line x1="122.2" y1="34.0" x2="330.1" y2="34.0" stroke="#e2e8f0" stroke-width="1" stroke-dasharray="2 3"/>
+<text x="336.1" y="38.0" font-size="12" fill="#4a5568">.q  … addq なし（q のオフセット 0）。最後に値を load</text>
+<rect x="59.6" y="56.0" width="76.4" height="28" rx="6" fill="#fde8e8" stroke="#c53030" stroke-width="1.5"/>
+<text x="69.6" y="75.0" font-family="SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13">UNARY *</text>
+<line x1="140.1" y1="70.0" x2="330.1" y2="70.0" stroke="#e2e8f0" stroke-width="1" stroke-dasharray="2 3"/>
+<text x="336.1" y="74.0" font-size="12" fill="#c53030">2 つめの -&gt; の *  … a の値を load（*x のアドレスは x の値）</text>
+<rect x="93.6" y="92.0" width="92.5" height="28" rx="6" fill="#fff1dc" stroke="#dd8a2a" stroke-width="1.5"/>
+<text x="103.6" y="111.0" font-family="SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13">MEMBER .a</text>
+<line x1="190.2" y1="106.0" x2="330.1" y2="106.0" stroke="#e2e8f0" stroke-width="1" stroke-dasharray="2 3"/>
+<text x="336.1" y="110.0" font-size="12" fill="#4a5568">.a  … addq $8</text>
+<rect x="127.6" y="128.0" width="60.3" height="28" rx="6" fill="#fff1dc" stroke="#dd8a2a" stroke-width="1.5"/>
+<text x="137.6" y="147.0" font-family="SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13">INDEX</text>
+<line x1="191.9" y1="142.0" x2="330.1" y2="142.0" stroke="#e2e8f0" stroke-width="1" stroke-dasharray="2 3"/>
+<text x="336.1" y="146.0" font-size="12" fill="#4a5568">[3]  … 3 × 16 を足す</text>
+<rect x="161.6" y="164.0" width="92.5" height="28" rx="6" fill="#fff1dc" stroke="#dd8a2a" stroke-width="1.5"/>
+<text x="171.6" y="183.0" font-family="SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13">MEMBER .s</text>
+<line x1="258.2" y1="178.0" x2="330.1" y2="178.0" stroke="#e2e8f0" stroke-width="1" stroke-dasharray="2 3"/>
+<text x="336.1" y="182.0" font-size="12" fill="#4a5568">.s  … addq $8。配列なので load しない（decay）</text>
+<rect x="195.6" y="200.0" width="76.4" height="28" rx="6" fill="#fde8e8" stroke="#c53030" stroke-width="1.5"/>
+<text x="205.6" y="219.0" font-family="SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13">UNARY *</text>
+<line x1="276.1" y1="214.0" x2="330.1" y2="214.0" stroke="#e2e8f0" stroke-width="1" stroke-dasharray="2 3"/>
+<text x="336.1" y="218.0" font-size="12" fill="#c53030">1 つめの -&gt; の *  … p の値を load</text>
+<rect x="229.6" y="236.0" width="76.4" height="28" rx="6" fill="#f4f6f8" stroke="#718096" stroke-width="1.5"/>
+<text x="239.6" y="255.0" font-family="SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13">IDENT p</text>
+<line x1="310.1" y1="250.0" x2="330.1" y2="250.0" stroke="#e2e8f0" stroke-width="1" stroke-dasharray="2 3"/>
+<text x="336.1" y="254.0" font-size="12" fill="#4a5568">p  … leaq でアドレス</text>
+<rect x="161.6" y="272.0" width="92.5" height="28" rx="6" fill="#f4f6f8" stroke="#718096" stroke-width="1.5"/>
+<text x="171.6" y="291.0" font-family="SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13">INT_LIT 3</text>
+<text x="20" y="343" font-size="12" fill="#4a5568">p-&gt;s[3].a-&gt;q の AST。. と [] はアドレスの足し算、-&gt; の * と最後の値で load。赤の UNARY * は -&gt; から作ったもの</text>
 </svg>
