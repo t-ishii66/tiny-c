@@ -97,7 +97,7 @@ setl %al              # %al = 1 if a < b
 movzbl %al, %eax      # %eax = 1 or 0
 ```
 
-ch02 で確立した「rhs 評価 → push → lhs 評価 → pop」のパターンはそのまま。最後の演算が `addl` から `cmpl + setl + movzbl` の3命令に変わるだけ。
+第2章で確立した「rhs 評価 → push → lhs 評価 → pop」のパターンはそのまま。最後の演算が `addl` から `cmpl + setl + movzbl` の3命令に変わるだけ。
 
 `<= > >= == !=` も全く同じ形で、`setl` の部分だけ別命令に置き換える。
 
@@ -134,7 +134,7 @@ AT&T 構文の `cmpl src, dst` は **`dst - src`** を計算する。`addl` `sub
 
 意図通り。ここを「rhs を先に評価する → ecx に rhs」というch02の規約と組み合わせると、自然に意味が合う。
 
-逆順 (`cmpl %eax, %ecx`) で書くとフラグの符号が逆向きになり、すべての比較が裏返る。**ch02 で確立した順序（rhs → ecx, lhs → eax）を維持するから、比較も自然に書ける**。
+逆順 (`cmpl %eax, %ecx`) で書くとフラグの符号が逆向きになり、すべての比較が裏返る。**第2章で確立した順序（rhs → ecx, lhs → eax）を維持するから、比較も自然に書ける**。
 
 ## 4.2.7 論理否定 `!`
 
@@ -166,7 +166,7 @@ unary 演算子の switch に1ケース足すだけ。
 ```c
 static void gen_expr(Node *node) {
     switch (node->kind) {
-    /* ... ch03 のケース ... */
+    /* ... 第3章のケース ... */
     case NODE_UNARY:
         gen_expr(node->operand);
         switch (node->op) {
@@ -186,7 +186,7 @@ static void gen_expr(Node *node) {
         gen_expr(node->lhs);
         fprintf(out, "  popq %%rcx\n");
         switch (node->op) {
-        /* ... ch02 の +-*/% ... */
+        /* ... 第2章の +-*/% ... */
         case '<':   emit_compare("setl");  return;   /* 追加 */
         case OP_LE: emit_compare("setle"); return;   /* 追加 */
         case '>':   emit_compare("setg");  return;   /* 追加 */
@@ -201,7 +201,7 @@ static void gen_expr(Node *node) {
 
 ## 次へ
 
-次の節（`03_control.md`）では、その真偽値をどう **分岐** に使うか ── `je` `jmp` ジャンプ命令と **ラベル** を扱う。
+次の 4.3 節では、その真偽値をどう **分岐** に使うか ── `je` `jmp` ジャンプ命令と **ラベル** を扱う。
 
 ---
 

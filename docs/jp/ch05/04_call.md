@@ -226,7 +226,7 @@ callee は **`%edi` しか見ない**。上位 32 ビットがゼロなのは「
 | int (4 バイト) | `pushq %rax`（上位 32 はゼロ拡張）→ `popq %rdi` | `movl %edi, -off(%rbp)` |
 | pointer (8 バイト) | `pushq %rax` → `popq %rdi` | `movq %rdi, -off(%rbp)` |
 
-ch06 でポインタが入ると callee 側で `movq` 分岐が必要になるが、ch05 では int だけなので `movl` 一択で済む。
+第6章でポインタが入ると callee 側で `movq` 分岐が必要になるが、第5章では int だけなので `movl` 一択で済む。
 
 ## 5.4.7 variadic ABI への対応
 
@@ -259,7 +259,7 @@ int fact(int n) {
 
 ## 次へ
 
-最後の節 (`05_build.md`) で、完全形を並べ、入れ子の call (`f(1) + f(2)`) の生成アセンブリでパディングが入る瞬間を読む。
+最後の 5.5 節で、完全形を並べ、入れ子の call (`f(1) + f(2)`) の生成アセンブリでパディングが入る瞬間を読む。
 
 ---
 

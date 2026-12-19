@@ -2,11 +2,11 @@
 
 ![](../../images/play-ch06-04-rainbow.png)
 
-ch06 の主要差分を ch05 との対比で並べる。最後に Hello, world と strlen を動かす。
+第6章の主要差分を第5章との対比で並べる。最後に Hello, world と strlen を動かす。
 
 ## 6.4.1 lexer.l — 新キーワード・新トークン
 
-ch05 のものに以下を追加:
+第5章のものに以下を追加:
 
 ```flex
 "char"      { return CHAR; }                                  /* 追加 */
@@ -94,7 +94,7 @@ primary
 
 ```c
 typedef enum {
-    /* ch05 と同じ + */
+    /* 第5章と同じ + */
     NODE_CHAR_LIT,        /* 追加 */
     NODE_STRING_LIT,      /* 追加 */
     NODE_GLOBAL_VAR_DECL, /* 追加 */
@@ -165,7 +165,7 @@ case NODE_UNARY:
         emit_load(expr_type(node->operand)->base_size);
         return;
     }
-    /* - ! は ch04 と同じ */
+    /* - ! は第4章と同じ */
 case NODE_INDEX:
     gen_addr(node);
     emit_load(expr_type(node->lhs)->base_size);
@@ -240,7 +240,7 @@ $ ./hello
 hello
 ```
 
-ch01 では `return 42;` だけだったコンパイラが、6 章を経て `printf` で文字列出力できるところまで来た。
+第1章では `return 42;` だけだったコンパイラが、6 章を経て `printf` で文字列出力できるところまで来た。
 
 ### ポインタ操作
 
@@ -381,4 +381,4 @@ main:
 
 ---
 
-**次へ:** [第7章 — 最適化とバックパッチ](../ch07/00_overview.md)
+**次へ:** [第7章 — 最適化・バックパッチ・スコープ](../ch07/00_overview.md)

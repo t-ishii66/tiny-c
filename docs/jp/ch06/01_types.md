@@ -2,7 +2,7 @@
 
 ![](../../images/play-ch06-01-acorns.png)
 
-ch05 までの tiny-c は **暗黙に全部 int** だった。ch06 で初めて型を区別する: `int`、`char`、`int *`、`char *`、加えて配列 `int[N]` `char[N]`、関数戻り値専用の `void`。
+第5章までの tiny-c は **暗黙に全部 int** だった。第6章で初めて型を区別する: `int`、`char`、`int *`、`char *`、加えて配列 `int[N]` `char[N]`、関数戻り値専用の `void`。
 
 ## 6.1.1 Type 構造体
 
@@ -85,7 +85,7 @@ type
 
 ## 6.1.4 グローバル変数: トップレベルの拡張
 
-ch05 までは `program : func_defs` だった。ch06 で関数定義とグローバル宣言を並べられるよう、トップレベルを書き直す。
+第5章までは `program : func_defs` だった。第6章で関数定義とグローバル宣言を並べられるよう、トップレベルを書き直す。
 
 ```yacc
 program
@@ -108,7 +108,7 @@ top_level
 
 ## 6.1.5 ローカル宣言の拡張: type を使う
 
-ch03 では `INT IDENT '=' expr ';'` だったが、ch06 では `type IDENT '=' expr ';'`。型情報が AST に乗る。
+第3章では `INT IDENT '=' expr ';'` だったが、第6章では `type IDENT '=' expr ';'`。型情報が AST に乗る。
 
 ```yacc
 stmt
@@ -219,7 +219,7 @@ PROGRAM
 
 ## 次へ
 
-文法と AST に型が入った。次の節（`02_lvalue.md`）で、コード生成側の核心 ── **`gen_addr` 関数** と **lvalue / rvalue の対称性** ── を見る。`*` と `&` がコード生成の上でどう対応関係にあるか、配列名がなぜ自動的にアドレスになる（"decay"）か、すべて `gen_addr` と `gen_expr` の使い分けで説明できる。
+文法と AST に型が入った。次の 6.2 節で、コード生成側の核心 ── **`gen_addr` 関数** と **lvalue / rvalue の対称性** ── を見る。`*` と `&` がコード生成の上でどう対応関係にあるか、配列名がなぜ自動的にアドレスになる（"decay"）か、すべて `gen_addr` と `gen_expr` の使い分けで説明できる。
 
 ---
 

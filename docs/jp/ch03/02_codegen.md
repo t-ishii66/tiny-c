@@ -11,7 +11,7 @@
 
 ## 3.2.1 スタックフレームの復習
 
-ch01 で書いた関数のプロローグはこうだった。
+第1章で書いた関数のプロローグはこうだった。
 
 ```
 pushq %rbp           # 呼び出し元の %rbp をスタックに退避
@@ -29,7 +29,7 @@ ret                  # 戻り番地に飛ぶ
 
 `leave` は `movq %rbp, %rsp; popq %rbp` と等価。これで `%rsp` が prologue 直後の状態に戻り、`%rbp` も呼び出し元の値に戻る。**関数が使ったスタック領域はきれいに解放される**。
 
-ch01・ch02 ではここに何も足さなかった。ローカル変数がなかったからだ。ch03 では、プロローグと最初の `leave` の間に **ローカル変数のための領域** を確保する。
+第1章・第2章ではここに何も足さなかった。ローカル変数がなかったからだ。第3章では、プロローグと最初の `leave` の間に **ローカル変数のための領域** を確保する。
 
 ## 3.2.2 ローカル変数の置き場所
 
@@ -112,7 +112,7 @@ static int find_local(char *name) {
 
 リストを舐めて、見つかればオフセットを返す。なければエラー。
 
-シンボルテーブルは **codegen.c の中だけで使う** 静的な道具だ。AST と parser.y は名前のままで、アドレスへの解決は触らない。`tinyc` は「関数 1 つに 1 つの平らなテーブル」という単純さで済む ── ch04 で if/while が、ch06 でグローバル変数が来ても、ローカルの仕組みは同じまま。ch07 でブロックスコープを入れるときに、`locals` 連結リストの head を保存・復元する仕組みに拡張する。
+シンボルテーブルは **codegen.c の中だけで使う** 静的な道具だ。AST と parser.y は名前のままで、アドレスへの解決は触らない。`tinyc` は「関数 1 つに 1 つの平らなテーブル」という単純さで済む ── 第4章で if/while が、第6章でグローバル変数が来ても、ローカルの仕組みは同じまま。第7章でブロックスコープを入れるときに、`locals` 連結リストの head を保存・復元する仕組みに拡張する。
 
 > **Alice**: アセンブリのどこにも `x` がない……。
 >
@@ -249,9 +249,9 @@ movl %eax, -8(%rbp)        # a = 7
 ```c
 static void gen_expr(Node *node) {
     switch (node->kind) {
-    case NODE_INT_LIT: { /* ch02 と同じ */ }
-    case NODE_UNARY:   { /* ch02 と同じ */ }
-    case NODE_BINARY:  { /* ch02 と同じ */ }
+    case NODE_INT_LIT: { /* 第2章と同じ */ }
+    case NODE_UNARY:   { /* 第2章と同じ */ }
+    case NODE_BINARY:  { /* 第2章と同じ */ }
     case NODE_IDENT: {                                         /* 追加 */
         int off = find_local(node->name);                      /* 追加 */
         fprintf(out, "  movl -%d(%%rbp), %%eax\n", off);       /* 追加 */
@@ -270,8 +270,8 @@ static void gen_expr(Node *node) {
 
 static void gen_stmt(Node *node) {
     switch (node->kind) {
-    case NODE_RETURN: { /* ch01 と同じ */ }
-    case NODE_BLOCK:  { /* ch01 と同じ */ }
+    case NODE_RETURN: { /* 第1章と同じ */ }
+    case NODE_BLOCK:  { /* 第1章と同じ */ }
     case NODE_VAR_DECL: {                                      /* 追加 */
         int off = add_local(node->name);                       /* 追加 */
         fprintf(out, "  subq $8, %%rsp\n");                    /* 追加 */
@@ -292,11 +292,11 @@ static void gen_stmt(Node *node) {
 - **rvalue** = 式の **値**。`%eax` に保存されるもの。`gen_expr` の結果。
 - **lvalue** = **メモリの場所**。`x = 5` の `x`。`-8(%rbp)` のような番地。
 
-ch03 では lvalue は変数だけなので、`find_local(name)` でオフセットを引けば済む。ch06 で `*p`、`a[i]`、`&x` が登場すると、lvalue 計算専用の `gen_addr` 関数が登場する。`gen_expr(IDENT)` が load、`NODE_ASSIGN` が store ── 対称的な操作になっている。
+第3章では lvalue は変数だけなので、`find_local(name)` でオフセットを引けば済む。第6章で `*p`、`a[i]`、`&x` が登場すると、lvalue 計算専用の `gen_addr` 関数が登場する。`gen_expr(IDENT)` が load、`NODE_ASSIGN` が store ── 対称的な操作になっている。
 
 ## 次へ
 
-最後の節（`03_build.md`）で全ファイルの完全形を並べ、ビルドして動かす。
+最後の 3.3 節で全ファイルの完全形を並べ、ビルドして動かす。
 
 ---
 

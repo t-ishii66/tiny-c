@@ -112,7 +112,7 @@ if (strcmp(lines[i+1], "  popq %rax\n") == 0) {
 
 ## 7.4.5 パターン3: `ret` 後のデッドコード除去
 
-ch05 で導入した「**`gen_func` の末尾に常に `movl $0, %eax; leave; ret` を出す**」（落っこち防止）── `return` 文が明示的にある関数では、これらは到達不能（dead code）になる。
+第5章で導入した「**`gen_func` の末尾に常に `movl $0, %eax; leave; ret` を出す**」（落っこち防止）── `return` 文が明示的にある関数では、これらは到達不能（dead code）になる。
 
 ```asm
 main:
@@ -225,7 +225,7 @@ tiny-c の peephole は隣接2行と `ret` 後ブロックの2種類だけ。
 
 ## 次へ
 
-最後の節（`05_build.md`）で、`optimize.c` 全体の差分と `main.c` の変更を並べ、ビフォー・アフターのデモを示す。
+最後の 7.5 節で、`optimize.c` 全体の差分と `main.c` の変更を並べ、ビフォー・アフターのデモを示す。
 
 ---
 

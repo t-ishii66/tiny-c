@@ -2,7 +2,7 @@
 
 ![](../../images/play-ch03-03-autumn-leaves.png)
 
-ch02 との差分を意識しつつ、ch03 の各ファイルの完全形を並べる。最後に実際にビルドして動かす。
+第2章との差分を意識しつつ、第3章の各ファイルの完全形を並べる。最後に実際にビルドして動かす。
 
 ## 3.3.1 lexer.l — `=` を1行追加
 
@@ -183,7 +183,7 @@ void print_ast(Node *node, int indent);
 
 ## 3.3.4 ast.c — コンストラクタ4つ + print_ast 拡張
 
-新規コンストラクタは ch02 までと同じ素朴なパターン。`calloc(1, sizeof(Node))` してフィールドを埋めるだけ。
+新規コンストラクタは第2章までと同じ素朴なパターン。`calloc(1, sizeof(Node))` してフィールドを埋めるだけ。
 
 ```c
 Node *new_ident(char *name) {
@@ -242,7 +242,7 @@ case NODE_EXPR_STMT:
 
 ## 3.3.5 codegen.c — シンボルテーブルと新ノード4つ
 
-ch02 にシンボルテーブル（`LVar`, `add_local`, `find_local`）を追加し、`gen_expr` に `NODE_IDENT` と `NODE_ASSIGN` を、`gen_stmt` に `NODE_VAR_DECL` と `NODE_EXPR_STMT` を追加。
+第2章にシンボルテーブル（`LVar`, `add_local`, `find_local`）を追加し、`gen_expr` に `NODE_IDENT` と `NODE_ASSIGN` を、`gen_stmt` に `NODE_VAR_DECL` と `NODE_EXPR_STMT` を追加。
 
 ファイル冒頭の追加分。
 
@@ -339,7 +339,7 @@ case NODE_EXPR_STMT:
 
 ## 3.3.6 main.c / Makefile / codegen.h — 変更なし
 
-ch02 と同じ。
+第2章と同じ。
 
 ## 3.3.7 ビルドして動かす
 
@@ -477,7 +477,7 @@ FUNC_DEF main                       <-- main: ラベル + プロローグ + エ�
         IDENT y                      <-- movl -16(%rbp), %eax
 ```
 
-ch02 のときと比べて、葉が `INT_LIT` ではなく `IDENT` になることがある、という違いだけ。`gen_expr` で見れば、`INT_LIT` は `movl $定数, %eax`、`IDENT` は `movl 番地, %eax`。同じ「`%eax` に値を入れる」という約束を、両方が守っている。
+第2章のときと比べて、葉が `INT_LIT` ではなく `IDENT` になることがある、という違いだけ。`gen_expr` で見れば、`INT_LIT` は `movl $定数, %eax`、`IDENT` は `movl 番地, %eax`。同じ「`%eax` に値を入れる」という約束を、両方が守っている。
 
 ## 次へ
 

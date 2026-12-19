@@ -2,9 +2,9 @@
 
 ![](../../images/play-ch07-05-flower-crowns.png)
 
-ch07 の差分を ch06 と並べる。
+第7章の差分を第6章と並べる。
 
-| ファイル | ch06 → ch07 |
+| ファイル | 第6章 → 第7章 |
 |---------|------------|
 | `lexer.l` / `parser.y` / `ast.h` / `ast.c` | **無変更** |
 | `codegen.c` | `collect_locals` を **削除**、単一パス化。プロローグの `subq $N, %rsp` を `ftell`/`fseek` で **バックパッチ**。**ブロックスコープ** の導入（`enter_scope` / `exit_scope`、`scope_top[]`、`max_frame_size`）|
@@ -16,7 +16,7 @@ ch07 の差分を ch06 と並べる。
 
 ## 7.5.1 codegen.c — バックパッチ + スコープ部分の差分
 
-ch06 の `gen_func` は **二相**（Phase 1 = `collect_locals` で `frame_size` 確定 → Phase 2 = プロローグ + 本体生成）だった。ch07 は **単一パス + バックパッチ + スコープ** に置き換わる:
+第6章の `gen_func` は **二相**（Phase 1 = `collect_locals` で `frame_size` 確定 → Phase 2 = プロローグ + 本体生成）だった。第7章は **単一パス + バックパッチ + スコープ** に置き換わる:
 
 ```c
 #define SUBQ_FRAME_WIDTH 10
@@ -94,7 +94,7 @@ case NODE_BLOCK:
     return;
 ```
 
-ch06 の「Phase 1 で `add_local` を呼んで locals を作っておき、Phase 2 で本体を生成」という二相が **完全に消える** ── 本体生成中に出会った VAR_DECL でその場で `add_local` を呼ぶだけで済む。`NODE_BLOCK` での `enter_scope` / `exit_scope` がスコープ単位の locals 切り戻しを担当し、`max_frame_size` が `subq` のバックパッチ値を保持する。
+第6章の「Phase 1 で `add_local` を呼んで locals を作っておき、Phase 2 で本体を生成」という二相が **完全に消える** ── 本体生成中に出会った VAR_DECL でその場で `add_local` を呼ぶだけで済む。`NODE_BLOCK` での `enter_scope` / `exit_scope` がスコープ単位の locals 切り戻しを担当し、`max_frame_size` が `subq` のバックパッチ値を保持する。
 
 完全版は `steps/ch07/src/codegen.c` を参照。
 
@@ -217,7 +217,7 @@ void peephole(const char *in_buf, int in_len, FILE *out) {
 
 ## 7.5.3 main.c の変更
 
-ch06 では `codegen(program, stdout)` で直接出力していたが、ch07 では **常に memstream** を経由する（バックパッチで `ftell`/`fseek` が必要なため）。`--no-opt` のときはそのまま出し、最適化ありなら peephole を通す:
+第6章では `codegen(program, stdout)` で直接出力していたが、第7章では **常に memstream** を経由する（バックパッチで `ftell`/`fseek` が必要なため）。`--no-opt` のときはそのまま出し、最適化ありなら peephole を通す:
 
 ```c
 #include "optimize.h"
@@ -445,7 +445,7 @@ main:
   leaq -8(%rbp), %rax
 ```
 
-4変数あるのに **フレームは 16 バイト**（兄弟ブロックでスロット再利用：`a, b` と `c, d` が同じ `-8`/`-16` を共有）。ch06 だと Phase 1 で `frame_size` を先に確定してから `subq $16, %rsp` を書いていたが、ch07 では先にプレースホルダ `subq $0         , %rsp` を出して本体を生成し、`max_frame_size` をスコープ走査の中で追跡し、最後に `ftell`/`fseek` で埋めるだけ。プレースホルダの空白パディングが残るので、出力をよく見れば「ここがバックパッチされた」と分かる。
+4変数あるのに **フレームは 16 バイト**（兄弟ブロックでスロット再利用：`a, b` と `c, d` が同じ `-8`/`-16` を共有）。第6章だと Phase 1 で `frame_size` を先に確定してから `subq $16, %rsp` を書いていたが、第7章では先にプレースホルダ `subq $0         , %rsp` を出して本体を生成し、`max_frame_size` をスコープ走査の中で追跡し、最後に `ftell`/`fseek` で埋めるだけ。プレースホルダの空白パディングが残るので、出力をよく見れば「ここがバックパッチされた」と分かる。
 
 ## 7.5.11 ここまでで作ったもの
 
@@ -473,7 +473,7 @@ tiny-c の世界では「最適化」は最小限だが、**最適化を後付�
 - **バックパッチ**: 出力をメモリバッファに溜めることで `ftell`/`fseek` が使え、プロローグの `subq $N` を後から埋められる ── これで Phase 1 が消え codegen が単一パスに。
 - **ブロックスコープ**: 単一パス化の上に `enter_scope` / `exit_scope` で locals 連結リストの head 切り戻しを乗せる。兄弟ブロックでスロット再利用、`max_frame_size` がバックパッチ値を保持。
 - AST 最適化とピープホールは `--no-opt` で外せるが、バックパッチとスコープは codegen の構造そのものなので常に有効。
-- `lexer.l / parser.y / ast.h / ast.c` は ch06 と完全に同じ。差分は `codegen.c`（バックパッチ + スコープ）、`main.c`（常に memstream）、`optimize.c` 新規 の 3 箇所。
+- `lexer.l / parser.y / ast.h / ast.c` は第6章と完全に同じ。差分は `codegen.c`（バックパッチ + スコープ）、`main.c`（常に memstream）、`optimize.c` 新規 の 3 箇所。
 
 ## 次へ
 

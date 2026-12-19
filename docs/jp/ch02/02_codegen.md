@@ -4,9 +4,9 @@
 
 `2 + 3 * 4` のように演算子が複数ある式を、レジスタ `%eax` ひとつだけで計算するにはどうするか。答えは **スタックを使う** だ。
 
-## 2.2.1 ch01 の codegen を思い出す
+## 2.2.1 第1章の codegen を思い出す
 
-ch01 の `gen_expr` は1ケースだけだった。
+第1章の `gen_expr` は1ケースだけだった。
 
 ```c
 static void gen_expr(Node *node) {
@@ -20,7 +20,7 @@ static void gen_expr(Node *node) {
 
 「式の値は最終的に `%eax` に入れて返す」── これが約束事だった。整数リテラルなら `movl $42, %eax` で終わり。
 
-ch02 ではここに `NODE_BINARY` と `NODE_UNARY` のケースを足す。約束事は変わらない。**式を gen_expr すると、結果は `%eax` に入る**。
+第2章ではここに `NODE_BINARY` と `NODE_UNARY` のケースを足す。約束事は変わらない。**式を gen_expr すると、結果は `%eax` に入る**。
 
 ## 2.2.2 二項演算で困ること
 
@@ -180,7 +180,7 @@ case NODE_UNARY:
 
 `negl` は2の補数で符号反転する命令。スタックは触らない。
 
-## 2.2.8 ch02 の gen_expr 全体
+## 2.2.8 第2章の gen_expr 全体
 
 3つの `case` が増えただけ。
 
@@ -220,7 +220,7 @@ static void gen_expr(Node *node) {
 }
 ```
 
-`gen_stmt` も `codegen` 関数も ch01 から一切変えない。
+`gen_stmt` も `codegen` 関数も第1章から一切変えない。
 
 ## 2.2.9 なぜ `%rax` を push するのに 32-bit 値を扱うのか
 
@@ -230,7 +230,7 @@ static void gen_expr(Node *node) {
 
 ## 次へ
 
-最後の節（`03_build.md`）で、`lexer.l` `parser.y` `ast.h/c` `codegen.c` の完全形を並べ、ビルドして動かす。
+最後の 2.3 節で、`lexer.l` `parser.y` `ast.h/c` `codegen.c` の完全形を並べ、ビルドして動かす。
 
 ---
 

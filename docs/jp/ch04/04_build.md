@@ -2,11 +2,11 @@
 
 ![](../../images/play-ch04-04-badminton.png)
 
-ch04 の各ファイルの完全形を、ch03 との差分とともに並べる。最後に実際にビルドして階乗と分岐を動かす。
+第4章の各ファイルの完全形を、第3章との差分とともに並べる。最後に実際にビルドして階乗と分岐を動かす。
 
 ## 4.4.1 lexer.l — 新キーワードと演算子
 
-ch03 のものに、`if`/`else`/`while` のキーワード3つ、複数文字演算子4つ、1文字記号3つを追加する。
+第3章のものに、`if`/`else`/`while` のキーワード3つ、複数文字演算子4つ、1文字記号3つを追加する。
 
 ```flex
 %{
@@ -122,7 +122,7 @@ relational                                                            /* 追加 
     | relational GE_OP add_expr             { $$ = new_binary(OP_GE, $1, $3); } /* 追加 */
     ;                                                                 /* 追加 */
 
-add_expr    : ...   /* ch02 と同じ */
+add_expr    : ...   /* 第2章と同じ */
 mul_expr    : ...
 unary
     : primary                               { $$ = $1; }
@@ -130,7 +130,7 @@ unary
     | '!' unary                             { $$ = new_unary('!', $2); } /* 追加 */
     ;
 
-primary     : ...   /* ch03 と同じ */
+primary     : ...   /* 第3章と同じ */
 
 %%
 ```
@@ -264,7 +264,7 @@ void codegen(Node *prog, FILE *output) {
     locals = NULL;
     frame_size = 0;
     label_count = 0;             /* 追加 */
-    /* ... 以下 ch03 と同じ ... */
+    /* ... 以下第3章と同じ ... */
 }
 ```
 
@@ -291,7 +291,7 @@ case NODE_BINARY:
     gen_expr(node->lhs);
     fprintf(out, "  popq %%rcx\n");
     switch (node->op) {
-    /* +-*/% (ch02 と同じ) */
+    /* +-*/% (第2章と同じ) */
     case '<':   emit_compare("setl");  return;     /* 追加 */
     case OP_LE: emit_compare("setle"); return;     /* 追加 */
     case '>':   emit_compare("setg");  return;     /* 追加 */

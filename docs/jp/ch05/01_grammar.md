@@ -6,11 +6,11 @@
 
 ## 5.1.1 プログラムを関数の列に
 
-ch04 までの `program : func_def ;` を「関数の列」に変える。
+第4章までの `program : func_def ;` を「関数の列」に変える。
 
 ```yacc
 program
-    : func_defs                  { program = new_program($1); }   /* 変更: ch04 は : func_def */
+    : func_defs                  { program = new_program($1); }   /* 変更: 第4章は : func_def */
     ;
 
 func_defs                                                         /* 追加 */
@@ -48,7 +48,7 @@ param                                                               /* 追加 */
 
 `params` は「空 or 1つ以上のパラメータ」。`param_list` は右再帰でカンマ区切りの並びを `NodeList` にする。
 
-`param` は **`INT IDENT`** ── 型と変数名のペア。tiny-c の ch05 では型は `int` だけなので素直に書ける。ch06 で `char *` などが入ると `param : type IDENT` のように別規則を起こすが、今はリテラルに `INT` を書く。
+`param` は **`INT IDENT`** ── 型と変数名のペア。tiny-c の第5章では型は `int` だけなので素直に書ける。第6章で `char *` などが入ると `param : type IDENT` のように別規則を起こすが、今はリテラルに `INT` を書く。
 
 各 `param` は `new_ident(name)` で `NODE_IDENT` を作って返す。これでパラメータ名が AST に乗る（ノードの種類は単に「名前を持つ」という用途で `IDENT` を流用）。
 
@@ -176,7 +176,7 @@ PROGRAM
 
 ## 次へ
 
-次の節 (`02_abi.md`) で、関数を呼ぶときのルール ── **System V AMD64 ABI** ── を見る。
+次の 5.2 節で、関数を呼ぶときのルール ── **System V AMD64 ABI** ── を見る。
 
 ---
 

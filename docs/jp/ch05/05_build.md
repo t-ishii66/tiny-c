@@ -2,11 +2,11 @@
 
 ![](../../images/play-ch05-05-sunflowers.png)
 
-ch04 との差分を並べ、ビルドして再帰を動かす。入れ子の call (`f(1) + f(2)`) の生成アセンブリで、**パディングが入る瞬間**を見届ける。
+第4章との差分を並べ、ビルドして再帰を動かす。入れ子の call (`f(1) + f(2)`) の生成アセンブリで、**パディングが入る瞬間**を見届ける。
 
 ## 5.5.1 lexer.l — カンマ追加
 
-ch04 のものに `,` を1行追加するだけ。
+第4章のものに `,` を1行追加するだけ。
 
 ```flex
 ","         { return ','; }                           /* 追加 */
@@ -63,13 +63,13 @@ arg_list                                               /* 追加 */
     ;                                                  /* 追加 */
 ```
 
-`%expect 1` (dangling-else) は ch04 から引き続き。
+`%expect 1` (dangling-else) は第4章から引き続き。
 
 ## 5.5.3 ast.h — 新ノード型2つ、新フィールド2つ
 
 ```c
 typedef enum {
-    /* ... ch04 と同じ ... */
+    /* ... 第4章と同じ ... */
     NODE_CALL,           /* 追加 */
     NODE_FUNC_DEF,       /* シグネチャ変更 (params 追加) */
     NODE_BLOCK,
@@ -95,7 +95,7 @@ Node *new_program(NodeList *funcs);                          /* 追加 */
 
 ## 5.5.5 codegen.c — 大改修
 
-ch03 から育ててきた `codegen.c` を **再設計**。
+第3章から育ててきた `codegen.c` を **再設計**。
 
 主な変更:
 
@@ -165,7 +165,7 @@ static void gen_func(Node *fn) {                                /* 追加 */
     fprintf(out, "  movl $0, %%eax\n  leave\n  ret\n");         /* 追加: implicit return */
 }                                                               /* 追加 */
 
-void codegen(Node *prog, FILE *output) {                        /* 変更: ch04 はここでプロローグ直接出力 */
+void codegen(Node *prog, FILE *output) {                        /* 変更: 第4章はここでプロローグ直接出力 */
     out = output;
     label_count = 0;
     fprintf(out, "  .text\n");

@@ -40,13 +40,13 @@ tiny-c はこのコードを x86-64 アセンブリにコンパイルする。�
 
 | 章 | コンパイルできるようになるもの | 焦点 |
 |---|------|------|
-| [章1: 42を返すだけのコンパイラ](docs/jp/ch01/00_overview.md) | `int main() { return 42; }` | パイプライン全体（lexer→parser→AST→codegen→build）の土台 |
-| [章2: 電卓を作る](docs/jp/ch02/00_overview.md) | `return 2 + 3 * 4;`（四則演算と優先順位） | 文法が優先順位を表現する仕組み、スタックを使った中間値の管理 |
-| [章3: 変数](docs/jp/ch03/00_overview.md) | `int x = 1; int y = 2; return x + y;` | スタックフレーム上のアドレスとして変数を実現、シンボルテーブル |
-| [章4: 分岐とループ](docs/jp/ch04/00_overview.md) | `if/else` `while` と比較演算子（階乗計算など） | CPU は条件ジャンプしか知らない、ラベル生成 |
-| [章5: 関数を呼ぶ・作る](docs/jp/ch05/00_overview.md) | 関数定義・引数・再帰・`printf` 呼び出し | System V AMD64 ABI、レジスタ渡し、16バイトスタックアライメント |
-| [章6: ポインタと配列](docs/jp/ch06/00_overview.md) | `char *s = "hello"; printf("%s\n", s);`、ポインタ・配列・グローバル変数 | lvalue/rvalue の二面性、`gen_addr` 関数、`&` と `*` の対称性 |
-| [章7: 最適化・バックパッチ・スコープ](docs/jp/ch07/00_overview.md) | `{ int x=1; }{ int x=2; }`（ブロックスコープ） | AST 最適化（定数畳み込み + 代数的単純化）、バックパッチで Phase 1 を消して codegen を単一パスに、その上にブロックスコープ（`locals` 切り戻し + スロット再利用）、ピープホール最適化 |
+| [第1章 — 42を返すだけのコンパイラ](docs/jp/ch01/00_overview.md) | `int main() { return 42; }` | パイプライン全体（lexer→parser→AST→codegen→build）の土台 |
+| [第2章 — 電卓を作る](docs/jp/ch02/00_overview.md) | `return 2 + 3 * 4;`（四則演算と優先順位） | 文法が優先順位を表現する仕組み、スタックを使った中間値の管理 |
+| [第3章 — 変数](docs/jp/ch03/00_overview.md) | `int x = 1; int y = 2; return x + y;` | スタックフレーム上のアドレスとして変数を実現、シンボルテーブル |
+| [第4章 — 分岐とループ](docs/jp/ch04/00_overview.md) | `if/else` `while` と比較演算子（階乗計算など） | CPU は条件ジャンプしか知らない、ラベル生成 |
+| [第5章 — 関数を呼ぶ・作る](docs/jp/ch05/00_overview.md) | 関数定義・引数・再帰・`printf` 呼び出し | System V AMD64 ABI、レジスタ渡し、16バイトスタックアライメント |
+| [第6章 — ポインタと配列](docs/jp/ch06/00_overview.md) | `char *s = "hello"; printf("%s\n", s);`、ポインタ・配列・グローバル変数 | lvalue/rvalue の二面性、`gen_addr` 関数、`&` と `*` の対称性 |
+| [第7章 — 最適化・バックパッチ・スコープ](docs/jp/ch07/00_overview.md) | `{ int x=1; }{ int x=2; }`（ブロックスコープ） | AST 最適化（定数畳み込み + 代数的単純化）、バックパッチで Phase 1 を消して codegen を単一パスに、その上にブロックスコープ（`locals` 切り戻し + スロット再利用）、ピープホール最適化 |
 
 各章は `docs/jp/chNN/` フォルダに分かれ、`00_overview.md` から始まって `01_*.md` `02_*.md` ... と複数のサブファイルで構成されている。各章のソースコードは `steps/chNN/` 配下に置かれており、実際にビルド・実行可能な最小構成として保存されている。tiny-c の最終形は **`steps/ch07/src/`** にあり、トップレベルの `Makefile` はこれを直接ビルドする。
 

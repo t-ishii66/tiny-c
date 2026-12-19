@@ -2,7 +2,7 @@
 
 ![](../../images/play-ch02-03-watering.png)
 
-ch02 のソース全体を ch01 との差分とともに並べる。ビルドして動かし、生成アセンブリを追う。
+第2章のソース全体を第1章との差分とともに並べる。ビルドして動かし、生成アセンブリを追う。
 
 ## 2.3.1 lexer.l — トークン5つ追加
 
@@ -35,7 +35,7 @@ ch02 のソース全体を ch01 との差分とともに並べる。ビルドし
 %%
 ```
 
-ch01 との差分は5行だけ。`+ - * / %` のトークンを追加。
+第1章との差分は5行だけ。`+ - * / %` のトークンを追加。
 
 ## 2.3.2 parser.y — 式の階層を導入
 
@@ -86,7 +86,7 @@ stmt
     ;
 
 expr
-    : add_expr          { $$ = $1; }                            /* 変更: ch01 は : INT_LIT */
+    : add_expr          { $$ = $1; }                            /* 変更: 第1章は : INT_LIT */
     ;
 
 add_expr                                                        /* 追加 */
@@ -115,7 +115,7 @@ primary                                                         /* 追加 */
 %%
 ```
 
-ch01 では `expr : INT_LIT` の1行だけだった。ch02 ではここを5階層に拡張。`%type` 宣言にも `add_expr mul_expr unary primary` を加える。
+第1章では `expr : INT_LIT` の1行だけだった。第2章ではここを5階層に拡張。`%type` 宣言にも `add_expr mul_expr unary primary` を加える。
 
 ## 2.3.3 ast.h — ノード型2つ追加
 
@@ -201,10 +201,10 @@ Node *new_unary(char op, Node *operand) {                        /* 追加 */
     return n;                                                    /* 追加 */
 }                                                                /* 追加 */
 
-Node *new_return(Node *expr) { /* ch01 と同じ */ }
-Node *new_block(NodeList *stmts) { /* ch01 と同じ */ }
-Node *new_func_def(char *name, Node *body) { /* ch01 と同じ */ }
-NodeList *new_node_list(Node *node, NodeList *next) { /* ch01 と同じ */ }
+Node *new_return(Node *expr) { /* 第1章と同じ */ }
+Node *new_block(NodeList *stmts) { /* 第1章と同じ */ }
+Node *new_func_def(char *name, Node *body) { /* 第1章と同じ */ }
+NodeList *new_node_list(Node *node, NodeList *next) { /* 第1章と同じ */ }
 
 static void indent(int level) {
     for (int i = 0; i < level; i++) printf("  ");
@@ -243,11 +243,11 @@ void print_ast(Node *node, int level) {
 }
 ```
 
-実際のソースは省略していない（`steps/ch02/src/ast.c` を参照）。ここでは差分が見えるよう、ch01 と同じ部分は省いた。
+実際のソースは省略していない（`steps/ch02/src/ast.c` を参照）。ここでは差分が見えるよう、第1章と同じ部分は省いた。
 
 ## 2.3.5 codegen.c — gen_expr に2ケース追加
 
-`gen_stmt` と `codegen` 関数は ch01 と同じ。`gen_expr` だけが太る。
+`gen_stmt` と `codegen` 関数は第1章と同じ。`gen_expr` だけが太る。
 
 ```c
 #include <stdio.h>
@@ -293,13 +293,13 @@ static void gen_expr(Node *node) {
     }
 }
 
-static void gen_stmt(Node *node) { /* ch01 と同じ */ }
-void codegen(Node *prog, FILE *output) { /* ch01 と同じ */ }
+static void gen_stmt(Node *node) { /* 第1章と同じ */ }
+void codegen(Node *prog, FILE *output) { /* 第1章と同じ */ }
 ```
 
 ## 2.3.6 main.c / Makefile / codegen.h — 変更なし
 
-ch01 のものをそのまま使う。
+第1章のものをそのまま使う。
 
 ## 2.3.7 ビルドして動かす
 
