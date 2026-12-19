@@ -6,8 +6,8 @@
 |----------|------|------|------|
 | `lexer.l` | `struct` キーワードと、`->`・`.` の 2 記号（8.1.3） | 3 | 0 |
 | `parser.y` | 構造体の定義と、`struct S` / `struct S *` の型（8.1.4）。`primary` に `.` と `->` の 2 行、添字の左側を `primary` に（8.2.3） | 26 | 8 |
-| `ast.h` | `Type.st`、`Struct`、`Member`（8.1.2）と、`NODE_MEMBER`（8.2.3） | 32 | 3 |
-| `ast.c` | 構造体の表と、オフセットを決める `define_struct`（8.1.5〜8.1.8）。`round_up_8` を `codegen.c` から移す | 96 | 5 |
+| `ast.h` | `Type.st`、`Struct`、`Member`（8.1.2）と、`NODE_MEMBER`（8.2.3） | 32 | 2 |
+| `ast.c` | 構造体の表と、オフセットを決める `define_struct`（8.1.5〜8.1.8）。`round_up_8` を `codegen.c` から移す | 99 | 4 |
 | `codegen.c` | `s.x` のアドレス（8.2 節）。**ポインタ算術**（8.3.3、8.3.4）。**ポインタの比較を 64 ビットに**（8.3.5）。構造体を丸ごと値として使う式はエラー（8.2.4）。グローバル変数に `.align 8`（8.4.4） | 146 | 49 |
 | `optimize.c` | `s.x` の中にある添字やポインタの式も畳み込む（8.4.5） | 5 | 0 |
 | `main.c` / `Makefile` | 変更なし | 0 | 0 |
@@ -69,7 +69,7 @@ int round_up_8(int n);                        /* 8 の倍数に切り上げる�
 Struct *get_struct(char *name);               /* 引く。なければ空の構造体を作る */
 void define_struct(char *name, Member *members);
 void require_defined(Type *t);                /* 値として置く構造体が未定義ならエラー（追加） */
-int elem_size(Type *t);                       /* T のサイズ。構造体なら st->size（変更） */
+int elem_size(Type *t);                       /* T のサイズ。構造体なら st->size（追加） */
 Member *find_member(Struct *st, char *name);
 Member *new_member(char *name, Type *type, Member *next);
 
@@ -134,7 +134,7 @@ for (NodeList *l = fn->params; l; l = l->next) {
     ...
 ```
 
-削除した行は、第7章まで残っていたポインタ算術のエラー（`gen_ptr_arith` の呼び出しに置き換えた）、`expr_type` の `&` / `*` / `[]`（`type_ptr_to` と `type_base` を使う形に書き直した）、load / store のサイズを `value_size` にまとめた箇所、比較の `cmpl` を `emit_compare` / `emit_cmp_zero` に置き換えた箇所だ。
+削除した行は、`gen_addr` の `NODE_INDEX` で要素サイズを `t->base_size` から読んでいた行（`elem_size(t)` に替えた。8.1.6）、第7章まで残っていたポインタ算術のエラー（`gen_ptr_arith` の呼び出しに置き換えた）、`expr_type` の `&` / `*` / `[]`（`type_ptr_to` と `type_base` を使う形に書き直した）、load / store のサイズを `value_size` にまとめた箇所、比較の `cmpl` を `emit_compare` / `emit_cmp_zero` に置き換えた箇所だ。
 
 構造体のローカル変数も `add_local` がその場で確保し、大きさは `type_size`（構造体なら `st->size`）から決まる。兄弟ブロックでスロットを使い回す仕組み（7.3.5）も、そのまま構造体に働く。
 
@@ -333,7 +333,7 @@ main:
 - `Type` に、構造体を指す `st` を足した。構造体のサイズは `Type` に写さず、`st` の先の `size` の 1 か所にだけ置く。要素サイズは `elem_size` で読むので、`a[i]` のスケーリングも構造体の配列でそのまま動く。定義の途中の構造体を指すポインタ（連結リストの `next_node`）も、特別扱いなしに書ける。
 - `s.x` のアドレスは `&s + オフセット`。足したのは `.` と `->` の処理だけで、`p->x` は parser が `(*p).x` と同じ木にするので、専用のコードは要らない。`[]`、`.`、`->` はどれも `primary` の後ろに付くので、ほかの書き方は、第7章までの codegen がそのまま面倒を見る。
 - 構造体を丸ごと 1 つの値として読み書きする式は、`value_size` でエラーにする。
-- ポインタ算術は `NODE_INDEX` の写しで、`movslq` → `imulq $要素サイズ` → `addq`。`p - q` は `subq` → `cqto` → `idivq`。
+- ポインタ算術は `NODE_INDEX` の写しで、`movslq` → `imulq $N`（N は要素サイズ）→ `addq`。`p - q` は `subq` → `cqto` → `idivq`。
 - アドレスは 64 ビット。`addl` / `cmpl` ではなく、`addq` / `cmpq` を使う。5.4.6 のゼロ拡張の規則は、`int` には便利だが、アドレスでは上位 32 ビットを消してしまう。
 
 ## 次へ

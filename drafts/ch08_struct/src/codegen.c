@@ -250,9 +250,9 @@ static void gen_addr(Node *node) {
         }
         break;
     case NODE_INDEX: {
-        /* &a[i] = (base address of a) + i * elem_size */
+        /* &a[i] = (base address) + i * (element size) */
         Type *t = expr_type(node->lhs);
-        int es = elem_size(t);
+        int es = elem_size(t);           /* element size */
         /* Base address = value of lhs: an array decays to its address,
            a pointer holds one. */
         gen_expr(node->lhs);
@@ -260,9 +260,9 @@ static void gen_addr(Node *node) {
         gen_expr(node->rhs);             /* %eax = i */
         fprintf(out, "  movslq %%eax, %%rax\n");          /* sign-extend to 64-bit */
         if (es != 1)
-            fprintf(out, "  imulq $%d, %%rax\n", es);     /* %rax = i * elem_size */
+            fprintf(out, "  imulq $%d, %%rax\n", es);     /* %rax = i * element size */
         emit_pop("%rcx");                /* %rcx = base */
-        fprintf(out, "  addq %%rcx, %%rax\n");            /* %rax = base + i*elem */
+        fprintf(out, "  addq %%rcx, %%rax\n");            /* %rax = &a[i] */
         return;
     }
     case NODE_MEMBER: {
@@ -323,7 +323,7 @@ static void gen_ptr_diff(Node *node) {
     if (es != 1) {
         fprintf(out, "  cqto\n");                     /* sign-extend into %rdx:%rax */
         fprintf(out, "  movq $%d, %%rcx\n", es);
-        fprintf(out, "  idivq %%rcx\n");              /* %rax = bytes / elem_size */
+        fprintf(out, "  idivq %%rcx\n");              /* %rax = bytes / element size */
     }
 }
 
@@ -350,12 +350,12 @@ static void gen_ptr_arith(Node *node) {
     gen_expr(idx);                       /* %eax = i */
     fprintf(out, "  movslq %%eax, %%rax\n");          /* sign-extend to 64-bit */
     if (es != 1)
-        fprintf(out, "  imulq $%d, %%rax\n", es);     /* %rax = i * elem_size */
+        fprintf(out, "  imulq $%d, %%rax\n", es);     /* %rax = i * element size */
     emit_pop("%rcx");                    /* %rcx = address */
     if (node->op == '+') {
-        fprintf(out, "  addq %%rcx, %%rax\n");        /* %rax = p + i*elem */
+        fprintf(out, "  addq %%rcx, %%rax\n");        /* %rax = p + i * element size */
     } else {
-        fprintf(out, "  subq %%rax, %%rcx\n");        /* %rcx = p - i*elem */
+        fprintf(out, "  subq %%rax, %%rcx\n");        /* %rcx = p - i * element size */
         fprintf(out, "  movq %%rcx, %%rax\n");
     }
 }

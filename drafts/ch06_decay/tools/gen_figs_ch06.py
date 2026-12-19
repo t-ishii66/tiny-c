@@ -1,9 +1,9 @@
 """Figures for the 6.2.6.1 draft (array decay).
 
 Usage: python3 drafts/ch06_decay/tools/gen_figs_ch06.py
-Writes drafts/ch06_decay/images/fig-6-1.svg, fig-6-3.svg, fig-6-4.svg and
-fig-6-5.svg (Japanese only). The tree figures reuse the helpers of
-tools/diagrams/gen_trees.py, so they look like the call-path figures of the
+Writes drafts/ch06_decay/images/fig-6-1.svg .. fig-6-3.svg
+(Japanese only). fig-6-1 reuses the helpers of
+tools/diagrams/gen_trees.py, so it looks like the call-path figures of the
 main docs. fig-6-1 replaces the main docs' fig-6-1: NODE_INDEX now gets its
 base with gen_expr(lhs), so an array base goes through the decay branch.
 """
@@ -14,7 +14,7 @@ ROOT = os.path.normpath(os.path.join(HERE, '..', '..', '..'))
 OUTDIR = os.path.join(HERE, '..', 'images')
 FONT = "'Hiragino Sans','Hiragino Kaku Gothic ProN','Noto Sans JP','Yu Gothic',Meiryo,sans-serif"
 
-# ---------------------------------------------------------------- fig-6-3
+# ---------------------------------------------------------------- fig-6-2
 # int a[3] on the stack: the array starts where a[0] starts.
 W, H = 760, 300
 x0, cw = 120, 36            # 16 bytes: -16(%rbp) .. -1(%rbp)
@@ -82,8 +82,8 @@ a(f'  <path class="span" d="M{x0 + 2},246 L{x0 + 12 * cw - 2},246" marker-start=
 a(f'  <text class="note" x="{x0 + 6 * cw}" y="266" text-anchor="middle">配列 a の中身は 12 バイト。%rax（8 バイト）には丸ごと入らない</text>')
 a('  <text class="note" x="20" y="290">要素は隙間なく並ぶので、配列の先頭と先頭要素の先頭は同じ場所になる</text>')
 a('</svg>')
-open(os.path.join(OUTDIR, 'fig-6-3.svg'), 'w', encoding='utf-8').write('\n'.join(o) + '\n')
-print('wrote fig-6-3.svg', W, H)
+open(os.path.join(OUTDIR, 'fig-6-2.svg'), 'w', encoding='utf-8').write('\n'.join(o) + '\n')
+print('wrote fig-6-2.svg', W, H)
 
 # ---------------------------------------------------------------- fig-6-1
 # a[i] = ... : NODE_INDEX gets the base with gen_expr(IDENT a), which decays.
@@ -111,27 +111,62 @@ compose('fig-6-1.svg', [outline_panel(
         ]),
     ]), note_x=330)])
 
-# ---------------------------------------------------------------- fig-6-4
-# int *p = a; : gen_expr(IDENT a) stops after gen_addr, and that address is stored.
+# ---------------------------------------------------------------- fig-6-3
+# return a[1]: the parent INDEX calls gen_expr(IDENT a), gets &a[0] back and
+# uses it as an address. So IDENT a itself does not need to load.
+MONO = "SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace"
+W, H = 620, 380
+o = []
+a = o.append
+a(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" width="{W}" height="{H}" font-family="{FONT}" font-size="14" fill="#1a202c">')
+a('''  <style>
+    .code { font-family: %s; font-size: 13px; }
+    .lab  { font-family: %s; font-size: 13px; }
+    .note { font-size: 12px; fill: #4a5568; }
+    .use  { font-size: 12px; fill: #b86b14; font-weight: bold; }
+    .call { font-size: 12px; fill: #4a6fa5; }
+    .ret  { font-size: 12px; fill: #b86b14; font-weight: bold; }
+  </style>
+  <defs>
+    <marker id="b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#4a6fa5"/></marker>
+    <marker id="o" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#dd8a2a"/></marker>
+  </defs>''' % (MONO, MONO))
+a(f'  <rect width="{W}" height="{H}" fill="#ffffff"/>')
 
-compose('fig-6-4.svg', [outline_panel(
-    N('gen_stmt(VAR_DECL p)', 'op', note='int *p = a; を処理する', children=[
-        N('leaq -24(%rbp), %rax', 'leaf', note='代入先 p のアドレス（push しておく）'),
-        N('gen_expr(IDENT a)', note='初期化子 a の「値」が欲しい', children=[
-            N('gen_addr(IDENT a)', 'leaf', note='leaq -16(%rbp), %rax  → %rax = &a = &a[0]'),
-            N('is_array なので return', 'hot', note='load しない。%rax のアドレスが a の値（decay）'),
-        ]),
-        N('movq %rax, (%rcx)', 'leaf', note='p に 8 バイトで store  → p = &a[0]'),
-    ]), note_x=270)],
-    caption='gen_expr(IDENT a) は gen_addr で終わる。そのアドレスが、そのまま p に入る')
+def box(cx, y, label, fill, stroke, w=None):
+    w = w or (len(label) * 8.2 + 24)
+    a(f'  <rect x="{cx - w/2:.1f}" y="{y}" width="{w:.1f}" height="30" rx="6" fill="{fill}" stroke="{stroke}" stroke-width="1.5"/>')
+    a(f'  <text class="lab" x="{cx}" y="{y + 20}" text-anchor="middle">{label}</text>')
 
-# ---------------------------------------------------------------- fig-6-5
-# a[1]: gen_expr is called on the INDEX root; the parent INDEX asks IDENT a for
-# its value, gets &a[0] (decay), adds 1 x 4 and does the one load itself.
-tree_panel = g['tree_panel']
-compose('fig-6-5.svg', [
-    tree_panel(N('INDEX', 'op', note='gen_expr はここ（根）に対して呼ばれる。最後に load して a[1] の値', children=[
-        N('IDENT a', 'leaf', edge='lhs', note='INDEX が gen_expr で値を求める。decay で &a[0] が返る（読まない）'),
-        N('INT_LIT 1', 'leaf', edge='rhs', note='添字の値 1'),
-    ]), title='return a[1]; の a[1]'),
-], caption='a の段では読まない。親の INDEX が &a[0] + 1 × 4 = &a[1] を求め、自分の段で読む')
+PY, CY = 70, 232          # parent / child box tops
+cols = [
+    # cx, source, parent label, what the parent does with the address, child x, extra child
+    (310, 'return a[1];', 'INDEX',      ('&amp;a[0] に 1 × 4 を足し、', 'load して a[1] を求める'), 310, (520, 'INT_LIT 1', 'rhs')),
+]
+for cx, src, plab, use, chx, extra in cols:
+    a(f'  <text class="code" x="{cx}" y="{PY - 16}" text-anchor="middle" fill="#2d3748" font-weight="bold">{src}</text>')
+    if extra:
+        ex, elab, eedge = extra
+        a(f'  <line x1="{cx + 30}" y1="{PY + 30}" x2="{ex}" y2="{CY}" stroke="#a0aec0" stroke-width="1.3"/>')
+        a(f'  <text x="{(cx + 30 + ex)/2 + 22}" y="{(PY + 30 + CY)/2 + 4}" font-size="11" fill="#718096">{eedge}</text>')
+        box(ex, CY, elab, '#f4f6f8', '#a0aec0')
+    box(cx, PY, plab, '#fff1dc', '#dd8a2a')
+    # what INDEX itself does, right beside its box
+    bx = cx + len(plab) * 4.1 + 12 + 14
+    for i, line in enumerate(use):
+        a(f'  <text class="use" x="{bx}" y="{PY + 12 + i * 17}">{line}</text>')
+    # call down, value up
+    top, bot = PY + 30 + 4, CY - 6
+    a(f'  <line x1="{chx - 24}" y1="{top}" x2="{chx - 24}" y2="{bot}" stroke="#4a6fa5" stroke-width="1.8" marker-end="url(#b)"/>')
+    a(f'  <text class="call" x="{chx - 32}" y="{(top + bot)/2 + 4}" text-anchor="end">gen_expr を呼ぶ</text>')
+    a(f'  <line x1="{chx + 24}" y1="{bot}" x2="{chx + 24}" y2="{top}" stroke="#dd8a2a" stroke-width="1.8" marker-end="url(#o)"/>')
+    a(f'  <text class="ret" x="{chx + 32}" y="{(top + bot)/2 + 4}">&amp;a[0] が返る</text>')
+    box(chx, CY, 'IDENT a', '#f4f6f8', '#718096')
+    a(f'  <text class="note" x="{chx}" y="{CY + 30 + 18}" text-anchor="middle">gen_addr だけで返る（load しない）</text>')
+
+a(f'  <line x1="20" y1="{H - 66}" x2="{W - 20}" y2="{H - 66}" stroke="#e2e8f0"/>')
+a(f'  <text class="note" x="{W/2}" y="{H - 40}" text-anchor="middle" font-size="13" fill="#2d3748">gen_expr(IDENT a) を呼ぶのは、木の上にある親のノード INDEX（オレンジ）。</text>')
+a(f'  <text class="note" x="{W/2}" y="{H - 18}" text-anchor="middle" font-size="13" fill="#2d3748">INDEX は、返ってきた &amp;a[0] をアドレスとして使う。だから IDENT a の段では load しない</text>')
+a('</svg>')
+open(os.path.join(OUTDIR, 'fig-6-3.svg'), 'w', encoding='utf-8').write('\n'.join(o) + '\n')
+print('wrote fig-6-3.svg', W, H)
