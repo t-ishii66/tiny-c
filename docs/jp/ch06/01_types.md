@@ -32,7 +32,8 @@ typedef struct {
 ヘルパー関数:
 
 - `type_size(t)`: その変数が占めるバイト数（ptr=8、array=base_size×array_size、scalar=base_size）
-- `elem_size(t)`: 配列・ポインタの要素サイズ（base_size）
+
+配列・ポインタの要素サイズは `base_size` そのものなので、関数を通さず `t->base_size` を読む。
 
 `int *p` の **値そのもの** は 8 バイト（アドレス）だが、`*p` で読み出すのは 4 バイト（int）。`base_size` と「値そのもののサイズ」を区別する必要がある。
 
@@ -119,7 +120,7 @@ stmt
     ;
 ```
 
-`int x = 5;` は `var_decl(name="x", type=int, init=5)`。`int a[5];` は `var_decl(name="a", type=int[5], init=NULL)`（配列は初期化子なし）。
+`int x = 5;` は、`new_var_decl` が `NODE_VAR_DECL` のノードにする。`name` が `"x"`、`type` が `int` の型、`expr` が初期化子の `5` だ。`int a[5];` も同じ `NODE_VAR_DECL` で、`type` が `int[5]` の型、`expr` が `NULL`（配列は初期化子なし）。
 
 ## 6.1.6 パラメータも type を使う
 

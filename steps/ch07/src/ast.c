@@ -33,10 +33,6 @@ int type_size(Type *t) {
     if (t->is_array) return t->base_size * t->array_size;
     return t->base_size;
 }
-int elem_size(Type *t) {
-    if (!t) return 4;
-    return t->base_size;
-}
 
 Node *new_int_lit(int val) {
     Node *n = calloc(1, sizeof(Node));

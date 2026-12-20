@@ -79,7 +79,6 @@ Type *type_char(void);         /* char */
 Type *type_ptr(int base_size); /* int* or char* */
 Type *type_array(int base_size, int n); /* int[n] or char[n] */
 int type_size(Type *t);        /* total bytes occupied */
-int elem_size(Type *t);        /* element size for ptr/array; same as size for scalar */
 
 /* Constructors */
 Node *new_int_lit(int val);

@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 623 297" width="623" height="297" font-family="'Hiragino Sans','Hiragino Kaku Gothic ProN','Noto Sans JP','Yu Gothic',Meiryo,sans-serif" font-size="14" fill="#1a202c">
+<rect width="623" height="297" fill="#ffffff"/>
+<text x="181.6" y="36.0" text-anchor="middle" font-size="13" font-weight="bold" fill="#2d3748">p[i] と書いたとき</text>
+<line x1="181.6" y1="94.0" x2="134.4" y2="126.0" stroke="#4a5568" stroke-width="1.3"/>
+<line x1="181.6" y1="94.0" x2="228.8" y2="126.0" stroke="#4a5568" stroke-width="1.3"/>
+<rect x="150.5" y="48.0" width="62.3" height="28" rx="6" fill="#fff1dc" stroke="#dd8a2a" stroke-width="1.5"/>
+<text x="181.6" y="67.0" text-anchor="middle" font-family="SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13">INDEX</text>
+<text x="181.6" y="90.0" text-anchor="middle" font-size="11" fill="#4a5568">gen_addr の case NODE_INDEX</text>
+<rect x="95.2" y="126.0" width="78.4" height="28" rx="6" fill="#f4f6f8" stroke="#718096" stroke-width="1.5"/>
+<text x="134.4" y="145.0" text-anchor="middle" font-family="SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13">IDENT p</text>
+<rect x="189.6" y="126.0" width="78.4" height="28" rx="6" fill="#f4f6f8" stroke="#718096" stroke-width="1.5"/>
+<text x="228.8" y="145.0" text-anchor="middle" font-family="SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13">IDENT i</text>
+<line x1="306.4" y1="20" x2="306.4" y2="250" stroke="#cbd5e0" stroke-width="1"/>
+<text x="435.7" y="36.0" text-anchor="middle" font-size="13" font-weight="bold" fill="#2d3748">*(p + i) と書いたとき</text>
+<line x1="435.7" y1="76.0" x2="435.7" y2="126.0" stroke="#4a5568" stroke-width="1.3"/>
+<rect x="396.5" y="48.0" width="78.4" height="28" rx="6" fill="#fff1dc" stroke="#dd8a2a" stroke-width="1.5"/>
+<text x="435.7" y="67.0" text-anchor="middle" font-family="SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13">UNARY *</text>
+<line x1="435.7" y1="172.0" x2="388.5" y2="204.0" stroke="#4a5568" stroke-width="1.3"/>
+<line x1="435.7" y1="172.0" x2="483.0" y2="204.0" stroke="#4a5568" stroke-width="1.3"/>
+<rect x="392.5" y="126.0" width="86.5" height="28" rx="6" fill="#fde8e8" stroke="#c53030" stroke-width="1.5"/>
+<text x="435.7" y="145.0" text-anchor="middle" font-family="SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13">BINARY +</text>
+<text x="435.7" y="168.0" text-anchor="middle" font-size="11" fill="#4a5568">第2章の addl（第7章まではエラー）</text>
+<rect x="349.3" y="204.0" width="78.4" height="28" rx="6" fill="#f4f6f8" stroke="#718096" stroke-width="1.5"/>
+<text x="388.5" y="223.0" text-anchor="middle" font-family="SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13">IDENT p</text>
+<rect x="443.7" y="204.0" width="78.4" height="28" rx="6" fill="#f4f6f8" stroke="#718096" stroke-width="1.5"/>
+<text x="483.0" y="223.0" text-anchor="middle" font-family="SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13">IDENT i</text>
+<text x="20" y="281" font-size="12" fill="#4a5568">同じ要素を指す式でも、木の形が違う。*(p + i) の足し算は、INDEX ではなく BINARY + が受け持つ</text>
+</svg>

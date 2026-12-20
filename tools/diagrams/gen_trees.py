@@ -208,6 +208,33 @@ def compose(name, panels, arrow_labels=None, margin=20, caption=None):
     print('wrote', name, W, H)
 
 
+def compose_side(name, panels, gap=60, margin=20, caption=None):
+    """Panels side by side, separated by a thin vertical line (no arrows)."""
+    widths = [p[0] for p in panels]
+    heights = [p[1] for p in panels]
+    content_w = sum(widths) + gap * (len(panels) - 1)
+    cap_w = text_w(caption, 12) if caption else 0
+    W = int(margin * 2 + max(content_w, cap_w)) + 1
+    H = int(margin * 2 + max(heights) + (26 if caption else 0)) + 1
+    shift = (max(content_w, cap_w) - content_w) / 2
+    out = ['<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 %d %d" width="%d" height="%d" '
+           'font-family="%s" font-size="14" fill="#1a202c">' % (W, H, W, H, FONT),
+           '<rect width="%d" height="%d" fill="#ffffff"/>' % (W, H)]
+    x = margin + shift
+    for i, (w, h, draw) in enumerate(panels):
+        draw(out, x, margin)
+        x += w
+        if i < len(panels) - 1:
+            out.append('<line x1="%.1f" y1="%d" x2="%.1f" y2="%d" stroke="#cbd5e0" stroke-width="1"/>'
+                       % (x + gap / 2, margin, x + gap / 2, margin + max(heights)))
+            x += gap
+    if caption:
+        out.append('<text x="%d" y="%d" font-size="12" fill="#4a5568">%s</text>' % (margin, H - margin + 4, escape(caption)))
+    out.append('</svg>')
+    open(os.path.join(OUT, name), 'w', encoding='utf-8').write('\n'.join(out) + '\n')
+    print('wrote', name, W, H)
+
+
 # ================================================================ figures
 
 # 1-9: the finished tree after parsing
@@ -299,7 +326,7 @@ compose('fig-6-1.svg', [outline_panel(
         N('gen_expr(NODE_ASSIGN)', 'op', note=t('入口', 'entry'), children=[
             N('gen_addr(node->lhs)', note='lhs = NODE_INDEX(a, i)', children=[
                 N('case NODE_INDEX', 'hot', note=t('★ 6.2.4.3 に到達', '★ reaches 6.2.4.3'), children=[
-                    N('gen_addr(IDENT a)', 'leaf', note=t('6.2.4.1（配列のベースアドレス）', '6.2.4.1 (base address of the array)')),
+                    N('gen_expr(IDENT a)', 'leaf', note=t('ベース。配列なので decay して &a[0]（6.2.6.1）', 'base; an array decays to &a[0] (6.2.6.1)')),
                     N('gen_expr(IDENT i)', 'leaf'),
                     N('imulq $4, %rax', 'hot', note=t('スケーリング！', 'scaling!')),
                     N('addq', 'leaf', note='%rax = &a[i]'),
@@ -309,18 +336,17 @@ compose('fig-6-1.svg', [outline_panel(
         ]),
     ]), note_x=330)])
 
-# 6-2: call path for *(p + i) = ...
-compose('fig-6-2.svg', [outline_panel(
-    N('gen_stmt(EXPR_STMT)', children=[
-        N('gen_expr(NODE_ASSIGN)', 'op', note=t('入口', 'entry'), children=[
-            N('gen_addr(node->lhs)', note="lhs = NODE_UNARY '*'", children=[
-                N("case NODE_UNARY '*'", note=t('6.2.4.2 に到達（6.2.4.3 ではない！）', 'reaches 6.2.4.2 (not 6.2.4.3!)'), children=[
-                    N('gen_expr(operand)', note="operand = NODE_BINARY '+'", children=[
-                        N('case NODE_BINARY', note=t('片側がポインタ', 'one side is a pointer'), children=[
-                            N('error: pointer arithmetic', 'hot', note=t('ポインタ算術は第8章で扱う', 'pointer arithmetic comes in Chapter 8')),
-                        ]),
-                    ]),
-                ]),
-            ]),
+# 8-1: p[i] and *(p + i) give different trees
+compose_side('fig-8-1.svg', [
+    tree_panel(N('INDEX', 'op', note=t('gen_addr の case NODE_INDEX', 'case NODE_INDEX in gen_addr'), children=[
+        N('IDENT p', 'leaf'),
+        N('IDENT i', 'leaf'),
+    ]), title=t('p[i] と書いたとき', 'written as p[i]')),
+    tree_panel(N('UNARY *', 'op', children=[
+        N('BINARY +', 'hot', note=t('第2章の addl（第7章まではエラー）', 'addl from Chapter 2 (an error up to Chapter 7)'), children=[
+            N('IDENT p', 'leaf'),
+            N('IDENT i', 'leaf'),
         ]),
-    ]), note_x=360)])
+    ]), title=t('*(p + i) と書いたとき', 'written as *(p + i)')),
+], caption=t('同じ要素を指す式でも、木の形が違う。*(p + i) の足し算は、INDEX ではなく BINARY + が受け持つ',
+             'Both expressions point to the same element, but the trees differ. In *(p + i), BINARY + does the addition, not INDEX'))

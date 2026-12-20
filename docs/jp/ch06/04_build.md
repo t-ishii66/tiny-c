@@ -123,14 +123,13 @@ Type *type_char(void);
 Type *type_ptr(int base_size);
 Type *type_array(int base_size, int n);
 int type_size(Type *t);
-int elem_size(Type *t);
 
 /* Node コンストラクタ追加 */
 Node *new_char_lit(int val);
 Node *new_string_lit(char *str, int len);
 Node *new_global_var_decl(char *name, Type *type);
 Node *new_index(Node *base, Node *idx);
-/* var_decl のシグネチャ変更: type 引数追加 */
+/* new_var_decl のシグネチャ変更: type 引数追加 */
 Node *new_var_decl(char *name, Type *type, Node *init);
 ```
 

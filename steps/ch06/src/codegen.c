@@ -192,28 +192,19 @@ static void gen_addr(Node *node) {
         }
         break;
     case NODE_INDEX: {
-        /* &a[i] = (base address of a) + i * elem_size */
+        /* &a[i] = (base address) + i * (element size) */
         Type *t = expr_type(node->lhs);
-        int es = t->base_size;
-        /* Get base address: for arrays, gen_addr of IDENT (the array storage);
-           for pointers, gen_expr of IDENT (the address it holds). */
-        Node *base = node->lhs;
-        if (base->kind == NODE_IDENT) {
-            LVar *v = find_var(base->name);
-            if (v && v->type && v->type->is_array)
-                gen_addr(base);          /* array decays to its address */
-            else
-                gen_expr(base);          /* pointer: load its value (address) */
-        } else {
-            gen_expr(base);
-        }
+        int es = t->base_size;           /* element size */
+        /* Base address = value of lhs: an array decays to its address,
+           a pointer holds one. */
+        gen_expr(node->lhs);
         emit_push();                     /* save base */
         gen_expr(node->rhs);             /* %eax = i */
         fprintf(out, "  movslq %%eax, %%rax\n");          /* sign-extend to 64-bit */
         if (es != 1)
-            fprintf(out, "  imulq $%d, %%rax\n", es);     /* %rax = i * elem_size */
+            fprintf(out, "  imulq $%d, %%rax\n", es);     /* %rax = i * element size */
         emit_pop("%rcx");                /* %rcx = base */
-        fprintf(out, "  addq %%rcx, %%rax\n");            /* %rax = base + i*elem */
+        fprintf(out, "  addq %%rcx, %%rax\n");            /* %rax = &a[i] */
         return;
     }
     default: break;
