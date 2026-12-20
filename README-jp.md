@@ -100,13 +100,13 @@ make test
 
 - 企画: t-ishii66(大学で物理を学ぶ。システムエンジニア。英会話奮闘中)
 - 構成: t-ishii66
-- コーディング: Claude Opus4.7
-- ドキュメント: Claude Opus4.7
+- コーディング: Claude Opus 5.5
+- ドキュメント: Claude Opus 5.5, t-ishii66
 - コードレビュー: t-ishii66
 - ドキュメントレビュー: t-ishii66
-- イラスト: ChatGPT6
-- 発行日: 2026/5/11
-- バージョン: 1.0.0
+- イラスト: ChatGPT 6.1
+- 発行日: 2026/12/21
+- バージョン: 1.1.0
 - Copyright(C)2026 t-ishii66. All rights reserved.
 
 
