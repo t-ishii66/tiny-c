@@ -21,23 +21,24 @@
 第6章より 28% 多い。Alice と Bob の会話は、表紙と 8.1、8.2、8.3 に 1 つずつ。図は SVG が 19 枚（ASCII の図は残っていない）。
 
 - 8.1.1 の [images/fig-8-1.svg](images/fig-8-1.svg): `struct Point` のメモリ配置。メンバを 8 バイトの区画に 1 つずつ置く。`x` が 0、`y` が 8、区画の余り（4〜7、12〜15）は斜線、区画の境目は太線。
-- 8.1.1 の [images/fig-8-2.svg](images/fig-8-2.svg): `struct Rect { char c; struct Point lt; struct Point rb; struct Rect *next_node; }` のメモリ配置。`c` が 0（1〜7 は余り）、`lt` が 8〜23、`rb` が 24〜39（どちらも `struct Point` で区画 2 つずつ）、`next_node` が 40〜47。サイズは 48。
-- 8.1.2 の [images/fig-8-3.svg](images/fig-8-3.svg): 実行時のメモリ。`struct Node n[3]` が 16 バイトずつ並び、`n[0].next_node` が `n[1]` を、`n[1].next_node` が `n[2]` を指す。コンパイラの中の図（fig-8-4）の 16・0・8 と対応させる。
-- 8.1.2 の [images/fig-8-4.svg](images/fig-8-4.svg): `struct Node` と変数 `n`、`p` が、コンパイラの中の `Type` / `Struct` / `Member` でどう表されるか。構造体の表の先頭 `structs`（`ast.c`）と、`Struct` の `next` 欄も描く。組み立ての 3 枚と同じ生成スクリプトで描いた
-- 8.1.5 の [images/fig-8-5.svg](images/fig-8-5.svg): 組み立て 1。`}` まで読んだとき。8.1.2 の図（fig-8-4）と同じ配置で、`Member` 2 つ（offset は ?）、メンバの型 2 つ、空の `Struct Node`（size 0、破線）と、それを指す `ast.c` の `structs` を描く。新しくできた箱に「新」の印。入力プログラムの読んでいない行は薄くする
-- 8.1.6 の [images/fig-8-6.svg](images/fig-8-6.svg): `round_up_8` の具体例。この章の型の大きさ（1、4、8、12、16）を数直線に置き、7 を足してから 8 の倍数に切り捨てる様子を矢印で描く。`& ~7` が下 3 ビットを 0 にすることを 2 進数で添えた
-- 8.1.6 の [images/fig-8-7.svg](images/fig-8-7.svg): 組み立て 2。`};` まで読み、`define_struct` を呼んだあと。offset 0・8、size 16、`members` のつながりが入る。値が書き込まれた箱に「更新」の印
-- 8.1.6 の [images/fig-8-8.svg](images/fig-8-8.svg): `elem_size` が T のサイズをどこから取るか。左が `int *q`（`Type` の `base_size` = 4）、右が `struct Node *p`（`st` の先の `Struct` の `size` = 16）
-- 8.1.7 の [images/fig-8-9.svg](images/fig-8-9.svg): 組み立て 3。`n` と `p` の宣言まで読んだあと。`n` の型と `p` の型が加わり、fig-8-4 と同じ絵になる
-- 8.2.1 の [images/fig-8-10.svg](images/fig-8-10.svg): 一般的なスタックフレーム（第3章の fig-3-2 と同じ描き方）。上から呼び出し元のフレーム、戻り番地（`+8(%rbp)`）、旧 `%rbp`（`0(%rbp)`）、ローカル変数（`-8(%rbp)`、`-16(%rbp)`、…、`-N(%rbp)`）。`%rbp` と `%rsp`（`subq` のあと）が指す位置と、`subq $N, %rsp` で確保するローカル変数の領域
-- 8.2.1 の [images/fig-8-11.svg](images/fig-8-11.svg): `struct Point p` のスタック上の位置。上の段に構造体の中のオフセット（0、8）、下の段に実行時の位置（`-16(%rbp)`、`-8(%rbp)`）を並べ、`leaq -16(%rbp)` で `&p`、`addq $8` で `&p.y` になることを示す。8.1 節（構造体の中の並び）から 8.2 節（実行時のアドレス）への橋渡し
-- 8.2.3 の [images/fig-8-12.svg](images/fig-8-12.svg): `p.y` を読むとできるノード。`IDENT` の規則が `new_ident` で `IDENT p` を作り、`.` の規則が `new_member_ref` で、それを `lhs` に持つ `MEMBER .y`（`name = "y"`）を作る。読み進める 3 段階を左から並べ、矢印の上に読んだもの、下にそのとき規則のアクションが呼ぶ関数を書いた（関数を呼んでから読むのではなく、読んだその場で呼ぶ）
-- 8.2.3 の [images/fig-8-13.svg](images/fig-8-13.svg): `(*p).x` を読むとできるノード。fig-8-12 と同じ描き方で、`new_ident` → `new_unary('*', …)` → `new_member_ref` の順に、`IDENT p`、`UNARY *`、`MEMBER .x` ができる。`( )` はノードを作らず、`.` の左側（`lhs`）には `UNARY *` が入る
-- 8.2.3 の [images/fig-8-14.svg](images/fig-8-14.svg): `(*p).x` と `p->x` が同じ木になることを、左右に並べて「＝」で示す。どちらも `MEMBER .x` → `UNARY *` → `IDENT p`。右の `UNARY *` には「-> から作る *p」と注記
-- 8.2.4 の [images/fig-8-15.svg](images/fig-8-15.svg): `struct Node *p;` のとき `expr_type` が返す型。上の段（第8章）は `p` の型 →（`type_base`）→ `*p` の型 →（`member_of`）→ `(*p).val` の型で、`p` と `*p` の型の `st` が同じ `Struct Node` を指す。下の段（第7章）は `*p` の型の `st` が NULL になり、`val` を引けない。`tools/gen_types_ch08.py` で描いた
-- 8.2.5 の [images/fig-8-16.svg](images/fig-8-16.svg): `(*p).val` を `gen_addr` に渡したとき。左に木（`MEMBER .val` → `UNARY *` → `IDENT p`）を描き、`node`（引数、木の根）と `node->lhs`（`UNARY *` から下の部分木 = `*p`）を指す。右に `gen_addr` の中の 3 段（`member_of` で `val` を引く、`gen_addr(node->lhs)` で `%rax = p`、offset 0 なので `addq` なし）。`tools/gen_types_ch08.py` で描いた
-- 8.2.6 の [images/fig-8-17.svg](images/fig-8-17.svg): `p->s[3].a->q` の AST（`MEMBER .q` → `UNARY *` → `MEMBER .a` → `INDEX` → `MEMBER .s` → `UNARY *` → `IDENT p`）。各ノードの横に、出る命令（`addq`、添字の計算、load）を書いた。`->` から作った `UNARY *` は赤
-- 8.3.2 の [images/fig-8-18.svg](images/fig-8-18.svg): `struct Node n[3]` の配置。`n + 0` と `n + 1` が 16 バイト（1 要素ぶん）離れたところを指す。
+- 8.1.1 の [images/fig-8-2.svg](images/fig-8-2.svg): `struct Buf { char tag; int vals[3]; char name[5]; }` のメモリ配置。メンバの先頭は区画の境目（`tag` 0、`vals` 8、`name` 24）に揃い、配列の中の要素は詰めて並ぶ（`vals` は 8、12、16、`name` は 24〜28）。サイズは 32。`tools/gen_layout_ch08.py` で描いた
+- 8.1.1 の [images/fig-8-3.svg](images/fig-8-3.svg): 表紙の `struct Rect` のメモリ配置。`c` が 0、16 バイトの `struct Point` の `lt` と `rb` が区画 2 つずつ（8、24）、`next_node` が 40。サイズは 48。手で描いた SVG
+- 8.1.2 の [images/fig-8-4.svg](images/fig-8-4.svg): 実行時のメモリ。`struct Node n[3]` が 16 バイトずつ並び、`n[0].next_node` が `n[1]` を、`n[1].next_node` が `n[2]` を指す。コンパイラの中の図（fig-8-5）の 16・0・8 と対応させる。
+- 8.1.2 の [images/fig-8-5.svg](images/fig-8-5.svg): `struct Node` と変数 `n`、`p` が、コンパイラの中の `Type` / `Struct` / `Member` でどう表されるか。構造体の表の先頭 `structs`（`ast.c`）と、`Struct` の `next` 欄も描く。組み立ての 3 枚と同じ生成スクリプトで描いた
+- 8.1.5 の [images/fig-8-6.svg](images/fig-8-6.svg): 組み立て 1。`}` まで読んだとき。8.1.2 の図（fig-8-5）と同じ配置で、`Member` 2 つ（offset は ?）、メンバの型 2 つ、空の `Struct Node`（size 0、破線）と、それを指す `ast.c` の `structs` を描く。新しくできた箱に「新」の印。入力プログラムの読んでいない行は薄くする
+- 8.1.6 の [images/fig-8-7.svg](images/fig-8-7.svg): `round_up_8` の具体例。この章の型の大きさ（1、4、8、12、16）を数直線に置き、7 を足してから 8 の倍数に切り捨てる様子を矢印で描く。`& ~7` が下 3 ビットを 0 にすることを 2 進数で添えた
+- 8.1.6 の [images/fig-8-8.svg](images/fig-8-8.svg): 組み立て 2。`};` まで読み、`define_struct` を呼んだあと。offset 0・8、size 16、`members` のつながりが入る。値が書き込まれた箱に「更新」の印
+- 8.1.6 の [images/fig-8-9.svg](images/fig-8-9.svg): `elem_size` が T のサイズをどこから取るか。左が `int *q`（`Type` の `base_size` = 4）、右が `struct Node *p`（`st` の先の `Struct` の `size` = 16）
+- 8.1.7 の [images/fig-8-10.svg](images/fig-8-10.svg): 組み立て 3。`n` と `p` の宣言まで読んだあと。`n` の型と `p` の型が加わり、fig-8-5 と同じ絵になる
+- 8.2.1 の [images/fig-8-11.svg](images/fig-8-11.svg): 一般的なスタックフレーム（第3章の fig-3-2 と同じ描き方）。上から呼び出し元のフレーム、戻り番地（`+8(%rbp)`）、旧 `%rbp`（`0(%rbp)`）、ローカル変数（`-8(%rbp)`、`-16(%rbp)`、…、`-N(%rbp)`）。`%rbp` と `%rsp`（`subq` のあと）が指す位置と、`subq $N, %rsp` で確保するローカル変数の領域
+- 8.2.1 の [images/fig-8-12.svg](images/fig-8-12.svg): `struct Point p` のスタック上の位置。上の段に構造体の中のオフセット（0、8）、下の段に実行時の位置（`-16(%rbp)`、`-8(%rbp)`）を並べ、`leaq -16(%rbp)` で `&p`、`addq $8` で `&p.y` になることを示す。8.1 節（構造体の中の並び）から 8.2 節（実行時のアドレス）への橋渡し
+- 8.2.3 の [images/fig-8-13.svg](images/fig-8-13.svg): `p.y` を読むとできるノード。`IDENT` の規則が `new_ident` で `IDENT p` を作り、`.` の規則が `new_member_ref` で、それを `lhs` に持つ `MEMBER .y`（`name = "y"`）を作る。読み進める 3 段階を左から並べ、矢印の上に読んだもの、下にそのとき規則のアクションが呼ぶ関数を書いた（関数を呼んでから読むのではなく、読んだその場で呼ぶ）
+- 8.2.3 の [images/fig-8-14.svg](images/fig-8-14.svg): `(*p).x` を読むとできるノード。fig-8-13 と同じ描き方で、`new_ident` → `new_unary('*', …)` → `new_member_ref` の順に、`IDENT p`、`UNARY *`、`MEMBER .x` ができる。`( )` はノードを作らず、`.` の左側（`lhs`）には `UNARY *` が入る
+- 8.2.3 の [images/fig-8-15.svg](images/fig-8-15.svg): `(*p).x` と `p->x` が同じ木になることを、左右に並べて「＝」で示す。どちらも `MEMBER .x` → `UNARY *` → `IDENT p`。右の `UNARY *` には「-> から作る *p」と注記
+- 8.2.4 の [images/fig-8-16.svg](images/fig-8-16.svg): `struct Node *p;` のとき `expr_type` が返す型。上の段（第8章）は `p` の型 →（`type_base`）→ `*p` の型 →（`member_of`）→ `(*p).val` の型で、`p` と `*p` の型の `st` が同じ `Struct Node` を指す。下の段（第7章）は `*p` の型の `st` が NULL になり、`val` を引けない。`tools/gen_types_ch08.py` で描いた
+- 8.2.5 の [images/fig-8-17.svg](images/fig-8-17.svg): `(*p).val` を `gen_addr` に渡したとき。左に木（`MEMBER .val` → `UNARY *` → `IDENT p`）を描き、`node`（引数、木の根）と `node->lhs`（`UNARY *` から下の部分木 = `*p`）を指す。右に `gen_addr` の中の 3 段（`member_of` で `val` を引く、`gen_addr(node->lhs)` で `%rax = p`、offset 0 なので `addq` なし）。`tools/gen_types_ch08.py` で描いた
+- 8.2.6 の [images/fig-8-18.svg](images/fig-8-18.svg): `p->s[3].a->q` の AST（`MEMBER .q` → `UNARY *` → `MEMBER .a` → `INDEX` → `MEMBER .s` → `UNARY *` → `IDENT p`）。各ノードの横に、出る命令（`addq`、添字の計算、load）を書いた。`->` から作った `UNARY *` は赤
+- 8.3.2 の [images/fig-8-19.svg](images/fig-8-19.svg): `struct Node n[3]` の配置。`n + 0` と `n + 1` が 16 バイト（1 要素ぶん）離れたところを指す。
 
 SVG の図の値（サイズ、オフセット、`base_size`、`st` の指す先）は、試作の parser に読ませた直後のデータ構造を出力して確かめた。
 
@@ -49,7 +50,7 @@ SVG の図の値（サイズ、オフセット、`base_size`、`st` の指す先
 | [03_ptr_arith.md](03_ptr_arith.md) | 8.3 ポインタ算術（`+` のままでは壊れる理由、`gen_ptr_arith`、`p - q`、64 ビットの比較） | 228 |
 | [04_build.md](04_build.md) | 8.4 ファイルごとの変更と行数、ビルドと実行（連結リスト、第7章の仕組みと一緒に動く例）、生成アセンブリ、まとめ | 331 |
 
-例は、8.1〜8.4 を通して `struct Node { int val; struct Node *next_node; }`（連結リストのノード）を本筋にした。表紙の `rects.c` の `struct Point` / `struct Rect` は、構造体の中の構造体の例（8.1.1、8.2.6）に使う。配列のメンバは、`struct Buf { int len; char name[8]; }` で示す（8.1.4、8.2.5、8.2.6）。経緯は `PLAN.md`。
+例は、8.1〜8.4 を通して `struct Node { int val; struct Node *next_node; }`（連結リストのノード）を本筋にした。表紙の `rects.c` の `struct Point` / `struct Rect` は、構造体の中の構造体の例（8.1.1、8.2.6）に使う。配列のメンバは、`struct Buf { char tag; int vals[3]; char name[5]; }`（`tests/s5_array_member.c` と同じ）で示す（8.1.1、8.2.5、8.2.6）。経緯は `PLAN.md`。
 
 8.4.2（parser.y の差分）は、8.1.4、8.1.8、8.2.3 と重なっていたので、宣言部と `top_levels` 以外を表にまとめた。
 
@@ -131,7 +132,7 @@ SVG の図の値（サイズ、オフセット、`base_size`、`st` の指す先
   - **`test/cases/06_ptr_arith_error.c` の扱い（本編に入れるときに決める）**: 第7章までの `tinyc` ではエラーになることを確かめるテストだが、第8章の `tinyc` ではポインタ算術が動くのでエラーにならない。トップの `make test` は第7章のままにするので、今は問題ない。第8章のテストを `make test` に混ぜるなら、このテストを消すか、第7章までの `tinyc` だけで走らせるかを決める。
 - **構造体の配置**: メンバは 8 バイトの区画に置く（ローカル変数を 8 バイトずつ置く第3章の割り切りと同じ）。gcc（System V AMD64 ABI）の配置とは違い、たとえば `struct Point` は gcc では 8 バイト、tiny-c では 16 バイトになる。tiny-c は構造体を外部の関数に渡せないので、配置が gcc と違っても困らない。8 バイトの区画はどの型の区切り（1、4、8）の倍数でもあるので、メンバは自然に揃う。アラインメントの話は 8.1.1 の Tips で、第5章の「`%rsp` を揃えないと `printf` が落ちる」につなげて紹介するだけにした。ABI どおりの配置（型ごとのアラインメント、規則 3 つ）で書いた版は、コミット `0bdb5d2` にある。
 - **グローバル変数の揃え方**: 第8章の差分として、`.bss` の各変数の前に `.align 8` を出すようにした（8.4.4）。これで `char c; struct Point g;` の `g` も 8 の倍数の番地から始まる（試作で確かめた）。第6章・第7章のグローバル変数は `.align` なしのまま。第6章で入れるかどうかは、本編に入れるときに決める。
-- **図**: 18 枚とも SVG にした（8.1.1 に 2 枚、8.1.2 に 2 枚、8.1.5 に 1 枚、8.1.6 に 3 枚、8.1.7 に 1 枚、8.2.1 に 2 枚、8.2.3 に 3 枚、8.2.4、8.2.5、8.2.6、8.3.2。8.2.3 と 8.2.6 の木構造図 4 枚は `tools/gen_trees_ch08.py` で描いた（本編の `tools/diagrams/gen_trees.py` の描画関数をそのまま使うので、見た目は本編の木構造図と同じ）。組み立ての 3 枚は、生成スクリプトで fig-8-4 と同じ配置に描いた。日本語版のみ。英語版は `translate_svgs.py` の対応表に英訳を足せば作れる）。本編に入れるときは、置き場所を `docs/images/diagrams/{jp,en}/` に移す。ファイル名は第8章の番号（`fig-8-*.svg`）に付け替え済みで、第7章の図（`fig-7-*.svg`）とは重ならない。
+- **図**: 19 枚とも SVG にした（8.1.1 に 3 枚、8.1.2 に 2 枚、8.1.5 に 1 枚、8.1.6 に 3 枚、8.1.7 に 1 枚、8.2.1 に 2 枚、8.2.3 に 3 枚、8.2.4、8.2.5、8.2.6、8.3.2。8.2.3 と 8.2.6 の木構造図 4 枚は `tools/gen_trees_ch08.py` で描いた（本編の `tools/diagrams/gen_trees.py` の描画関数をそのまま使うので、見た目は本編の木構造図と同じ）。組み立ての 3 枚は、生成スクリプトで fig-8-5 と同じ配置に描いた。日本語版のみ。英語版は `translate_svgs.py` の対応表に英訳を足せば作れる）。本編に入れるときは、置き場所を `docs/images/diagrams/{jp,en}/` に移す。ファイル名は第8章の番号（`fig-8-*.svg`）に付け替え済みで、第7章の図（`fig-7-*.svg`）とは重ならない。
 - **英語版**: まだない。
 - **章の表紙の画像**（`![](../../images/img-N.png)`）は付けていない。
 

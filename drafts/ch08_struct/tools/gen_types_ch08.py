@@ -2,12 +2,12 @@
 (*p).val once type_base keeps st, compared with chapter 7.
 
 Usage: python3 drafts/ch08_struct/tools/gen_types_ch08.py
-Writes drafts/ch08_struct/images/fig-8-15.svg.
+Writes drafts/ch08_struct/images/fig-8-16.svg.
 """
 import os
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-OUT = os.path.join(HERE, '..', 'images', 'fig-8-15.svg')
+OUT = os.path.join(HERE, '..', 'images', 'fig-8-16.svg')
 
 W, H = 840, 490
 FONT = "'Hiragino Sans','Hiragino Kaku Gothic ProN','Noto Sans JP','Yu Gothic',Meiryo,sans-serif"
@@ -121,9 +121,9 @@ open(OUT, 'w', encoding='utf-8').write('\n'.join(o) + '\n')
 print('wrote', os.path.basename(OUT), W, H)
 
 
-# ---------------------------------------------------------------- fig-8-16
+# ---------------------------------------------------------------- fig-8-17
 # 8.2.5: what gen_addr receives for (*p).val, and what node->lhs is.
-OUT2 = os.path.join(HERE, '..', 'images', 'fig-8-16.svg')
+OUT2 = os.path.join(HERE, '..', 'images', 'fig-8-17.svg')
 W2, H2 = 840, 330
 q = []
 b = q.append

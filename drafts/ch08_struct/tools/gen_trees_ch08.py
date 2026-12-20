@@ -102,7 +102,7 @@ def compose_equal(name, panels, gap=80, margin=20, caption=None):
 
 
 # 8.2.3: '.' builds a NODE_MEMBER with new_member_ref
-compose_steps('fig-8-12.svg', [
+compose_steps('fig-8-13.svg', [
     tree_panel(N('p.y', 'tok'), title='ソース'),
     tree_panel(N('IDENT p', 'leaf'), title='できたノード'),
     tree_panel(N('MEMBER .y', 'op', note='name = "y"', children=[
@@ -113,7 +113,7 @@ compose_steps('fig-8-12.svg', [
    caption='読んだその場で、規則のアクションが関数を呼ぶ。new_member_ref は、左側のノードを lhs に、名前を name に入れる')
 
 # 8.2.3: how the existing rules read (*p).x
-compose_steps('fig-8-13.svg', [
+compose_steps('fig-8-14.svg', [
     tree_panel(N('(*p).x', 'tok'), title='ソース'),
     tree_panel(N('IDENT p', 'leaf'), title='できたノード'),
     tree_panel(N('UNARY *', 'op', children=[N('IDENT p', 'leaf')]), title='できたノード'),
@@ -126,7 +126,7 @@ compose_steps('fig-8-13.svg', [
    caption='( ) はノードを作らない（\'(\' expr \')\' の規則は中身をそのまま渡す）。. の左側（lhs）には UNARY * が入る')
 
 # 8.2.3: p->x and (*p).x give the same tree
-compose_equal('fig-8-14.svg', [
+compose_equal('fig-8-15.svg', [
     tree_panel(N('MEMBER .x', 'op', children=[
         N('UNARY *', 'hot', note='( ) の中の *p', children=[N('IDENT p', 'leaf')]),
     ]), title='(*p).x と書いたとき'),
@@ -136,7 +136,7 @@ compose_equal('fig-8-14.svg', [
 ], caption='-> 専用のノードはない。parser は p->x から、(*p).x と同じ木を作る')
 
 # 8.2.6: a tangled expression is still "address arithmetic + a load per ->"
-compose('fig-8-17.svg', [outline_panel(
+compose('fig-8-18.svg', [outline_panel(
     N('MEMBER .q', 'op', note='.q  … addq なし（q のオフセット 0）。最後に値を load', children=[
         N('UNARY *', 'hot', note='2 つめの -> の *  … a の値を load（*x のアドレスは x の値）', children=[
             N('MEMBER .a', 'op', note='.a  … addq $8', children=[

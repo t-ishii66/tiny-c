@@ -1,72 +1,60 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 716 284" width="716" height="284" font-family="'Hiragino Sans','Hiragino Kaku Gothic ProN','Noto Sans JP','Yu Gothic',Meiryo,sans-serif" font-size="14" fill="#1a202c">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 500" width="860" height="500" font-family="'Hiragino Sans','Hiragino Kaku Gothic ProN','Noto Sans JP','Yu Gothic',Meiryo,sans-serif" font-size="14" fill="#1a202c">
   <style>
-    .mem  { fill: #eef3fb; stroke: #4a6fa5; stroke-width: 1.5; }
-    .byte { stroke: #4a6fa5; stroke-width: 0.8; stroke-opacity: 0.35; }
-    .elem { fill: none; stroke: #4a6fa5; stroke-width: 2.5; }
-    .ng   { fill: #fdf2f2; stroke: #c53030; stroke-width: 1.5; stroke-dasharray: 5 4; }
-    .ngt  { fill: #c53030; font-weight: bold; }
+    .old { fill: #f4f6f8; stroke: #a0aec0; stroke-width: 1.5; }
+    .sys { fill: #eef3fb; stroke: #4a6fa5; stroke-width: 1.5; }
+    .loc { fill: #fff1dc; stroke: #dd8a2a; stroke-width: 1.5; }
+    .free { fill: #ffffff; stroke: #cbd5e0; stroke-width: 1.5; stroke-dasharray: 5 4; }
     .code { font-family: SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace; }
+    .note { font-size: 12px; fill: #4a5568; }
     .addr { font-size: 12px; fill: #718096; }
-    .off  { font-size: 12px; fill: #b86b14; font-weight: bold; }
-    .note { font-size: 13px; fill: #2d3748; }
-    .dim  { font-size: 12px; fill: #718096; }
-    .head { font-weight: bold; }
-    .hot  { fill: #b86b14; font-weight: bold; }
-    .mark { stroke: #b86b14; stroke-width: 1.5; stroke-dasharray: 4 3; }
+    .off  { font-family: SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace; font-size: 13px; fill: #4a6fa5; }
+    .ptr  { font-family: SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace; font-size: 14px; fill: #b86b14; font-weight: bold; }
     .brace { stroke: #b86b14; stroke-width: 1.5; fill: none; }
-    .tick { fill: #b86b14; }
-    .pad  { fill: url(#hatch); stroke: #a0aec0; stroke-width: 1.5; stroke-dasharray: 5 4; }
-    .bytep { stroke: #a0aec0; stroke-width: 0.8; stroke-opacity: 0.5; }
   </style>
   <defs>
-    <pattern id="hatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
-      <rect width="8" height="8" fill="#f7f8fa"/>
-      <line x1="0" y1="0" x2="0" y2="8" stroke="#d5dbe3" stroke-width="3"/>
-    </pattern>
-    <marker id="g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
-      <path d="M0,0 L10,5 L0,10 z" fill="#b86b14"/>
+    <marker id="o" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#dd8a2a"/>
+    </marker>
+    <marker id="g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#a0aec0"/>
     </marker>
   </defs>
-  <rect width="716" height="284" fill="#ffffff"/>
-  <text class="code" x="20" y="28" font-size="13">struct Point p;   // main の最初のローカル変数</text>
-  <text class="addr" x="20" y="60">オフセット</text>
-  <text class="off" x="150" y="60" text-anchor="middle">0</text>
-  <text class="off" x="414" y="60" text-anchor="middle">8</text>
-  <text class="addr" x="678" y="60" text-anchor="middle">16</text>
-  <rect class="mem" x="150" y="70" width="132" height="44"/>
-  <line class="byte" x1="183" y1="70" x2="183" y2="114"/>
-  <line class="byte" x1="216" y1="70" x2="216" y2="114"/>
-  <line class="byte" x1="249" y1="70" x2="249" y2="114"/>
-  <text class="code" x="216.0" y="97" text-anchor="middle" font-weight="bold" stroke="#eef3fb" stroke-width="5" paint-order="stroke">p.x</text>
-  <rect class="pad" x="282" y="70" width="132" height="44"/>
-  <line class="bytep" x1="315" y1="70" x2="315" y2="114"/>
-  <line class="bytep" x1="348" y1="70" x2="348" y2="114"/>
-  <line class="bytep" x1="381" y1="70" x2="381" y2="114"/>
-  <text class="dim" x="348.0" y="97" text-anchor="middle" stroke="#f7f8fa" stroke-width="5" paint-order="stroke">余り</text>
-  <rect class="mem" x="414" y="70" width="132" height="44"/>
-  <line class="byte" x1="447" y1="70" x2="447" y2="114"/>
-  <line class="byte" x1="480" y1="70" x2="480" y2="114"/>
-  <line class="byte" x1="513" y1="70" x2="513" y2="114"/>
-  <text class="code" x="480.0" y="97" text-anchor="middle" font-weight="bold" stroke="#eef3fb" stroke-width="5" paint-order="stroke">p.y</text>
-  <rect class="pad" x="546" y="70" width="132" height="44"/>
-  <line class="bytep" x1="579" y1="70" x2="579" y2="114"/>
-  <line class="bytep" x1="612" y1="70" x2="612" y2="114"/>
-  <line class="bytep" x1="645" y1="70" x2="645" y2="114"/>
-  <text class="dim" x="612.0" y="97" text-anchor="middle" stroke="#f7f8fa" stroke-width="5" paint-order="stroke">余り</text>
-  <line stroke="#4a6fa5" stroke-width="2" x1="414" y1="66" x2="414" y2="116"/>
-  <line stroke="#2d3748" stroke-width="2" x1="678" y1="62" x2="678" y2="122"/>
-  <text class="addr" x="20" y="140">スタック上</text>
-  <text class="code" x="150" y="140" text-anchor="middle" font-size="12" fill="#2d3748">-16(%rbp)</text>
-  <text class="code" x="414" y="140" text-anchor="middle" font-size="12" fill="#2d3748">-8(%rbp)</text>
-  <text class="code" x="678" y="140" text-anchor="middle" font-size="12" fill="#2d3748">%rbp</text>
-  <path class="brace" d="M150,182 L150,150" marker-end="url(#g)"/>
-  <text class="code" x="150" y="200" text-anchor="middle" font-size="13">leaq -16(%rbp), %rax</text>
-  <text class="dim" x="150" y="217" text-anchor="middle">%rax = &amp;p</text>
-  <path class="brace" d="M414,182 L414,150" marker-end="url(#g)"/>
-  <text class="code" x="414" y="200" text-anchor="middle" font-size="13">addq $8, %rax</text>
-  <text class="dim" x="414" y="217" text-anchor="middle">%rax = &amp;p.y</text>
-  <path class="brace" d="M158,168 L406,168" marker-end="url(#g)"/>
-  <text class="note" x="282.0" y="162" text-anchor="middle">+ 8（y のオフセット）</text>
-  <text class="note" x="20" y="250">上は 8.1 節で決めた構造体の中のオフセット、下は実行時のスタック上の位置。</text>
-  <text class="note" x="20" y="268"><tspan class="code">p</tspan> の先頭アドレスにメンバのオフセットを足すと、メンバのアドレスになる</text>
+  <rect width="860" height="500" fill="#ffffff"/>
+  <text class="addr" x="30" y="30">高アドレス</text>
+  <line x1="60" y1="40" x2="60" y2="458" stroke="#a0aec0" stroke-width="1.5" marker-end="url(#g)"/>
+  <text class="addr" x="30" y="480">低アドレス</text>
+  <rect class="old" x="200" y="30" width="210" height="40"/>
+  <text x="305.0" y="55" text-anchor="middle" fill="#718096">…</text>
+  <rect class="sys" x="200" y="70" width="210" height="40"/>
+  <text x="305.0" y="95" text-anchor="middle">戻り番地</text>
+  <text class="off" x="424" y="95">+8(%rbp)</text>
+  <rect class="sys" x="200" y="110" width="210" height="40"/>
+  <text x="305.0" y="135" text-anchor="middle">旧 <tspan class="code">%rbp</tspan></text>
+  <text class="off" x="424" y="135">0(%rbp)</text>
+  <rect class="loc" x="200" y="150" width="210" height="40"/>
+  <text x="305.0" y="175" text-anchor="middle">ローカル変数（1 つ目）</text>
+  <text class="off" x="424" y="175">-8(%rbp)</text>
+  <rect class="loc" x="200" y="190" width="210" height="40"/>
+  <text x="305.0" y="215" text-anchor="middle">ローカル変数（2 つ目）</text>
+  <text class="off" x="424" y="215">-16(%rbp)</text>
+  <rect class="loc" x="200" y="230" width="210" height="40"/>
+  <text x="305.0" y="255" text-anchor="middle" fill="#718096">…</text>
+  <rect class="loc" x="200" y="270" width="210" height="40"/>
+  <text x="305.0" y="295" text-anchor="middle">ローカル変数（最後）</text>
+  <text class="off" x="424" y="295">-N(%rbp)</text>
+  <rect class="free" x="200" y="310" width="210" height="70"/>
+  <text class="addr" x="305.0" y="350" text-anchor="middle">（空きスタック）</text>
+  <text class="note" x="424" y="55">呼び出し元のフレーム</text>
+  <text class="note" x="520" y="95"><tspan class="code">call</tspan> 命令で積まれた</text>
+  <text class="note" x="520" y="135"><tspan class="code">pushq %rbp</tspan> で積まれた</text>
+  <path class="brace" d="M682,150 L690,150 L690,310 L682,310"/>
+  <text class="note" x="700" y="222.0">ローカル変数の領域</text>
+  <text class="note" x="700" y="240.0">（<tspan class="code">subq $N, %rsp</tspan></text>
+  <text class="note" x="700" y="258.0">　で確保する）</text>
+  <text class="ptr" x="80" y="135">%rbp</text>
+  <line x1="124" y1="130" x2="196" y2="130" stroke="#dd8a2a" stroke-width="1.5" marker-end="url(#o)"/>
+  <text class="ptr" x="80" y="295">%rsp</text>
+  <line x1="124" y1="290" x2="196" y2="290" stroke="#dd8a2a" stroke-width="1.5" marker-end="url(#o)"/>
+  <text class="note" x="80" y="314">（<tspan class="code">subq</tspan> のあと）</text>
+  <text class="note" x="80" y="448">ローカル変数は、<tspan class="code">%rbp</tspan> より下に <tspan class="code">-8(%rbp)</tspan>、<tspan class="code">-16(%rbp)</tspan>、… と並ぶ（3.2 節）。<tspan class="code">%rsp</tspan> は、確保したフレームの下端を指す</text>
 </svg>

@@ -8,16 +8,16 @@
 
 前の章までの 2 つのことを思い出しておく。
 
-- **ローカル変数は、`%rbp` より下に置く**（3.2 節）。関数のローカル変数は、スタックフレームの中に `-8(%rbp)`、`-16(%rbp)`、…と下へ並ぶ。場所を決めるのは `add_local` で、型のサイズを 8 の倍数に切り上げた分だけ確保する。構造体の変数も同じで、`struct Point p;` なら 16 バイトを取る。`add_local` は第7章のままで、1 行も変えていない。変えたのは、`add_local` が呼ぶ `type_size` が構造体のサイズ（`st` の先の `size`、8.1.6）を返すようにしたところだけだ。
+- **ローカル変数は、`%rbp` より下に置く**（3.2 節）。関数のローカル変数は、スタックフレームの中に `-8(%rbp)`、`-16(%rbp)`、…と下へ並ぶ。場所を決めるのは `add_local` で、型のサイズを 8 の倍数に切り上げた分だけ確保する。構造体の変数も同じで、`struct Point p;` なら 16 バイトを取る。`add_local` は第7章のままで、`add_local` が呼ぶ `type_size` が構造体のサイズを返すようにしただけだ（8.1.6）。
 - **変数のアドレスは、`gen_addr` が `leaq` で求める**（6.2.4.1）。ローカル変数 `p` のアドレスは、`leaq -N(%rbp), %rax` の 1 命令で `%rax` に入る。代入は、左辺のアドレスをこうして求め、そこに値を書き込む（6.2.5.1）。
 
 1 つ目の、スタックフレームの形を図で思い出しておく。
 
-![一般的なスタックフレーム: 上から呼び出し元のフレーム、戻り番地（+8(%rbp)）、旧 %rbp（0(%rbp)、%rbp が指す）、ローカル変数（-8(%rbp)、-16(%rbp)、…、-N(%rbp)、%rsp が下端を指す）](images/fig-8-10.svg)
+![一般的なスタックフレーム: 上から呼び出し元のフレーム、戻り番地（+8(%rbp)）、旧 %rbp（0(%rbp)、%rbp が指す）、ローカル変数（-8(%rbp)、-16(%rbp)、…、-N(%rbp)、%rsp が下端を指す）](images/fig-8-11.svg)
 
 `main` の最初のローカル変数として `struct Point p;` を宣言すると、`p` は `%rbp` のすぐ下の 16 バイト、`-16(%rbp)` から `-1(%rbp)` に置かれる。`p` の先頭（= `p.x`）は `-16(%rbp)`、`p.y` はそこから 8 バイト先の `-8(%rbp)` だ。
 
-![struct Point p のスタック上の位置: 構造体の中のオフセット 0 と 8 が、-16(%rbp) と -8(%rbp) に対応する。leaq -16(%rbp) で &p、addq $8 で &p.y](images/fig-8-11.svg)
+![struct Point p のスタック上の位置: 構造体の中のオフセット 0 と 8 が、-16(%rbp) と -8(%rbp) に対応する。leaq -16(%rbp) で &p、addq $8 で &p.y](images/fig-8-12.svg)
 
 上の段が 8.1 節の「構造体の中のオフセット」、下の段が実行時の「スタック上の位置」だ。2 つをつなぐのは足し算 1 つで、**メンバのアドレス = 構造体の先頭アドレス + メンバのオフセット** になる。
 
@@ -44,8 +44,6 @@
 2. **8.2.4 型** ── 次に、`p` がどの構造体かを調べて、`y` のオフセット（8）を引けるようにする。上のアセンブリの `addq $8` の 8 は、ここで手に入る。
 3. **8.2.5 codegen** ── 最後に、手に入れたオフセットを使って、上のアセンブリを出す。
 4. **8.2.6 確かめる** ── できあがったら、`n[i].val` や `p->next_node->val` のような、ほかの書き方も、足したコードだけで動くことを確かめる。
-
-細かい規則や関数の名前は、それぞれの項で出てくる。今は、この 4 段の順番だけをつかんでおけばよい。
 
 ## 8.2.3 文法: `[]`、`.`、`->` を `primary` の後ろに付ける
 
@@ -105,7 +103,7 @@ Node *new_member_ref(Node *lhs, char *name) {
 
 `p.y` を読むと、まず `p` を `IDENT` の規則が `IDENT p` のノードにし、続く `.y` で、`.` の規則がそれを `lhs` に抱えた `MEMBER .y` のノードを作る。
 
-![p.y を読むとできるノード: IDENT の規則が new_ident で IDENT p を作り、. の規則が new_member_ref でそれを lhs に持つ MEMBER .y（name = "y"）を作る](images/fig-8-12.svg)
+![p.y を読むとできるノード: IDENT の規則が new_ident で IDENT p を作り、. の規則が new_member_ref でそれを lhs に持つ MEMBER .y（name = "y"）を作る](images/fig-8-13.svg)
 
 図の `MEMBER .y` は、`kind` が `NODE_MEMBER` で `name` が `"y"` のノードだ（`--dump-ast` と同じ書き方で、`NODE_` を省いている）。
 
@@ -133,7 +131,7 @@ unary
 3. `( )` を読み終えると、`primary` の `'(' expr ')'` の規則が `$$ = $2` で、中身の `UNARY *` をそのまま渡す。括弧のノードは作らないが、ここで `(*p)` 全体が `primary` になる。
 4. `.x` を読むと、上で足した `primary '.' IDENT` の規則が `new_member_ref(…, "x")` で `MEMBER .x` のノードを作る。子は `UNARY *` だ。
 
-![(*p).x を読むとできるノード: new_ident で IDENT p、new_unary で UNARY *、new_member_ref でそれを lhs に持つ MEMBER .x ができる。( ) はノードを作らない](images/fig-8-13.svg)
+![(*p).x を読むとできるノード: new_ident で IDENT p、new_unary で UNARY *、new_member_ref でそれを lhs に持つ MEMBER .x ができる。( ) はノードを作らない](images/fig-8-14.svg)
 
 `.` の左側（`lhs`）には、`IDENT p` ではなく `UNARY *` のノードが入る。`.` の規則の左側を `primary` にしたので、このように左側には、`primary` であれば何が来てもよい。
 
@@ -150,7 +148,7 @@ C では、`p->x` と `(*p).x` は同じ意味だ。だから、`p->x` を読ん
 
 `p` から `new_unary('*', p)` で `UNARY *` を作り、それを左側にして `new_member_ref(…, "x")` で `MEMBER .x` を作る。呼ぶ関数が同じで、括弧はもともと木に残らないので、`(*p).x` と `p->x` からは、まったく同じ木ができる。
 
-![(*p).x と p->x は同じ木になる: どちらも MEMBER .x の下に UNARY *、その下に IDENT p](images/fig-8-14.svg)
+![(*p).x と p->x は同じ木になる: どちらも MEMBER .x の下に UNARY *、その下に IDENT p](images/fig-8-15.svg)
 
 こうして、**`[]`、`.`、`->` の 3 つは、どれも `primary` の後ろに付き、結果がまた `primary` になる**。だから、続けていくつでも付けられる（8.2.6）。
 
@@ -186,7 +184,7 @@ static Member *member_of(Node *node) {
 
 `member_of` は、左側の型を `expr_type` で求め、その `st` から `Struct` をたどって、名前でメンバを引く。`find_member` は、見つからなければ `no member ... in struct ...` で止まる。
 
-既存のコードで 1 か所だけ直すところがある。`*` と `[]` の型の推論だ。第7章では、`*p` や `a[i]` の型を「サイズだけを持つ新しい `Type`」として作り直していたので、構造体の情報（`st`）が落ちてしまう。これでは、`p->x`（= `(*p).x`）や `n[i].val` で、`.` の左側が構造体だと分からない。そこで、型をそのまま引き継ぐように直す。
+既存のコードにも、直すところがある。`*` と `[]` の型の推論だ。第7章では、`*p` や `a[i]` の型を「サイズだけを持つ新しい `Type`」として作り直していたので、構造体の情報（`st`）が落ちてしまう。これでは、`p->x`（= `(*p).x`）や `n[i].val` で、`.` の左側が構造体だと分からない。そこで、型をそのまま引き継ぐように直す。
 
 ```c
 /* tiny-c のソース（codegen.c） */
@@ -243,7 +241,7 @@ Type *type_base(Type *t) {               /* T* や T[n] → T（追加） */
 
 `struct Node *p;` のとき、`p`、`*p`、`(*p).val` に対して `expr_type` が返す型を並べると、次のようになる。
 
-![expr_type が返す型: p の型と *p の型は、どちらも st で同じ Struct Node を指す。member_of がそこから val を引き、(*p).val の型は int（base_size 4）になる。第7章では *p の型の st が NULL になり、val を引けなかった](images/fig-8-15.svg)
+![expr_type が返す型: p の型と *p の型は、どちらも st で同じ Struct Node を指す。member_of がそこから val を引き、(*p).val の型は int（base_size 4）になる。第7章では *p の型の st が NULL になり、val を引けなかった](images/fig-8-16.svg)
 
 上の段が第8章だ。`type_base` は `is_pointer` を 1 から 0 にするだけで、`st` はそのまま運ぶ。だから `*p` の型も、`p` の型と同じ `Struct Node` を指す。`member_of` はそこから `val` を引き、その型（`int`）を `(*p).val` の型として返す。下の段は第7章で、`*p` の型を作り直すときに `st` が落ちるので、`.val` の左側がどの構造体なのか分からなかった。
 
@@ -293,7 +291,7 @@ static void gen_addr(Node *node) {
 
 `gen_addr` の引数 `node` は、AST のノード 1 つだ。ただし、ノードは子を指しているので、`node` を渡すことは、そのノードを根とする木をまるごと渡すことになる。8.2.3 の `(*p).val` なら、`node` は `MEMBER .val` のノードで、`node->lhs` はその下の `UNARY *` から始まる部分木（`*p`）だ。
 
-![gen_addr(node) に (*p).val を渡したとき: node は MEMBER .val のノード（木の根）、node->lhs は UNARY * から下の部分木（*p）。中で member_of が val（offset 0）を引き、gen_addr(node->lhs) で %rax = p、offset が 0 なので addq は出さない](images/fig-8-16.svg)
+![gen_addr(node) に (*p).val を渡したとき: node は MEMBER .val のノード（木の根）、node->lhs は UNARY * から下の部分木（*p）。中で member_of が val（offset 0）を引き、gen_addr(node->lhs) で %rax = p、offset が 0 なので addq は出さない](images/fig-8-17.svg)
 
 `gen_addr(node->lhs)` は、`*p` のアドレスを求める。それは第6章の `NODE_UNARY '*'` の case（6.2.4.2）がそのまま引き受け、「`*p` のアドレスは `p` の値」として `%rax` に `p` を入れる。`gen_addr` は、`node->lhs` が `IDENT` でも `UNARY *` でも `INDEX` でも、そのノードの種類の case に任せるだけで、中身を気にしない。`p.y`、`(*p).val`、`n[i].val` を、同じ `case NODE_MEMBER` で扱えるのはこのためだ。
 
@@ -336,11 +334,11 @@ static void gen_expr(Node *node) {
 | `return p.y;`（rvalue） | `gen_expr(MEMBER)` → `gen_addr(MEMBER)` + load | `&p + 8` から load |
 | `&p.y` | `UNARY &` → `gen_addr(MEMBER)` | `&p + 8` そのもの |
 
-足したコードは、これで全部だ。残るのは、`gen_expr` の途中の `if` だ。この `if` は、配列のメンバのためにある。
+残るのは、`gen_expr` の途中の `if` だ。この `if` は、配列のメンバのためにある。
 
-`struct Buf { int len; char name[8]; }` の `name` のような配列のメンバは、配列の変数と同じく、値として読むと **先頭要素のアドレス** になる（decay）。`gen_addr` で求めた `&b.name` は、そのまま `&b.name[0]` なので、load をせずに返せばよい。これで辻褄が合う理由も、配列の変数と同じだ（6.2.6.1）。`b.name` の値を受け取る親のノードが、それをアドレスとして使う。
+8.1.1 の `struct Buf { char tag; int vals[3]; char name[5]; }` の `name` のような配列のメンバは、配列の変数と同じく、値として読むと **先頭要素のアドレス** になる（decay）。`gen_addr` で求めた `&b.name` は、そのまま `&b.name[0]` なので、load をせずに返せばよい。これで辻褄が合う理由も、配列の変数と同じだ（6.2.6.1）。`b.name` の値を受け取る親のノードが、それをアドレスとして使う。
 
-いちばんよく使うのは `b.name[1]` だ。木は第6章の `return a[1];`（6.2.6.1 の例 2）と同じ形で、`IDENT a` の位置に `MEMBER .name` が来るだけだ。親の `INDEX` が `gen_expr(MEMBER .name)` でベースを求め、この `if` が `&b.name[0]` を返す。`INDEX` はそこに 1 × 1 を足し、自分の段で 1 回だけ読む。
+いちばんよく使うのは `b.name[1]` だ。木は 6.2.6.1 で見た `return a[1];` と同じ形で、`IDENT a` の位置に `MEMBER .name` が来るだけだ。親の `INDEX` が `gen_expr(MEMBER .name)` でベースを求め、この `if` が `&b.name[0]` を返す。`INDEX` はそこに 1 × 1 を足し、自分の段で 1 回だけ読む。
 
 配列のメンバへの代入 `b.name = "hi";` は、`NODE_ASSIGN` が `value_size` に配列の型を渡すので、そこで止まる（8.2.4）。
 
@@ -412,7 +410,7 @@ int get(struct P *p) {
 
 `p` が指す `struct P` の、配列のメンバ `s` の 4 番目の要素の、ポインタのメンバ `a` が指す `struct Q` の、メンバ `q` の値だ。parser は `->` を `(*…).` に書き換えるので、AST には `.`（`MEMBER`）、`*`（`UNARY *`）、`[]`（`INDEX`）しか出てこない。
 
-![p->s[3].a->q の AST: MEMBER .q の下に UNARY *、MEMBER .a、INDEX、MEMBER .s、UNARY *、IDENT p と重なる。. と [] はアドレスの足し算、-> から作った UNARY * と最後の値で load](images/fig-8-17.svg)
+![p->s[3].a->q の AST: MEMBER .q の下に UNARY *、MEMBER .a、INDEX、MEMBER .s、UNARY *、IDENT p と重なる。. と [] はアドレスの足し算、-> から作った UNARY * と最後の値で load](images/fig-8-18.svg)
 
 `gen_expr` は、この木の上から「アドレスを求めて、値が要るなら読む」を繰り返す。使う規則は 2 つだけだ。
 
@@ -439,7 +437,7 @@ int get(struct P *p) {
 
 | 書き方 | 出る命令 |
 |--------|----------|
-| `.` | `addq $オフセット`（足すだけ） |
+| `.` | `addq $N`（N はオフセット。足すだけ） |
 | `[i]` | 添字の計算（足すだけ） |
 | `->` の左側 | 値が要るので load が 1 回（`*x` のアドレスは `x` の値） |
 | 式全体の値 | 最後に load が 1 回 |
