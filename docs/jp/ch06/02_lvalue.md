@@ -67,7 +67,13 @@ static void gen_addr(Node *node);
 | `p` | `&p`（p 変数のスロットのアドレス） | p のスロットから load したアドレス値 | lvalue: `p = some_addr;` / rvalue: `q = p;` |
 | `*p` | `p` の rvalue そのもの（= 指す先のアドレス）| そのアドレスから load した char | lvalue: `*p = 'x';` / rvalue: `c = *p;` |
 
-注目点: **`*p` の lvalue は `p` の rvalue と一致する**。これが「`&` と `*` は対称」の正体だ ── `*` は load を 1 段足し、`&` は load を 1 段取り去る。
+注目点: **`*p` の lvalue は `p` の rvalue と一致する**。`char c = 'x'; char *p = &c;` で、`%rax` に置く値を並べてみる。
+
+![char c = 'x'; char *p = &c; で %rax に置く値: p のスロットのアドレス（&p の rvalue。p の lvalue でもある）、c のアドレス（p。p の rvalue で、*p の lvalue でもある）、'x'（*p の rvalue）が、1 回の load ずつで左から右へつながる。p から * で 1 つ右（*p）へ、& で 1 つ左（&p）へ進む](../../images/diagrams/jp/fig-6-1.svg)
+
+左から右へ 1 回 load するごとに、1 つ右の値になる。式の lvalue（場所）は、その式の rvalue（値）の 1 つ左にある。`p` の rvalue は真ん中の `c` のアドレスで、これは `*p` の値 `'x'` の 1 つ左、つまり `*p` の lvalue でもある。
+
+`*` は 1 つ右へ進み（load を 1 回足す）、`&` は 1 つ左へ戻る（load を 1 回取る）。向きが逆なだけなので、「`&` と `*` は対称」と言う。
 
 > **Alice**: ポインタ、何回読んでも頭がこんがらがる……。
 >
@@ -145,7 +151,7 @@ case NODE_IDENT: {
 
 ### 6.2.4.2 `*p` のアドレス
 
-6.2.4.1 で求めたのは、`p` 自身のスロットのアドレス `&p` だった。ここで求めるのは、`p` が **指す先** のアドレスだ。それは、`&p` から 1 回 load した `p` の値になる（`p` が `-8(%rbp)` にあるとき）。
+6.2.4.1 で求めたのは、`p` 自身のスロットのアドレス `&p` だった。ここで求めるのは、`p` が **指す先** のアドレスだ。それは、`&p` から 1 回 load した `p` の値になる。`p` が `-8(%rbp)` にあるときは、次の 2 命令だ。
 
 ```asm
   leaq -8(%rbp), %rax     # 6.2.4.1: &p（p 自身のスロット）
@@ -175,7 +181,7 @@ case NODE_UNARY:
 - `p[i]` → `NODE_INDEX(p, i)` → 6.2.4.3
 - `*(p + i)` → `NODE_UNARY * → NODE_BINARY +` → **6.2.4.3 には来ない**。tiny-c ではコンパイルエラーになる（後述）
 
-ベースのアドレスは、lhs を `gen_expr` で **値として** 求めれば手に入る。ポインタ `p` の値は、指す先のアドレスそのものだ。配列名 `a` の値は、decay によって先頭要素のアドレス `&a[0]` になる（6.2.6.1）。どちらも「ベースアドレス」として揃うので、配列かポインタかで分ける必要はない。
+`a[i]` のアドレスは、ベースのアドレスに `i` × 要素サイズ を足して求める。この計算は `gen_addr` の中で行うが、ベースのアドレスは、lhs に `gen_addr` ではなく `gen_expr` を呼んで求める。ベースのアドレスは、lhs の **値** だからだ。配列 `a` の値は decay で先頭要素のアドレス `&a[0]` になり（6.2.6.1）、ポインタ `p` の値は指す先のアドレスそのものだ。`gen_addr` を呼ぶと、`p` のときに `p` 自身のスロットのアドレス `&p` が返ってしまう。
 
 ```c
 /* gen_addr の switch 内 ── lvalue 側、a[i] のアドレスを %rax に置く */
@@ -213,7 +219,7 @@ case NODE_INDEX: {
 
 `gen_expr` が入口、というのは 6.2 節全体の前提（6.2.2 参照）。`a[i] = X;` なら、ASSIGN の左辺として次の経路で `case NODE_INDEX` に来る:
 
-![a[i] = ... の codegen の呼び出し経路: case NODE_INDEX が、ベースを gen_expr(IDENT a) で求める（配列なので decay して &a[0]）](../../images/diagrams/jp/fig-6-1.svg)
+![a[i] = ... の codegen の呼び出し経路: case NODE_INDEX が、ベースを gen_expr(IDENT a) で求める（配列なので decay して &a[0]）](../../images/diagrams/jp/fig-6-2.svg)
 
 ### `*(p + i)` はコンパイルエラーにする
 
@@ -302,7 +308,7 @@ case NODE_IDENT: {
 
 `gen_addr` の結果が、そのまま先頭要素のアドレスになるのは、配列が要素を隙間なく並べたものだからだ。`int a[3];` で見ると、配列 `a` の先頭は、そのまま `a[0]` の先頭でもある。
 
-![int a[3] のスタック上の配置: a[0]、a[1]、a[2] が 4 バイトずつ並ぶ。&a と &a[0] はどちらも -16(%rbp)。a の中身は 12 バイトで、%rax には丸ごと入らない](../../images/diagrams/jp/fig-6-2.svg)
+![int a[3] のスタック上の配置: a[0]、a[1]、a[2] が 4 バイトずつ並ぶ。&a と &a[0] はどちらも -16(%rbp)。a の中身は 12 バイトで、%rax には丸ごと入らない](../../images/diagrams/jp/fig-6-3.svg)
 
 `gen_addr(IDENT a)` が求める `&a`（`leaq -16(%rbp), %rax`）は、図のとおり `&a[0]` と同じ値だ。一方、配列には `%rax` に読み込める値がない。`a` の中身は 12 バイトあり、`%rax`（8 バイト）には丸ごと入らない。load しても、`a[0]` と `a[1]` をつなげた 8 バイトを 1 つの数として読むだけになる。
 
@@ -310,7 +316,7 @@ case NODE_IDENT: {
 
 値を求めるはずの `gen_expr` が、load をせずにアドレスのまま返す。これで辻褄が合うのは、`gen_expr(IDENT a)` を呼ぶのが、いつも木の上にある **親のノード** で、親がその値を **アドレスとして使う** からだ。`return a[1];` で見る。
 
-![return a[1]; の木: 親の INDEX が子の IDENT a に gen_expr を呼び、&a[0] が返る（IDENT a は gen_addr だけで返り、load しない）。INDEX はそれに 1 × 4 を足して load し、a[1] を求める。rhs は INT_LIT 1](../../images/diagrams/jp/fig-6-3.svg)
+![return a[1]; の木: 親の INDEX が子の IDENT a に gen_expr を呼び、&a[0] が返る（IDENT a は gen_addr だけで返り、load しない）。INDEX はそれに 1 × 4 を足して load し、a[1] を求める。rhs は INT_LIT 1](../../images/diagrams/jp/fig-6-4.svg)
 
 ```asm
   leaq -16(%rbp), %rax    # gen_expr(IDENT a): decay で %rax = &a[0]。load しない

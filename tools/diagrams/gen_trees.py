@@ -320,8 +320,8 @@ compose('fig-7-3.svg', [
     tree_panel(N('INT_LIT 14', 'leaf')),
 ], arrow_labels=['3 * 4 → 12', '2 + 12 → 14'], caption=t('葉に近いところから順に、定数どうしの演算を 1 つの INT_LIT に置き換えていく', 'Starting near the leaves, each constant operation is replaced by a single INT_LIT'))
 
-# 6-1: call path for a[i] = ...
-compose('fig-6-1.svg', [outline_panel(
+# 6-2: call path for a[i] = ...
+compose('fig-6-2.svg', [outline_panel(
     N('gen_stmt(EXPR_STMT)', children=[
         N('gen_expr(NODE_ASSIGN)', 'op', note=t('入口', 'entry'), children=[
             N('gen_addr(node->lhs)', note='lhs = NODE_INDEX(a, i)', children=[

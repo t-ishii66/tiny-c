@@ -1,34 +1,63 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 620 380" width="620" height="380" font-family="'Hiragino Sans','Hiragino Kaku Gothic ProN','Noto Sans JP','Yu Gothic',Meiryo,sans-serif" font-size="14" fill="#1a202c">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 300" width="760" height="300" font-family="'Hiragino Sans','Hiragino Kaku Gothic ProN','Noto Sans JP','Yu Gothic',Meiryo,sans-serif" font-size="14" fill="#1a202c">
   <style>
+    .mem  { fill: #eef3fb; stroke: #4a6fa5; stroke-width: 1.5; }
+    .pad  { fill: url(#hatch); stroke: #a0aec0; stroke-width: 1.5; stroke-dasharray: 5 4; }
+    .byte { stroke: #4a6fa5; stroke-width: 0.8; stroke-opacity: 0.35; }
+    .bytep { stroke: #a0aec0; stroke-width: 0.8; stroke-opacity: 0.5; }
     .code { font-family: SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace; font-size: 13px; }
-    .lab  { font-family: SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace; font-size: 13px; }
-    .note { font-size: 12px; fill: #4a5568; }
-    .use  { font-size: 12px; fill: #b86b14; font-weight: bold; }
-    .call { font-size: 12px; fill: #4a6fa5; }
-    .ret  { font-size: 12px; fill: #b86b14; font-weight: bold; }
+    .addr { font-family: SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace; font-size: 12px; fill: #4a5568; }
+    .note { font-size: 13px; fill: #2d3748; }
+    .dim  { font-size: 12px; fill: #718096; }
+    .hot  { fill: #b86b14; font-weight: bold; }
+    .ptr  { stroke: #dd8a2a; stroke-width: 2; fill: none; }
+    .span { stroke: #4a5568; stroke-width: 1.2; fill: none; }
   </style>
   <defs>
-    <marker id="b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#4a6fa5"/></marker>
-    <marker id="o" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#dd8a2a"/></marker>
+    <pattern id="hatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="8" height="8" fill="#f7f8fa"/>
+      <line x1="0" y1="0" x2="0" y2="8" stroke="#d5dbe3" stroke-width="3"/>
+    </pattern>
+    <marker id="o" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#dd8a2a"/>
+    </marker>
+    <marker id="g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#4a5568"/>
+    </marker>
   </defs>
-  <rect width="620" height="380" fill="#ffffff"/>
-  <text class="code" x="310" y="54" text-anchor="middle" fill="#2d3748" font-weight="bold">return a[1];</text>
-  <line x1="340" y1="100" x2="520" y2="232" stroke="#a0aec0" stroke-width="1.3"/>
-  <text x="452.0" y="170.0" font-size="11" fill="#718096">rhs</text>
-  <rect x="471.1" y="232" width="97.8" height="30" rx="6" fill="#f4f6f8" stroke="#a0aec0" stroke-width="1.5"/>
-  <text class="lab" x="520" y="252" text-anchor="middle">INT_LIT 1</text>
-  <rect x="277.5" y="70" width="65.0" height="30" rx="6" fill="#fff1dc" stroke="#dd8a2a" stroke-width="1.5"/>
-  <text class="lab" x="310" y="90" text-anchor="middle">INDEX</text>
-  <text class="use" x="356.5" y="82">&amp;a[0] に 1 × 4 を足し、</text>
-  <text class="use" x="356.5" y="99">load して a[1] を求める</text>
-  <line x1="286" y1="104" x2="286" y2="226" stroke="#4a6fa5" stroke-width="1.8" marker-end="url(#b)"/>
-  <text class="call" x="278" y="169.0" text-anchor="end">gen_expr を呼ぶ</text>
-  <line x1="334" y1="226" x2="334" y2="104" stroke="#dd8a2a" stroke-width="1.8" marker-end="url(#o)"/>
-  <text class="ret" x="342" y="169.0">&amp;a[0] が返る</text>
-  <rect x="269.3" y="232" width="81.4" height="30" rx="6" fill="#f4f6f8" stroke="#718096" stroke-width="1.5"/>
-  <text class="lab" x="310" y="252" text-anchor="middle">IDENT a</text>
-  <text class="note" x="310" y="280" text-anchor="middle">gen_addr だけで返る（load しない）</text>
-  <line x1="20" y1="314" x2="600" y2="314" stroke="#e2e8f0"/>
-  <text class="note" x="310.0" y="340" text-anchor="middle" font-size="13" fill="#2d3748">gen_expr(IDENT a) を呼ぶのは、木の上にある親のノード INDEX（オレンジ）。</text>
-  <text class="note" x="310.0" y="362" text-anchor="middle" font-size="13" fill="#2d3748">INDEX は、返ってきた &amp;a[0] をアドレスとして使う。だから IDENT a の段では load しない</text>
+  <rect width="760" height="300" fill="#ffffff"/>
+  <text class="code" x="20" y="28">int a[3];   // main の最初のローカル変数。12 バイトを 16 バイトに切り上げて置く</text>
+  <rect class="mem" x="120" y="120" width="144" height="44"/>
+  <line class="byte" x1="156" y1="120" x2="156" y2="164"/>
+  <line class="byte" x1="192" y1="120" x2="192" y2="164"/>
+  <line class="byte" x1="228" y1="120" x2="228" y2="164"/>
+  <text class="code" x="192.0" y="147" text-anchor="middle" font-weight="bold" stroke="#eef3fb" stroke-width="5" paint-order="stroke">a[0]</text>
+  <rect class="mem" x="264" y="120" width="144" height="44"/>
+  <line class="byte" x1="300" y1="120" x2="300" y2="164"/>
+  <line class="byte" x1="336" y1="120" x2="336" y2="164"/>
+  <line class="byte" x1="372" y1="120" x2="372" y2="164"/>
+  <text class="code" x="336.0" y="147" text-anchor="middle" font-weight="bold" stroke="#eef3fb" stroke-width="5" paint-order="stroke">a[1]</text>
+  <rect class="mem" x="408" y="120" width="144" height="44"/>
+  <line class="byte" x1="444" y1="120" x2="444" y2="164"/>
+  <line class="byte" x1="480" y1="120" x2="480" y2="164"/>
+  <line class="byte" x1="516" y1="120" x2="516" y2="164"/>
+  <text class="code" x="480.0" y="147" text-anchor="middle" font-weight="bold" stroke="#eef3fb" stroke-width="5" paint-order="stroke">a[2]</text>
+  <rect class="pad" x="552" y="120" width="144" height="44"/>
+  <line class="bytep" x1="588" y1="120" x2="588" y2="164"/>
+  <line class="bytep" x1="624" y1="120" x2="624" y2="164"/>
+  <line class="bytep" x1="660" y1="120" x2="660" y2="164"/>
+  <text class="dim" x="624.0" y="147" text-anchor="middle" stroke="#f7f8fa" stroke-width="5" paint-order="stroke">余り</text>
+  <rect x="120" y="118" width="432" height="48" fill="none" stroke="#4a6fa5" stroke-width="2.5"/>
+  <text class="addr" x="120" y="184" text-anchor="middle">-16(%rbp)</text>
+  <text class="addr" x="264" y="184" text-anchor="middle">-12(%rbp)</text>
+  <text class="addr" x="408" y="184" text-anchor="middle">-8(%rbp)</text>
+  <text class="addr" x="696" y="184" text-anchor="middle">%rbp</text>
+  <path class="ptr" d="M120,62 L120,114" marker-end="url(#o)"/>
+  <text class="code hot" x="128" y="58">&amp;a（配列 a の先頭）</text>
+  <text class="code hot" x="128" y="80">&amp;a[0]（先頭要素 a[0] の先頭）</text>
+  <text class="note" x="128" y="102">どちらも同じアドレス -16(%rbp)</text>
+  <path class="span" d="M122,206 L262,206" marker-end="url(#g)"/>
+  <text class="note" x="192.0" y="226" text-anchor="middle">+ 1 × 4 で a[1]</text>
+  <path class="span" d="M122,246 L550,246" marker-start="url(#g)" marker-end="url(#g)"/>
+  <text class="note" x="336" y="266" text-anchor="middle">配列 a の中身は 12 バイト。%rax（8 バイト）には丸ごと入らない</text>
+  <text class="note" x="20" y="290">要素は隙間なく並ぶので、配列の先頭と先頭要素の先頭は同じ場所になる</text>
 </svg>
