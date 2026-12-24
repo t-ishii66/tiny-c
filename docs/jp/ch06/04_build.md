@@ -320,14 +320,14 @@ main:
   movq %rsp, %rbp
   subq $16, %rsp                # ローカル s の領域 (8 バイト + アライン)
 
-  ; char *s = "hello";
+  # char *s = "hello";
   leaq -8(%rbp), %rax           # &s
   pushq %rax
   leaq .LS0(%rip), %rax         # "hello" のアドレス
   popq %rcx
   movq %rax, (%rcx)             # *(&s) = "hello" のアドレス → s に代入
 
-  ; printf("%s\n", s);
+  # printf("%s\n", s);
   leaq -8(%rbp), %rax           # &s
   movq (%rax), %rax             # s の値 = "hello" のアドレス
   pushq %rax                    # 引数 2 を push
@@ -338,11 +338,11 @@ main:
   movl $0, %eax                 # variadic ABI
   call printf
 
-  ; return 0;
+  # return 0;
   movl $0, %eax
   leave
   ret
-  movl $0, %eax
+  movl $0, %eax                 # 関数末尾の暗黙の return 0（ここには来ない）
   leave
   ret
 
