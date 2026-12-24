@@ -1,6 +1,6 @@
 ![](../../images/play-appendix-a-node-tree.png)
 
-# 付録A — `struct Node` 徹底解説
+# 付録A — AST のノード `struct Node`
 
 codegen や最適化の関数は、どれも `Node *node` を受け取って木をたどる。`node->lhs` や `node->operand` を読むときに、その `node` がどんな形の木の根なのかが頭に浮かぶと、コードがぐっと読みやすくなる。
 

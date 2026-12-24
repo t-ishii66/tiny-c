@@ -19,7 +19,7 @@ C言語の超サブセットで書かれたソースコードをコンパイル�
 - `steps/chNN/src/` ── 章ごとの実装版ソース（その章時点の完全形）。各章独立にビルド可能
 - **最終形は `steps/ch07/src/`**。トップレベルの `Makefile` はこれを直接ビルドする
 - 第8章（ポインタ算術）は **発展編**。第7章で完成したコンパイラの上に載せる別扱いの章で、トップの `make` / `make test` の対象にはしない（`steps/ch08/src/`。テストは `make test-ch08`）
-- `docs/jp/appendix/` ── 付録（`a_node.md` = 付録A `struct Node` 徹底解説、`b_symtab.md` = 付録B シンボルテーブル `LVar` と型 `Type`、`c_union.md` = 付録C `%union` と値スタック）
+- `docs/jp/appendix/` ── 付録（`a_node.md` = 付録A AST のノード `struct Node`、`b_symtab.md` = 付録B シンボルテーブル `LVar` と型 `Type`、`c_union.md` = 付録C `%union` と値スタック）
 - `drafts/chNN_*/` ── 本編に入れる前の試作（本文・ソース・テスト）。今は `drafts/ch08_struct/`（構造体の章の試作。保留中）
 - `test/cases/NN_*.c` ── 機能チェック用ソース（章番号プレフィックスで整理）
 - `test/test.sh` ── テストランナー
