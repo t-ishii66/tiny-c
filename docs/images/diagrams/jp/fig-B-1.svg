@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 107" width="920" height="107" font-family="'Hiragino Sans','Hiragino Kaku Gothic ProN','Noto Sans JP','Yu Gothic',Meiryo,sans-serif" font-size="13" fill="#1a202c">
+  <style>
+    .code { font-family: SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace; font-size: 12px; }
+    .b { font-weight: bold; }
+    .src { font-size: 13px; }
+    .val { fill: #b86b14; }
+    .dim { fill: #a0aec0; }
+    .cap { font-size: 12px; fill: #2d3748; }
+    .sm { font-size: 10px; fill: #4a5568; }
+    .note { font-size: 11px; fill: #718096; }
+    .off { font-size: 12px; fill: #4a6fa5; }
+    .ptrt { font-size: 12px; fill: #b86b14; font-weight: bold; }
+    .ln { stroke: #4a5568; stroke-width: 1.3; fill: none; }
+    .ptr { stroke: #dd8a2a; stroke-width: 1.5; fill: none; }
+    .dash { stroke: #dd8a2a; stroke-width: 1.3; fill: none; stroke-dasharray: 4 3; }
+  </style>
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#4a5568"/></marker>
+    <marker id="o" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#dd8a2a"/></marker>
+  </defs>
+  <rect width="920" height="107" fill="#ffffff"/>
+  <g>
+  <rect x="20.0" y="20" width="120.0" height="22" rx="4" fill="#fff" stroke="#805ad5" stroke-width="1.5"/>
+  <path d="M20.0,42 V24 a4,4 0 0 1 4,-4 H136.0 a4,4 0 0 1 4,4 V42 Z" fill="#f3eefb" stroke="#805ad5" stroke-width="1.5"/>
+  <text class="code b" x="80.0" y="35" text-anchor="middle">LVar</text>
+  </g>
+  <text class="cap" x="80.0" y="64.0" text-anchor="middle" xml:space="preserve">変数 1 個</text>
+  <g>
+  <rect x="180.0" y="20" width="120.0" height="22" rx="4" fill="#fff" stroke="#319795" stroke-width="1.5"/>
+  <path d="M180.0,42 V24 a4,4 0 0 1 4,-4 H296.0 a4,4 0 0 1 4,4 V42 Z" fill="#e6fffa" stroke="#319795" stroke-width="1.5"/>
+  <text class="code b" x="240.0" y="35" text-anchor="middle">Type</text>
+  </g>
+  <text class="cap" x="240.0" y="64.0" text-anchor="middle" xml:space="preserve">型 1 個</text>
+  <g>
+  <rect x="340.0" y="20" width="120.0" height="22" rx="4" fill="#fff" stroke="#d53f8c" stroke-width="1.5"/>
+  <path d="M340.0,42 V24 a4,4 0 0 1 4,-4 H456.0 a4,4 0 0 1 4,4 V42 Z" fill="#fff5f7" stroke="#d53f8c" stroke-width="1.5"/>
+  <text class="code b" x="400.0" y="35" text-anchor="middle">StrLit</text>
+  </g>
+  <text class="cap" x="400.0" y="64.0" text-anchor="middle" xml:space="preserve">文字列リテラル 1 個</text>
+  <rect x="540.0" y="20.0" width="69.9" height="22" rx="3" fill="#fff" stroke="#a0aec0" stroke-width="1.2"/>
+  <text class="code" x="547.0" y="35.0">locals</text>
+  <circle cx="601.9" cy="31.0" r="3.5" fill="#4a5568"/>
+  <text class="cap" x="580.0" y="64.0" text-anchor="middle" xml:space="preserve">codegen.c の static 変数</text>
+  <text class="note" x="580.0" y="81.0" text-anchor="middle" xml:space="preserve">● から指す先へ矢印</text>
+  <rect x="740" y="20" width="120" height="28" fill="#eef3fb" stroke="#4a6fa5" stroke-width="1.5"/>
+  <text class="cap code" x="800.0" y="38.0" text-anchor="middle" xml:space="preserve">x</text>
+  <text class="cap" x="800.0" y="64.0" text-anchor="middle" xml:space="preserve">スタックの 8 バイト 1 枠</text>
+  <text class="note" x="800.0" y="81.0" text-anchor="middle" xml:space="preserve">左の青字は %rbp からの位置</text>
+</svg>

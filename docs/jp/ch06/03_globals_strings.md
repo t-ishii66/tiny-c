@@ -157,6 +157,8 @@ case NODE_STRING_LIT: {
 
 最後に `codegen()` の終わりで `.rodata` を切って全リテラルを `.LS0`, `.LS1`, ... の形で並べる。
 
+`strs` の鎖と `.rodata` の対応は、[付録B](../appendix/b_symtab.md) の B.6 に図で示してある。
+
 ## 6.3.7 char 値の扱い
 
 文字リテラル `'a'` は `int` 値（97）として扱う。AST 上は `NODE_CHAR_LIT(int_val=97)`。codegen は `movl $97, %eax` を出すだけ ── `INT_LIT` と同じ扱いでよい。
@@ -217,6 +219,8 @@ int main() {
 6. codegen 終わり:
    - `.bss` セクション（このプログラムでは空）。
    - `.section .rodata` を切り、`.LS0: .byte 104, 101, 108, 108, 111, 0` と `.LS1: .byte 37, 115, 10, 0` を出す。
+
+生成されるアセンブリの全体は、[6.4.7](04_build.md) に載せてある。
 
 リンク後実行すると `hello` と表示される。tiny-c が「**printf を呼べる**」言語になった瞬間。
 
