@@ -291,7 +291,7 @@ case NODE_BINARY:
     gen_expr(node->lhs);
     fprintf(out, "  popq %%rcx\n");
     switch (node->op) {
-    /* +-*/% (第2章と同じ) */
+    /* + - * / % (第2章と同じ) */
     case '<':   emit_compare("setl");  return;     /* 追加 */
     case OP_LE: emit_compare("setle"); return;     /* 追加 */
     case '>':   emit_compare("setg");  return;     /* 追加 */
@@ -410,7 +410,7 @@ $ ./tinyc test.c > test.s && gcc -o test test.s && ./test; echo $?
 2
 ```
 
-`x = 3 < 5` は真。`!(真)` は偽。だから then には入らず、`return 2` で 2 が返る。
+`x` は 3 なので `x < 5` は真。`!(真)` は偽。だから then には入らず、`return 2` で 2 が返る。
 
 dangling-else:
 
@@ -513,7 +513,7 @@ main:
 
 `.Lbegin_0:` から `.Lendwhile_0:` までが1つの while。条件評価 → `je` で脱出判定 → 本体 → `jmp` で先頭へ戻る、の典型形。
 
-5回ループして `1 * 5 * 4 * 3 * 2 = 120` が `%eax` に残り、`return` で返される。
+本体を 4 回（n = 5, 4, 3, 2）くり返して `1 * 5 * 4 * 3 * 2 = 120` が `%eax` に残り、`return` で返される。
 
 ## 次へ
 

@@ -1,8 +1,8 @@
-# 1.1 Regular expression basics
+# 1.1 Regular Expression Basics
 
 ![](../../images/play-ch01-01-bubbles.png)
 
-The lexer's job is to chop a source string into **meaningful chunks** (tokens).
+The lexer's job is to cut the source code, a sequence of characters, into **meaningful chunks** (tokens).
 
 ```
 "int main() { return 42; }"
@@ -10,108 +10,108 @@ The lexer's job is to chop a source string into **meaningful chunks** (tokens).
 [int] [main] [(] [)] [{] [return] [42] [;] [}]
 ```
 
-To do this, we need to tell the machine **"which patterns of characters become which tokens."** "If the string `return` appears, treat it as a keyword." "If digits run in a row, that's an integer literal." "An alphabetic string is an identifier." The tool for expressing rules like these is the **regular expression**.
+To do this, we have to teach the machine **"which patterns of strings to recognize as which tokens"**. "When the string `return` comes, treat it as a keyword." "A run of digits is an integer literal." "A string that starts with a letter is an identifier." ── The tool for expressing rules like these is the **regular expression**.
 
-flex writes lexing rules as regular expressions. Let's go through the minimum needed for Chapter 1.
+flex writes the lexing rules as regular expressions. Let's go through the minimum we use in Chapter 1, in order.
 
 
-## 1.1.1 Literal strings
+## 1.1.1 The string itself
 
-The simplest pattern is a literal string.
+The simplest pattern is the string itself.
 
 ```
 int
 ```
 
-This matches "the three-character sequence `int`."
+This matches "the sequence of the three characters `int`".
 
-Wrap it in double quotes to treat characters with special meaning as plain characters.
+If you surround it with double quotes, even characters with special meanings are treated as "just the characters".
 
 ```
 "return"
 ```
 
-This also matches "the six-character sequence `return`." For alphanumerics, with or without quotes makes no difference, but symbols like `;` or `(` are safer quoted.
+This also matches "the sequence of the six characters `return`". For letters and digits alone, quotes or no quotes are the same, but for symbols like `;` and `(` it is safer to surround them with quotes.
 
 ```
-";"     ← single semicolon
-"("     ← single left paren
+";"     ← one semicolon character
+"("     ← one left-parenthesis character
 ```
 
-In flex, we make a habit of quoting symbols to avoid confusion.
+In flex, we make it a habit to surround symbols with double quotes to avoid confusion.
 
 
 ## 1.1.2 Character classes `[...]`
 
-A **character class** represents "**any one of these characters**."
+What expresses "**any one of these characters**" is a **character class**.
 
 ```
-[0-9]      ← any single digit from 0 to 9
-[a-z]      ← any single lowercase letter
-[a-zA-Z]   ← any single letter (upper or lower)
-[abc]      ← one of a, b, or c
+[0-9]      ← any one character from 0 to 9
+[a-z]      ← any one character from a to z
+[a-zA-Z]   ← one letter (either upper or lower case)
+[abc]      ← any one of a, b, c
 ```
 
-`-` specifies a range. `[0-9]` is "0 or 1 or 2 or ... or 9" — any one digit.
+`-` specifies a range. `[0-9]` is any one character among "0 or 1 or 2 or ... or 9".
 
 Ranges can be combined.
 
 ```
-[a-zA-Z_]  ← a letter or an underscore
+[a-zA-Z_]  ← one letter or underscore
 ```
 
 
 ## 1.1.3 Repetition `+` and `*`
 
-**Quantifiers** express "repetition of the same pattern."
+What expresses "a repetition of the same pattern" is a **quantifier**.
 
 ```
-[0-9]+     ← one or more digits in a row
-[0-9]*     ← zero or more digits in a row (i.e., "zero is OK")
+[0-9]+     ← a run of one or more digits
+[0-9]*     ← a run of zero or more digits (that is, "zero characters is fine too")
 ```
 
-`+` means "one or more," `*` means "zero or more."
+`+` is "one or more times", `*` is "zero or more times".
 
-| Pattern | Example matches |
+| Pattern | Examples that match |
 |---------|------------|
 | `[0-9]+` | `0`, `1`, `42`, `12345` |
 | `[a-z]+` | `a`, `hello`, `xyz` |
 | `[0-9]*` | (empty string), `0`, `42` |
 
-`[0-9]+` works directly as the pattern for an "integer literal."
+`[0-9]+` can be used as is as the pattern for an "integer literal".
 
 
 ## 1.1.4 Concatenating patterns
 
-Place patterns side by side and they mean "appear in this order."
+Placing patterns side by side means "they appear in order".
 
 ```
 [a-zA-Z_][a-zA-Z0-9_]*
 ```
 
-This means:
+This is:
 
-- First character: a letter or an underscore
-- The rest: zero or more letters, digits, or underscores
+- The first character: a letter or underscore
+- After that: zero or more letters, digits, or underscores
 
-That's the pattern for an **identifier** (a C variable or function name). It matches `x`, `main`, `my_var`, `buf123`, and so on. It does *not* match something like `1var` that starts with a digit.
+In other words, the pattern for an **identifier** (a variable name or function name in C). It matches `x`, `main`, `my_var`, `buf123`, and so on. Something that starts with a digit, like `1var`, does not match.
 
 
-## 1.1.5 Any single character `.`
+## 1.1.5 Any one character `.`
 
-A period `.` matches **"any single character except a newline."**
-
-```
-.          ← any single non-newline character
-```
-
-Combined with `*`, it becomes "everything up to a newline."
+The period `.` stands for "**any one character except newline**".
 
 ```
-"//".*     ← starting with //, everything up to the newline
+.          ← any one character except newline
 ```
 
-That's the pattern for a C++-style line comment.
+Combine it with `*` and it becomes "everything up to the newline".
+
+```
+"//".*     ← starts with // and everything up to the newline
+```
+
+This is the pattern for a C++-style line comment.
 
 
 ## 1.1.6 Whitespace and newlines
@@ -120,42 +120,42 @@ That's the pattern for a C++-style line comment.
 [ \t\n]+
 ```
 
-This means "one or more consecutive whitespace, tab, or newline characters."
+It means "one or more consecutive characters, each a space, a tab, or a newline".
 
-- ` ` is an ordinary space
+- ` ` is an ordinary blank (space)
 - `\t` is a tab
 - `\n` is a newline
 
-Anything escaped with `\` is treated as "a single character with a special meaning." flex uses this pattern to skip whitespace.
+Something escaped with `\` is treated as "one character with a special meaning". In flex we use this pattern to skip whitespace.
 
 
-## 1.1.7 Regex summary for Chapter 1
+## 1.1.7 The regular expressions used in Chapter 1
 
 | Notation | Meaning |
 |------|------|
-| `"int"` | The literal string `int` |
-| `[0-9]` | A single digit |
-| `[a-zA-Z_]` | A single letter or underscore |
-| `+` | One or more of the preceding pattern |
-| `*` | Zero or more of the preceding pattern |
-| `.` | Any single non-newline character |
-| `\t` | Tab |
-| `\n` | Newline |
+| `"int"` | The string `int` itself |
+| `[0-9]` | One digit |
+| `[a-zA-Z_]` | One letter or underscore |
+| `+` | One or more repetitions of the preceding pattern |
+| `*` | Zero or more repetitions of the preceding pattern |
+| `.` | Any one character except newline |
+| `\t` | The tab character |
+| `\n` | The newline character |
 
-There are other regex features — `?`, `|`, `{n,m}`, grouping `(...)`, etc. — that we don't need in Chapter 1. We'll introduce them later when they're needed.
+Regular expressions also have `?`, `|`, `{n,m}`, grouping `(...)`, and more, but Chapter 1 doesn't use them. We'll introduce them in later chapters when they become necessary.
 
-> **Alice**: Regular expressions look like a cat walked across the keyboard...
+> **Alice**: Regular expressions look like what a cat leaves behind after walking across the keyboard...
 >
-> **Bob**: `[0-9]+` means "one or more digits." Read it one character at a time and it's a perfectly sensible sentence.
+> **Bob**: `[0-9]+` is "one or more digits". Read it one character at a time and it's a perfectly sensible sentence.
 >
-> **Alice**: Then next time, could you read the one my cat wrote?
+> **Alice**: Then next time, read the one my cat wrote.
 >
-> **Bob**: ...I doubt it matches anything.
+> **Bob**: ...Pretty sure that one matches nothing.
 
 
 ## Next
 
-In the next section (`02_flex.md`), we use these regular expressions to write the lexer.
+In the next section, 1.2, we use these regular expressions to write a lexer.
 
 ---
 

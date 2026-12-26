@@ -1,83 +1,83 @@
-# 3.2 Stack frame and symbol table
+# 3.2 The stack frame and the symbol table
 
 ![](../../images/play-ch03-02-cat-yarn.png)
 
-Turn the variables `x` and `y` into **memory addresses** the CPU can read. That's the substance of this chapter's codegen.
+We turn the variables `x` and `y` into **memory addresses** that the CPU can read. That is what codegen in this chapter is about.
 
-Two new tools appear:
+Two new tools appear.
 
-- **Stack frame** — the per-function local memory region, addressed relative to `%rbp`.
-- **Symbol table** — the name → offset translation table. Used only inside codegen.
+- **Stack frame** — a local memory area for each function. It is managed with addresses relative to `%rbp`.
+- **Symbol table** — a name → offset conversion table. Used only inside codegen.
 
-## 3.2.1 Stack frame, recap
+## 3.2.1 Reviewing the stack frame
 
-The function prologue we wrote in ch01:
+The function prologue we wrote in Chapter 1 looked like this.
 
 ```
 pushq %rbp           # save the caller's %rbp on the stack
 movq %rsp, %rbp      # copy the current %rsp into %rbp
 ```
 
-These two lines lay the **foundation of the function's stack frame**. `%rbp` (the base pointer) now anchors **the reference point** of this function's local region.
+These mere two lines build "the foundation of the function's stack frame". `%rbp` (base pointer) now points to the **reference point** of this function's local area.
 
-And the epilogue:
+And the epilogue looks like this.
 
 ```
-leave                # bring rsp back to rbp and pop the saved rbp
+leave                # restore %rsp from %rbp, and restore the saved %rbp
 ret                  # jump to the return address
 ```
 
-`leave` is equivalent to `movq %rbp, %rsp; popq %rbp`. After it, `%rsp` is back to its state right after the prologue and `%rbp` is back to the caller's value. **The stack region this function used is cleanly freed.**
+`leave` is equivalent to `movq %rbp, %rsp; popq %rbp`. This puts `%rsp` back to its state right after the prologue, and `%rbp` back to the caller's value. **The stack area the function used is released cleanly**.
 
-In ch01 and ch02 we added nothing in between — there were no local variables. In ch03 we put **room for local variables** between the prologue and the first `leave`.
+In Chapters 1 and 2 we added nothing here, because there were no local variables. In Chapter 3, we reserve **space for local variables** between the prologue and the first `leave`.
 
 ## 3.2.2 Where local variables live
 
-The stack grows downward (toward lower addresses). Right after the prologue, `%rbp` points to the location where the caller's `%rbp` was saved.
+The stack grows downward (in the direction of decreasing addresses). Right after the prologue, `%rbp` points to the place where the caller's `%rbp` was saved.
 
-![Stack frame right after the prologue](../../images/diagrams/en/fig-3-2.svg)
+![The stack frame right after the prologue](../../images/diagrams/en/fig-3-2.svg)
 
-Local variables go **below** this `%rbp`. We grow downward in 8-byte steps: `-8(%rbp)`, `-16(%rbp)`, `-24(%rbp)`, ...
+Local variables are placed **below** this `%rbp`. We extend downward in 8-byte steps: `-8(%rbp)`, `-16(%rbp)`, `-24(%rbp)` ...
 
 ![Slots for the local variables x, y, z](../../images/diagrams/en/fig-3-3.svg)
 
-Each variable is always accessible via its **negative offset** from `%rbp`. Even if `%rsp` moves (because we `pushq` an intermediate value), `%rbp` doesn't, so the variable's location is unchanged. That's the reason we keep `%rbp` separate.
+Each variable can always be accessed with a **negative offset** relative to `%rbp`. Even when `%rsp` moves (even when we push temporary values with `pushq`), `%rbp` stays put, so the variables' positions don't change. This is the reason for keeping `%rbp` separately.
 
-### Why 8 bytes each?
+### Why 8 bytes each
 
-An `int` is only 4 bytes. Why allocate 8 bytes per variable?
+Four bytes should be enough for an `int`. So why take 8 bytes each?
 
-The simple reason: **the stack's natural unit is 8 bytes**. On x86-64, `pushq` and `popq` operate on 8 bytes, and the stack pointer naturally moves in 8-byte multiples. Making each local 8 bytes means a single `subq $8` expands the region by one slot, and we get clean offsets `-8`, `-16`, `-24`, ...
+The reason is simple: **the stack's unit is 8 bytes**. On x86-64, `pushq` and `popq` are 8-byte operations, and it is natural to move the stack pointer on 8-byte boundaries too. If every local variable is 8 bytes, firing one `subq $8` each time grows the area, and they line up at neat offsets: `-8`, `-16`, `-24`...
 
-Production compilers manage alignment and size carefully per type, but tiny-c takes the shortcut: "everything is 8 bytes."
+Real production compilers manage alignment and size carefully for each variable's type, but tiny-c settles it with "everything is 8 bytes".
 
-> **Alice**: An `int` is 4 bytes, but we take 8? Isn't that wasteful?
+> **Alice**: An `int` is 4 bytes but we take 8? Isn't that wasteful?
 >
-> **Bob**: It is. Programmers back in the day supposedly pulled all-nighters to shave off a single byte. But matching `pushq`'s 8 bytes makes life so much easier.
+> **Bob**: It is. Apparently programmers back in the day stayed up all night to shave off a single byte. But matching the 8 bytes of `pushq` makes things so much easier.
 >
-> **Alice**: Then let's not tell Alice's dad.
+> **Alice**: Okay, then let's not tell my dad.
 
 ## 3.2.3 The symbol table
 
-"When I see `x` written, that means `-8(%rbp)`." We need a structure that remembers that mapping — the symbol table.
+"When it says `x`, it means `-8(%rbp)`" ── we need a structure that remembers this mapping. That is the symbol table.
 
-A minimal implementation:
+A minimal implementation looks like this.
 
 ```c
 typedef struct LVar LVar;
 struct LVar {
     char *name;
-    int offset;     /* positive; used as -offset(%rbp) */
+    int offset;     /* positive. actually used as -offset(%rbp) */
     LVar *next;
 };
 
 static LVar *locals;       /* head of the linked list */
-static int frame_size;     /* total bytes allocated so far */
+static int frame_size;     /* bytes allocated so far */
 ```
 
-A singly-linked list of `(name, offset)` pairs.
+A singly linked list holding pairs of `name` and `offset`.
 
-Function to add a new variable:
+The function that adds a new variable:
 
 ```c
 static int add_local(char *name) {
@@ -97,9 +97,9 @@ static int add_local(char *name) {
 }
 ```
 
-The offset is "running total size so far." The first variable gets 8, the second 16, and so on. Those become `-8(%rbp)`, `-16(%rbp)` in the emitted code.
+The offset becomes "the cumulative size so far". The first variable gets 8 via `frame_size += 8`, the second gets 16, and so on. These are later used as `-8(%rbp)` and `-16(%rbp)`.
 
-Lookup:
+The function that looks one up:
 
 ```c
 static int find_local(char *name) {
@@ -110,42 +110,44 @@ static int find_local(char *name) {
 }
 ```
 
-Walk the list, return the offset if found, error otherwise.
+It walks the list and returns the offset if found. If not, it's an error.
 
-The symbol table is a static device used **only inside `codegen.c`**. The AST and `parser.y` stay at the name level; address resolution doesn't touch them. `tinyc` gets away with "one flat table per function" — when `if`/`while` arrive in ch04 and global variables arrive in ch06, the local mechanism stays the same. In ch07, when we introduce block scope, we extend this by saving and restoring the head of the `locals` list.
+The symbol table is a static tool **used only inside codegen.c**. The AST and parser.y stay at the level of names and don't touch the resolution to addresses. `tinyc` gets by with the simplicity of "one flat table per function" ── even when if/while arrive in Chapter 4 and global variables in Chapter 6, the local mechanism stays the same. When we add block scope in Chapter 7, we extend it with a mechanism that saves and restores the head of the `locals` linked list.
+
+The correspondence between the `LVar` chain and the stack frame is summarized with figures in [Appendix B](../appendix/b_symtab.md) (the final form as of Chapter 7).
 
 > **Alice**: There's no `x` anywhere in the assembly...
 >
-> **Bob**: Only humans call it by name. To the CPU, our pal `x` is just "the one who lives at `-8(%rbp)`."
+> **Bob**: Only humans call it by name. To the CPU, good old `x` is just "the one who lives at `-8(%rbp)`".
 
 ## 3.2.4 Codegen for NODE_VAR_DECL
 
-How to compile `int x = 1;`:
+The steps for compiling `int x = 1;`.
 
 ```c
 case NODE_VAR_DECL: {
-    int off = add_local(node->name);          /* register the name, get an offset */
-    fprintf(out, "  subq $8, %%rsp\n");       /* widen the stack by 8 bytes */
-    gen_expr(node->expr);                     /* evaluate the initializer → eax */
+    int off = add_local(node->name);          /* add to the symbol table, get the offset */
+    fprintf(out, "  subq $8, %%rsp\n");       /* grow the stack by 8 bytes */
+    gen_expr(node->expr);                     /* compute the initializer → eax */
     fprintf(out, "  movl %%eax, -%d(%%rbp)\n", off);  /* store eax */
     return;
 }
 ```
 
-Three (well, four) steps:
+Four steps.
 
-1. `add_local` to register the name and obtain the offset.
-2. `subq $8, %rsp` to lower `%rsp` by 8 (see below for why).
-3. Evaluate the initializer (`node->expr`) with `gen_expr`. The result lands in `%eax`.
-4. `movl %eax, -off(%rbp)` to write that value to the assigned location.
+1. Register the name with `add_local` and receive an offset.
+2. Lower `%rsp` by 8 bytes with `subq $8, %rsp` (see below for why).
+3. Evaluate the initializer (`node->expr`) with `gen_expr`. The result goes into `%eax`.
+4. Write that value to the allocated place with `movl %eax, -off(%rbp)`.
 
-The `subq $8, %rsp` matters. Why? Right after the prologue, `%rsp` is at the same location as `%rbp`. If we wrote `x` into `-8(%rbp)` and then issued a `pushq`, `%rsp` would drop 8 bytes — landing exactly on `-8(%rbp)` — and the pushed data would overwrite `x`'s slot.
+`subq $8, %rsp` is important. Why? Right after the prologue, `%rsp` points to the same position as `%rbp`. If we write `x` to `-8(%rbp)` in this state and then do a `pushq`, `%rsp` goes down 8 bytes and points to the same place as `-8(%rbp)`, and the pushed data overwrites exactly `x`'s slot.
 
-`subq $8, %rsp` **moves `%rsp` below `x`'s slot**. Subsequent `pushq`s now go to `-16(%rbp)` or lower, so `x`'s region is safe. The `subq` is `%rsp`'s way of saying "above this is variable territory; below is scratch."
+So with `subq $8, %rsp` we **lower `%rsp` below `x`'s slot in advance**. Then the destination of later `pushq`s is `-16(%rbp)` or below, and `x`'s area is not destroyed. `subq` uses `%rsp` to mark the boundary: "the variable area goes down to here, and below this is the temporary area".
 
 ## 3.2.5 Codegen for NODE_IDENT
 
-For example, reading `x` while computing the right-hand side of `y = x + 1;`. One instruction does it.
+For example, when computing the right-hand side of `y = x + 1;`, this is the part that reads the value of `x`. It takes just one instruction.
 
 ```c
 case NODE_IDENT: {
@@ -155,11 +157,11 @@ case NODE_IDENT: {
 }
 ```
 
-Resolve the name with `find_local`, load from there into `%eax`. The contract — **"the expression's value is in `%eax`"** — is preserved.
+It resolves the name with `find_local` and loads from that place into `%eax`. The convention **"the value of an expression is in %eax"** is kept as is.
 
 ## 3.2.6 Codegen for NODE_ASSIGN
 
-Continuing with `y = x + 1;`: the part that writes the result of `x + 1` into `y`. Assignment is "compute the rhs, then write to the lhs's location."
+Using the same `y = x + 1;` example as the previous section, this is the part that writes the result of computing the right-hand side `x + 1` into `y`. Assignment is the process of "compute the rhs, then write it to the lhs's place".
 
 ```c
 case NODE_ASSIGN: {
@@ -168,33 +170,33 @@ case NODE_ASSIGN: {
         exit(1);
     }
     int off = find_local(node->lhs->name);
-    gen_expr(node->rhs);                      /* eax = the rhs's value */
+    gen_expr(node->rhs);                      /* eax = value of rhs */
     fprintf(out, "  movl %%eax, -%d(%%rbp)\n", off);
     return;
 }
 ```
 
-This is where we lvalue-check: if `node->lhs` isn't `NODE_IDENT`, it's an error.
+This is where we put the lvalue check. If `node->lhs` is not a `NODE_IDENT`, it's an error.
 
-The order is **evaluate rhs first**. Assignment evaluates the right of `=`, then writes the left — straight C semantics. After `gen_expr(node->rhs)`, `%eax` holds the value to be written. `movl %eax, -off(%rbp)` writes it to the destination.
+The order is **compute the rhs first**. It is exactly C's meaning: assignment writes to the left side after evaluating the right side of `=`. After `gen_expr(node->rhs)`, `%eax` holds the value to be written. All that's left is to write it to its destination with `movl %eax, -off(%rbp)`.
 
-The **value of an assignment expression** is **the value written**. In a chain like `a = (b = 7)`, the inner assignment's result (7) is the outer rhs. In our code, the `movl` doesn't change `%eax`, so **the value we wrote remains in `%eax`** — the assignment expression's own value also lives in `%eax`.
+The **"value of the expression"** of an assignment expression is **the written value itself**. In a chained assignment like `a = (b = 7)`, the result of the inner assignment (7) is used as the outer rhs. Our code doesn't change `%eax` after the movl, so **the value written to `%eax` automatically remains** ── as a result, the value of the assignment expression itself is also left in `%eax`.
 
 ## 3.2.7 Codegen for NODE_EXPR_STMT
 
-The `ASSIGN` above is an **expression** node: it computes a value, which ends up in `%eax`. `EXPR_STMT`, on the other hand, is a **statement** node — its role is to run the expression but throw away the result. An assignment terminated by `;`, like `y = x + 1;`, becomes a two-layer AST with `EXPR_STMT` wrapping `ASSIGN` — "the computing" is `ASSIGN`, "throwing away the value and moving on" is `EXPR_STMT`.
+The `ASSIGN` in the previous section is an **expression** node; it computes a value and leaves it in `%eax`. `EXPR_STMT`, on the other hand, is a **statement** node; its role is to execute an expression but throw away the result value. An assignment ending with `;`, like `y = x + 1;`, becomes a two-level structure in the AST where `EXPR_STMT` wraps `ASSIGN` ── `ASSIGN` "computes", and `EXPR_STMT` "throws away the result and moves on to the next statement".
 
-`NODE_EXPR_STMT` is the node for **"an expression placed as a statement"**. For example:
+`NODE_EXPR_STMT` is a node that is **"just an expression placed as a statement"**. For example:
 
 ```c
 x = x + 5;
 ```
 
-This is an "expression" in C (the assignment `x = x + 5`); adding `;` makes it a "statement." The AST looks like:
+In C this is itself an "expression" (the assignment expression `x = x + 5`), and adding `;` at the end makes it a "statement". The AST has this shape:
 
-![AST of x = x + 5;](../../images/diagrams/en/fig-3-4.svg)
+![The AST of x = x + 5;](../../images/diagrams/en/fig-3-4.svg)
 
-Codegen just evaluates the inner expression:
+Codegen just evaluates the inner expression.
 
 ```c
 case NODE_EXPR_STMT:
@@ -202,56 +204,56 @@ case NODE_EXPR_STMT:
     return;
 ```
 
-Inside `gen_expr`, `%eax` is used freely — compute `x + 5`, hold it in `%eax`, store it into `x`'s slot at `-off(%rbp)`. **The side effect (the memory write) does happen.**
+At this point `%eax` is put to full use inside `gen_expr` ── it computes `x + 5`, puts it in `%eax`, and writes it to `x`'s slot at `-off(%rbp)`. **The side effect (the write to memory) definitely happens**.
 
-What we "throw away" is the expression's **return value**. The assignment expression `x = x + 5` has a value (the value written), and that value sits in `%eax` after `gen_expr` finishes. But `EXPR_STMT`'s codegen hands `%eax` to no one. When the next statement starts, its first operation overwrites `%eax`.
+What gets "thrown away" is the expression's **return value**. The assignment expression `x = x + 5` has a value (the written value), and it remains in `%eax` when `gen_expr` finishes. But the codegen for `EXPR_STMT` doesn't hand that `%eax` to anyone. When codegen for the next statement begins, `%eax` is overwritten by that statement's first operation.
 
 In other words:
 
-- **`return x = x + 5;`** — the assignment expression is the operand of `return`, so the value in `%eax` is used as the return value. Not discarded.
-- **`x = x + 5;`** — the assignment stands as a statement; computation and assignment happen, but no one reads the resulting `%eax`, and the next statement overwrites it. Discarded.
+- If the assignment expression is the target of a `return`, as in **`return x = x + 5;`**, the value in `%eax` is used as the return value as is ── not thrown away.
+- If it is placed as a standalone statement, as in **`x = x + 5;`**, the computation and assignment are done, but the value as an expression (`%eax`) is read by no one and is overwritten by the next statement ── thrown away.
 
-`NODE_EXPR_STMT` is the node for the latter pattern.
+`NODE_EXPR_STMT` is the node that represents the latter pattern.
 
-## 3.2.8 A look at chained assignment
+## 3.2.8 Looking at chained assignment
 
-Trace the codegen for `a = b = 7`.
+Let's trace the code generation for `a = b = 7`.
 
 AST:
 
-![AST of a = b = 7;](../../images/diagrams/en/fig-3-5.svg)
+![The AST of a = b = 7;](../../images/diagrams/en/fig-3-5.svg)
 
 Codegen for the outer `ASSIGN`:
 
-Let `off_a` be `a`'s offset (returned by `find_local("a")`) and `off_b` be `b`'s.
+Below, `off_a` is the offset of `a` (the return value of `find_local("a")`), and `off_b` is the offset of `b`.
 
-1. Lvalue check on `lhs` (IDENT a): OK. Grab `off_a`.
-2. `gen_expr(node->rhs)` — evaluate the inner `ASSIGN`.
-   - Lvalue check on `lhs` (IDENT b): OK. Grab `off_b`.
+1. The lvalue check on `lhs` (IDENT a) is OK. Get `off_a`.
+2. `gen_expr(node->rhs)` ── evaluate the inner `ASSIGN`.
+   - The lvalue check on `lhs` (IDENT b) is OK. Get `off_b`.
    - `gen_expr(INT_LIT 7)` → `movl $7, %eax`
-   - `movl %eax, -off_b(%rbp)` → write 7 into b. `%eax` is still 7.
-3. `movl %eax, -off_a(%rbp)` → write 7 into a. `%eax` is still 7.
+   - `movl %eax, -off_b(%rbp)` → write 7 to b. `%eax` is still 7.
+3. `movl %eax, -off_a(%rbp)` → write 7 to a. `%eax` is still 7.
 
-That's exactly the meaning of `a = (b = 7)`. Both get 7.
+This is exactly the meaning of `a = (b = 7)`. Both get 7.
 
-When you feed it to the compiler, the assembly looks like:
+When you actually feed it to the compiler, you get assembly like this.
 
 ```
 movl $7, %eax              # compute 7
-movl %eax, -16(%rbp)       # b = 7  (%eax still 7)
+movl %eax, -16(%rbp)       # b = 7  (%eax is still 7)
 movl %eax, -8(%rbp)        # a = 7
 ```
 
-Three instructions for the chain. This is what right-associativity buys us — left-associative would have given `(a = b) = 7`, which breaks both grammar and code.
+Chained assignment can be expressed in 3 instructions. This is also the effect of right associativity (with left associativity it would become `(a = b) = 7`, and both the grammar and the code would break).
 
-## 3.2.9 The whole codegen.c (gen_expr / gen_stmt excerpts)
+## 3.2.9 The whole of codegen.c (gen_expr / gen_stmt excerpt)
 
 ```c
 static void gen_expr(Node *node) {
     switch (node->kind) {
-    case NODE_INT_LIT: { /* same as ch02 */ }
-    case NODE_UNARY:   { /* same as ch02 */ }
-    case NODE_BINARY:  { /* same as ch02 */ }
+    case NODE_INT_LIT: { /* same as Chapter 2 */ }
+    case NODE_UNARY:   { /* same as Chapter 2 */ }
+    case NODE_BINARY:  { /* same as Chapter 2 */ }
     case NODE_IDENT: {                                         /* added */
         int off = find_local(node->name);                      /* added */
         fprintf(out, "  movl -%d(%%rbp), %%eax\n", off);       /* added */
@@ -270,8 +272,8 @@ static void gen_expr(Node *node) {
 
 static void gen_stmt(Node *node) {
     switch (node->kind) {
-    case NODE_RETURN: { /* same as ch01 */ }
-    case NODE_BLOCK:  { /* same as ch01 */ }
+    case NODE_RETURN: { /* same as Chapter 1 */ }
+    case NODE_BLOCK:  { /* same as Chapter 1 */ }
     case NODE_VAR_DECL: {                                      /* added */
         int off = add_local(node->name);                       /* added */
         fprintf(out, "  subq $8, %%rsp\n");                    /* added */
@@ -289,15 +291,15 @@ static void gen_stmt(Node *node) {
 
 ## 3.2.10 lvalue / rvalue
 
-- **rvalue** = the **value** of an expression. What ends up in `%eax`. The result of `gen_expr`.
-- **lvalue** = a **memory location**. The `x` in `x = 5`. An address like `-8(%rbp)`.
+- **rvalue** = the **value** of an expression. What is stored in `%eax`. The result of `gen_expr`.
+- **lvalue** = a **place in memory**. The `x` in `x = 5`. An address such as `-8(%rbp)`.
 
-In ch03, the only lvalue is a variable, so `find_local(name)` is enough to get the offset. In ch06, with `*p`, `a[i]`, and `&x`, a dedicated `gen_addr` function appears for computing lvalues. `gen_expr(IDENT)` is a load, `NODE_ASSIGN` is a store — symmetric operations.
+In Chapter 3 the only lvalues are variables, so looking up the offset with `find_local(name)` is enough. When `*p`, `a[i]`, and `&x` appear in Chapter 6, a `gen_addr` function dedicated to computing lvalues appears. `gen_expr(IDENT)` is a load and `NODE_ASSIGN` is a store ── they are symmetric operations.
 
 ## Next
 
-In the last section (`03_build.md`) we lay out the full files, build, and run.
+In the final Section 3.3 we lay out the complete form of every file, then build and run.
 
 ---
 
-**Next:** [3.3 Complete files and build](03_build.md)
+**Next:** [3.3 Complete form and build](03_build.md)

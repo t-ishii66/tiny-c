@@ -1,12 +1,12 @@
-# 6.4 Complete files and build
+# 6.4 Complete form and build
 
 ![](../../images/play-ch06-04-rainbow.png)
 
-We lay out ch06's main diffs against ch05, then run Hello, world and strlen.
+We line up the main differences of Chapter 6, contrasted with Chapter 5. At the end, we run Hello, world and strlen.
 
-## 6.4.1 lexer.l — new keywords and tokens
+## 6.4.1 lexer.l — new keywords, new tokens
 
-Add to ch05's lexer:
+Add the following to the Chapter 5 version:
 
 ```flex
 "char"      { return CHAR; }                                  /* added */
@@ -19,17 +19,17 @@ Add to ch05's lexer:
 \"([^"\\]|\\.)*\"   { /* added: string literal */ ... return STRING_LIT; }
 ```
 
-An `unescape` helper handles `\n`, `\t`, `\\`, `\'`, `\"`, `\0`. The full version is in `steps/ch06/src/lexer.l`.
+The `unescape` helper handles `\n`, `\t`, `\\`, `\'`, `\"`, `\0`. The complete version is `steps/ch06/src/lexer.l`.
 
 ## 6.4.2 parser.y — types, pointers, arrays, globals
 
-Main additions and changes:
+The main additions and changes:
 
 ```yacc
 %token <int_val> INT_LIT CHAR_LIT
 %token <name> IDENT
 %token <str> STRING_LIT                                     /* added */
-%token INT CHAR VOID RETURN IF ELSE WHILE                   /* added: CHAR VOID */
+%token INT CHAR VOID RETURN IF ELSE WHILE                   /* CHAR VOID added */
 %token EQ_OP NE_OP LE_OP GE_OP
 
 %type <type> type                                           /* added */
@@ -38,7 +38,7 @@ program
     : top_levels                                            { program = new_program($1); }
     ;
 
-top_levels                                                  /* added (renamed and extended from func_defs) */
+top_levels                                                  /* added (func_defs renamed and extended) */
     : /* empty */
     | top_level top_levels                                  { $$ = new_node_list($1, $2); }
     ;
@@ -94,7 +94,7 @@ primary
 
 ```c
 typedef enum {
-    /* same as ch05, plus: */
+    /* same as Chapter 5 + */
     NODE_CHAR_LIT,        /* added */
     NODE_STRING_LIT,      /* added */
     NODE_GLOBAL_VAR_DECL, /* added */
@@ -123,35 +123,34 @@ Type *type_char(void);
 Type *type_ptr(int base_size);
 Type *type_array(int base_size, int n);
 int type_size(Type *t);
-int elem_size(Type *t);
 
 /* Node constructors added */
 Node *new_char_lit(int val);
 Node *new_string_lit(char *str, int len);
 Node *new_global_var_decl(char *name, Type *type);
 Node *new_index(Node *base, Node *idx);
-/* var_decl signature changed: type argument added */
+/* new_var_decl signature changed: type argument added */
 Node *new_var_decl(char *name, Type *type, Node *init);
 ```
 
-## 6.4.4 codegen.c — major overhaul
+## 6.4.4 codegen.c — a major overhaul
 
-New machinery:
+New:
 
-- **`gen_addr`**: place the address of an lvalue (IDENT, `*p`, `a[i]`) in `%rax`.
-- **`expr_type`**: infer an expression's type (variable → symbol table, `&` → pointer promotion, `*` → pointer demotion).
-- **`emit_load(sz)` / `emit_store(sz)`**: size-aware 1/4/8-byte reads/writes.
-- **`globals` table**: symbol table for global variables.
-- **`strs` table**: string literals. Placed in `.rodata` with labels `.LSn:`.
-- **Pointer arithmetic error**: if either side of `+` / `-` is a pointer or an array, print `pointer arithmetic is not supported (use a[i])` and stop (6.2.4.3). `is_addr_type` tells whether a type is a pointer or an array.
+- **`gen_addr`**: puts the address of an lvalue (IDENT, `*p`, `a[i]`) in `%rax`.
+- **`expr_type`**: infers the type of an expression (variable → symbol table, `&` → pointer promotion, `*` → pointer demotion).
+- **`emit_load(sz)` / `emit_store(sz)`**: 1/4/8-byte reads and writes, by size.
+- **The `globals` table**: the symbol table for global variables.
+- **The `strs` table**: string literals. Placed in `.rodata` with `.LSn:` labels.
+- **The pointer arithmetic error**: if either side of `+` / `-` is a pointer or an array, it prints `pointer arithmetic is not supported (use a[i])` and stops (6.2.4.3). Whether something is a pointer or an array is decided by `is_addr_type`.
 
-Key `gen_expr` cases:
+The main cases of `gen_expr`:
 
 ```c
 case NODE_IDENT: {
     LVar *v = find_var(node->name);
     if (v->type->is_array) {
-        gen_addr(node);              /* array decay */
+        gen_addr(node);              /* arrays decay */
         return;
     }
     gen_addr(node);
@@ -165,7 +164,7 @@ case NODE_UNARY:
         emit_load(expr_type(node->operand)->base_size);
         return;
     }
-    /* - and ! same as ch04 */
+    /* - and ! are the same as Chapter 4 */
 case NODE_INDEX:
     gen_addr(node);
     emit_load(expr_type(node->lhs)->base_size);
@@ -183,7 +182,7 @@ case NODE_STRING_LIT:
     return;
 ```
 
-The `codegen()` driver:
+The `codegen()` body:
 
 ```c
 void codegen(Node *prog, FILE *output) {
@@ -218,11 +217,11 @@ void codegen(Node *prog, FILE *output) {
 }
 ```
 
-Full version in `steps/ch06/src/codegen.c`.
+The complete version is `steps/ch06/src/codegen.c`.
 
-## 6.4.5 main.c / Makefile — no changes
+## 6.4.5 main.c / Makefile — no change
 
-## 6.4.6 Build & run
+## 6.4.6 Build and run
 
 ```bash
 $ cd steps/ch06
@@ -240,7 +239,7 @@ $ ./hello
 hello
 ```
 
-A compiler that could only do `return 42;` in ch01 has grown, over six chapters, into one that can print strings via `printf`.
+The compiler that in Chapter 1 could only do `return 42;` has, after 6 chapters, come as far as printing a string with `printf`.
 
 ### Pointer operations
 
@@ -271,7 +270,7 @@ $ ./tinyc arr.c > arr.s && gcc -o arr arr.s && ./arr; echo $?
 60
 ```
 
-### Globals
+### Global variables
 
 ```bash
 $ cat g.c
@@ -285,7 +284,7 @@ $ ./tinyc g.c > g.s && gcc -o g g.s && ./g; echo $?
 42
 ```
 
-### String handling (strlen)
+### String processing (strlen)
 
 ```bash
 $ cat strlen.c
@@ -307,11 +306,11 @@ $ echo $?
 5
 ```
 
-`s[n]` reads one byte at a time, counting until the null terminator.
+It reads one byte at a time with `s[n]` and counts up to the null terminator.
 
-## 6.4.7 Reading the Hello, world assembly
+## 6.4.7 Reading the generated assembly for Hello, world
 
-Translating `int main() { char *s = "hello"; printf("%s\n", s); return 0; }`:
+Converting `int main() { char *s = "hello"; printf("%s\n", s); return 0; }`:
 
 ```
   .text
@@ -319,31 +318,31 @@ Translating `int main() { char *s = "hello"; printf("%s\n", s); return 0; }`:
 main:
   pushq %rbp
   movq %rsp, %rbp
-  subq $16, %rsp                # local s's slot (8 bytes + alignment)
+  subq $16, %rsp                # area for the local s (8 bytes + alignment)
 
-  ; char *s = "hello";
+  # char *s = "hello";
   leaq -8(%rbp), %rax           # &s
   pushq %rax
   leaq .LS0(%rip), %rax         # address of "hello"
   popq %rcx
-  movq %rax, (%rcx)             # *(&s) = address of "hello" → assigned to s
+  movq %rax, (%rcx)             # *(&s) = address of "hello" → assign to s
 
-  ; printf("%s\n", s);
+  # printf("%s\n", s);
   leaq -8(%rbp), %rax           # &s
-  movq (%rax), %rax             # s's value = address of "hello"
-  pushq %rax                    # push arg 2
+  movq (%rax), %rax             # value of s = address of "hello"
+  pushq %rax                    # push argument 2
   leaq .LS1(%rip), %rax         # address of "%s\n"
-  pushq %rax                    # push arg 1
+  pushq %rax                    # push argument 1
   popq %rdi                     # %rdi = "%s\n"
   popq %rsi                     # %rsi = s
   movl $0, %eax                 # variadic ABI
   call printf
 
-  ; return 0;
+  # return 0;
   movl $0, %eax
   leave
   ret
-  movl $0, %eax
+  movl $0, %eax                 # implicit return 0 at the end of the function (never reached)
   leave
   ret
 
@@ -354,31 +353,31 @@ main:
   .byte 104, 101, 108, 108, 111, 0  # "hello\0"
 ```
 
-`.LS0` and `.LS1` sit in `.rodata`. `leaq ...(%rip), %rax` fetches their addresses, which we line up in `%rdi` and `%rsi` before calling `printf`. The stack is kept 16-aligned per the System V ABI (the 16-byte local allocation for `s` ensures alignment right before `call printf`).
+`.LS0` and `.LS1` are placed in `.rodata`, their addresses are taken with `leaq ...(%rip), %rax`, lined up in `%rdi`/`%rsi`, and `printf` is called. Following the System V ABI, the stack is kept 16-aligned (thanks to allocating 16 bytes for the local `s`, it is 16-aligned right before `call printf`).
 
-## 6.4.8 tiny-c's journey: what we've built
+## 6.4.8 The tiny-c journey: what we have built so far
 
-By the end of Chapter 6, tiny-c covers most of the language spec we initially set out:
+With Chapter 6, tiny-c covers almost all of the language spec we set at the start:
 
-- Integer types (`int`, `char`), pointers, 1-D arrays, `void` return type
-- Arithmetic / comparison / negation / assignment, with precedence expressed in the grammar
+- Integer types (`int`, `char`), pointers, one-dimensional arrays, `void` return values
+- Arithmetic, comparison, logical negation, assignment, and expressing precedence in the grammar
 - Local variables (initializer required), global variables (zero-initialized)
-- Control flow (`if`/`else`, `while`)
-- Function definitions, up to 6 parameters, recursion, mutual recursion, and external function calls like `printf`
+- Control structures (`if`/`else`, `while`)
+- Function definitions, up to 6 arguments, recursion, mutual recursion, calls to external functions such as `printf`
 - Character literals, string literals
-- Pointer operations (`&`, `*`, `[]`; pointer arithmetic with `+` / `-` is an error)
+- Pointer operations (`&` `*` `[]`. Pointer arithmetic with `+` / `-` is made an error)
 
-**The compiler's main machinery** — lexer / parser / AST / codegen / lvalue-rvalue — we've built up over six chapters.
+Over 6 chapters, we have built **the main mechanisms of a compiler** — lexer / parser / AST / codegen / lvalue-rvalue.
 
 ## Summary
 
-- Pointers, arrays, globals, string literals — we now handle data that lives outside the stack.
-- Introducing `gen_addr` makes the lvalue/rvalue symmetry explicit in codegen.
-- `&` removes a load; `*` adds one. Array names decay.
-- Globals in `.bss`, string literals in `.rodata`, accessed via `%rip`-relative addressing.
-- Size-aware load/store for char/int/pointer: `movsbl`/`movl`/`movq`, `movb`/`movl`/`movq`.
-- `printf` now works, and tiny-c has reached a practical subset of C.
+- Pointers, arrays, global variables, string literals — we can now handle data outside the stack too.
+- With the introduction of the `gen_addr` function, the symmetry of lvalue / rvalue is reflected explicitly in codegen.
+- `&` removes a load, and `*` adds a load. Array names decay.
+- Globals in `.bss`, string literals in `.rodata`, accessed `%rip`-relative.
+- Size-specific load/store for char/int/pointer: `movsbl`/`movl`/`movq`, `movb`/`movl`/`movq`.
+- Now that `printf` can be called, tiny-c has reached a practical subset of C.
 
 ---
 
-**Next:** [Chapter 7 — Optimization and backpatching](../ch07/00_overview.md)
+**Next:** [Chapter 7 — Optimization, backpatching, scope](../ch07/00_overview.md)

@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 793 344" width="793" height="344" font-family="'Hiragino Sans','Hiragino Kaku Gothic ProN','Noto Sans JP','Yu Gothic',Meiryo,sans-serif" font-size="13" fill="#1a202c">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 764 370" width="764" height="370" font-family="'Hiragino Sans','Hiragino Kaku Gothic ProN','Noto Sans JP','Yu Gothic',Meiryo,sans-serif" font-size="13" fill="#1a202c">
   <style>
     .code { font-family: SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace; font-size: 12px; }
     .b { font-weight: bold; }
@@ -18,70 +18,58 @@
     <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#4a5568"/></marker>
     <marker id="o" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#dd8a2a"/></marker>
   </defs>
-  <rect width="793" height="344" fill="#ffffff"/>
-  <text class="src code" x="38.0" y="34.0" text-anchor="start" xml:space="preserve">int main() {</text>
-  <text class="src code" x="38.0" y="52.0" text-anchor="start" xml:space="preserve">    int x = 1;</text>
-  <text class="src code" x="38.0" y="70.0" text-anchor="start" xml:space="preserve">    { int a = 2; }</text>
-  <text class="src code" x="38.0" y="88.0" text-anchor="start" xml:space="preserve">    { int b = 3; }</text>
-  <text class="src code" x="38.0" y="106.0" text-anchor="start" xml:space="preserve">    return x;</text>
-  <text class="src code" x="38.0" y="124.0" text-anchor="start" xml:space="preserve">}</text>
+  <rect width="764" height="370" fill="#ffffff"/>
+  <text class="src code" x="38.0" y="34.0" text-anchor="start" xml:space="preserve">int x;</text>
+  <text class="src code" x="38.0" y="52.0" text-anchor="start" xml:space="preserve">int main() {</text>
+  <text class="src code" x="38.0" y="70.0" text-anchor="start" xml:space="preserve">    x = 1;</text>
+  <text class="src code" x="38.0" y="88.0" text-anchor="start" xml:space="preserve">    {</text>
+  <text class="src code" x="38.0" y="106.0" text-anchor="start" xml:space="preserve">        int x = 20;</text>
+  <text class="src code" x="38.0" y="124.0" text-anchor="start" xml:space="preserve">        x = x + 1;</text>
+  <text class="src code" x="38.0" y="142.0" text-anchor="start" xml:space="preserve">        {</text>
+  <text class="src code" x="38.0" y="160.0" text-anchor="start" xml:space="preserve">            int x = 300;</text>
+  <text class="src code" x="38.0" y="178.0" text-anchor="start" xml:space="preserve">            x = x + 1;</text>
+  <text class="src code" x="38.0" y="196.0" text-anchor="start" xml:space="preserve">        }</text>
+  <text class="src code" x="38.0" y="214.0" text-anchor="start" xml:space="preserve">        x = x + 1;</text>
+  <text class="src code" x="38.0" y="232.0" text-anchor="start" xml:space="preserve">    }</text>
+  <text class="src code" x="38.0" y="250.0" text-anchor="start" xml:space="preserve">    return x;</text>
+  <text class="src code" x="38.0" y="268.0" text-anchor="start" xml:space="preserve">}</text>
+  <text class="note" x="238.0" y="70.0" text-anchor="start" xml:space="preserve">①</text>
+  <text class="note" x="238.0" y="124.0" text-anchor="start" xml:space="preserve">②</text>
+  <text class="note" x="238.0" y="178.0" text-anchor="start" xml:space="preserve">③</text>
+  <text class="note" x="238.0" y="214.0" text-anchor="start" xml:space="preserve">④</text>
+  <text class="note" x="238.0" y="250.0" text-anchor="start" xml:space="preserve">⑤</text>
   <text class="src code" x="20.0" y="70.0" text-anchor="start" xml:space="preserve">▶</text>
-  <rect x="20.0" y="202.0" width="69.9" height="22" rx="3" fill="#fff" stroke="#a0aec0" stroke-width="1.2"/>
-  <text class="code" x="27.0" y="217.0">locals</text>
-  <circle cx="81.9" cy="213.0" r="3.5" fill="#4a5568"/>
+  <rect x="288.0" y="60.0" width="69.9" height="22" rx="3" fill="#fff" stroke="#a0aec0" stroke-width="1.2"/>
+  <text class="code" x="295.0" y="75.0">locals</text>
+  <circle cx="349.9" cy="71.0" r="3.5" fill="#4a5568"/>
+  <text class="dim code" x="367.9" y="75.0" text-anchor="start" xml:space="preserve">NULL</text>
+  <rect x="288.0" y="146.0" width="77.2" height="22" rx="3" fill="#fff" stroke="#a0aec0" stroke-width="1.2"/>
+  <text class="code" x="295.0" y="161.0">globals</text>
+  <circle cx="357.2" cy="157.0" r="3.5" fill="#4a5568"/>
   <g>
-  <rect x="121.9" y="202" width="150.0" height="122" rx="4" fill="#fff" stroke="#805ad5" stroke-width="1.5"/>
-  <path d="M121.9,224 V206 a4,4 0 0 1 4,-4 H267.9 a4,4 0 0 1 4,4 V224 Z" fill="#f3eefb" stroke="#805ad5" stroke-width="1.5"/>
-  <text class="code b" x="196.9" y="217" text-anchor="middle">LVar</text>
-  <text class="code" x="129.9" y="238">name</text>
-  <text class="code val" x="263.9" y="238" text-anchor="end">"a"</text>
-  <line x1="121.9" y1="244" x2="271.9" y2="244" stroke="#e2e8f0"/>
-  <text class="code" x="129.9" y="258">offset</text>
-  <text class="code val" x="263.9" y="258" text-anchor="end">16</text>
-  <line x1="121.9" y1="264" x2="271.9" y2="264" stroke="#e2e8f0"/>
-  <text class="code" x="129.9" y="278">type</text>
-  <text class="code val" x="263.9" y="278" text-anchor="end">int</text>
-  <line x1="121.9" y1="284" x2="271.9" y2="284" stroke="#e2e8f0"/>
-  <text class="code" x="129.9" y="298">is_global</text>
-  <text class="code val" x="263.9" y="298" text-anchor="end">0</text>
-  <line x1="121.9" y1="304" x2="271.9" y2="304" stroke="#e2e8f0"/>
-  <text class="code" x="129.9" y="318">next</text>
+  <rect x="389.9" y="146" width="150.0" height="122" rx="4" fill="#fff" stroke="#805ad5" stroke-width="1.5"/>
+  <path d="M389.9,168 V150 a4,4 0 0 1 4,-4 H535.9 a4,4 0 0 1 4,4 V168 Z" fill="#f3eefb" stroke="#805ad5" stroke-width="1.5"/>
+  <text class="code b" x="464.9" y="161" text-anchor="middle">LVar</text>
+  <text class="code" x="397.9" y="182">name</text>
+  <text class="code val" x="531.9" y="182" text-anchor="end">"x"</text>
+  <line x1="389.9" y1="188" x2="539.9" y2="188" stroke="#e2e8f0"/>
+  <text class="code" x="397.9" y="202">offset</text>
+  <text class="code val" x="531.9" y="202" text-anchor="end">0</text>
+  <line x1="389.9" y1="208" x2="539.9" y2="208" stroke="#e2e8f0"/>
+  <text class="code" x="397.9" y="222">type</text>
+  <text class="code val" x="531.9" y="222" text-anchor="end">int</text>
+  <line x1="389.9" y1="228" x2="539.9" y2="228" stroke="#e2e8f0"/>
+  <text class="code" x="397.9" y="242">is_global</text>
+  <text class="code val" x="531.9" y="242" text-anchor="end">1</text>
+  <line x1="389.9" y1="248" x2="539.9" y2="248" stroke="#e2e8f0"/>
+  <text class="code" x="397.9" y="262">next</text>
+  <text class="code dim" x="531.9" y="262" text-anchor="end">NULL</text>
   </g>
-  <circle cx="261.9" cy="314.0" r="3.5" fill="#4a5568"/>
-  <g>
-  <rect x="315.9" y="202" width="150.0" height="122" rx="4" fill="#fff" stroke="#805ad5" stroke-width="1.5"/>
-  <path d="M315.9,224 V206 a4,4 0 0 1 4,-4 H461.9 a4,4 0 0 1 4,4 V224 Z" fill="#f3eefb" stroke="#805ad5" stroke-width="1.5"/>
-  <text class="code b" x="390.9" y="217" text-anchor="middle">LVar</text>
-  <text class="code" x="323.9" y="238">name</text>
-  <text class="code val" x="457.9" y="238" text-anchor="end">"x"</text>
-  <line x1="315.9" y1="244" x2="465.9" y2="244" stroke="#e2e8f0"/>
-  <text class="code" x="323.9" y="258">offset</text>
-  <text class="code val" x="457.9" y="258" text-anchor="end">8</text>
-  <line x1="315.9" y1="264" x2="465.9" y2="264" stroke="#e2e8f0"/>
-  <text class="code" x="323.9" y="278">type</text>
-  <text class="code val" x="457.9" y="278" text-anchor="end">int</text>
-  <line x1="315.9" y1="284" x2="465.9" y2="284" stroke="#e2e8f0"/>
-  <text class="code" x="323.9" y="298">is_global</text>
-  <text class="code val" x="457.9" y="298" text-anchor="end">0</text>
-  <line x1="315.9" y1="304" x2="465.9" y2="304" stroke="#e2e8f0"/>
-  <text class="code" x="323.9" y="318">next</text>
-  <text class="code dim" x="457.9" y="318" text-anchor="end">NULL</text>
-  </g>
-  <rect x="330.9" y="157.0" width="113.8" height="22" rx="3" fill="#fff" stroke="#a0aec0" stroke-width="1.2"/>
-  <text class="code" x="337.9" y="172.0">scope_top[2]</text>
-  <circle cx="436.8" cy="168.0" r="3.5" fill="#4a5568"/>
-  <rect x="575.9200000000001" y="202" width="120" height="28" fill="#f4f6f8" stroke="#718096" stroke-width="1.5"/>
-  <text class="cap" x="635.9" y="220.0" text-anchor="middle" xml:space="preserve">旧 %rbp</text>
-  <rect x="575.9200000000001" y="230" width="120" height="28" fill="#eef3fb" stroke="#4a6fa5" stroke-width="1.5"/>
-  <text class="cap code" x="635.9" y="248.0" text-anchor="middle" xml:space="preserve">x</text>
-  <text class="off code" x="567.9" y="248.0" text-anchor="end" xml:space="preserve">-8(%rbp)</text>
-  <rect x="575.9200000000001" y="258" width="120" height="28" fill="#eef3fb" stroke="#4a6fa5" stroke-width="1.5"/>
-  <text class="cap code" x="635.9" y="276.0" text-anchor="middle" xml:space="preserve">a</text>
-  <text class="off code" x="567.9" y="276.0" text-anchor="end" xml:space="preserve">-16(%rbp)</text>
-  <text class="ptrt code" x="743.9" y="220.0" text-anchor="start" xml:space="preserve">%rbp</text>
-  <text class="note code" x="635.9" y="308.0" text-anchor="middle" xml:space="preserve">frame_size = 16, max_frame_size = 16</text>
-  <path d="M81.9,213.0 L120.9,213.0" class="ln" marker-end="url(#a)"/>
-  <path d="M261.9,314.0 L314.9,314.0" class="ln" marker-end="url(#a)"/>
-  <path d="M436.8,168.0 H420.9 V201.0" class="ln" marker-end="url(#a)"/>
-  <path d="M739.9200000000001,216.0 L699.9200000000001,216.0" class="ptr" marker-end="url(#o)"/>
+  <text class="note" x="464.9" y="286.0" text-anchor="middle" xml:space="preserve">グローバルの x</text>
+  <rect x="384.9" y="141.0" width="160.0" height="132.0" rx="7" fill="none" stroke="#dd8a2a" stroke-width="2.5"/>
+  <text class="ptrt" x="464.9" y="304.0" text-anchor="middle" xml:space="preserve">x はここで見つかる</text>
+  <text class="note" x="288.0" y="340.0" text-anchor="start" xml:space="preserve">x のアドレス:</text>
+  <rect x="378.0" y="320.0" width="155.8" height="30" rx="4" fill="#f7fafc" stroke="#a0aec0" stroke-width="1.2"/>
+  <text class="cap code" x="390.0" y="340.0" text-anchor="start" xml:space="preserve">leaq x(%rip), %rax</text>
+  <path d="M357.2,157.0 L388.9,157.0" class="ln" marker-end="url(#a)"/>
 </svg>

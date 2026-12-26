@@ -4,20 +4,20 @@
 
 ## 4.1.1 Comparison operators and logical negation
 
-Here's tiny-c's precedence table again. The same symbols `*` and `-` appear at multiple precedence levels, so we write the entries as actual expressions to make the usage clear.
+Here is tiny-c's operator precedence table again. The same symbols `*` and `-` appear at more than one precedence level, so the table writes them in the form of actual expressions to show how each is used.
 
-| Precedence | Operators | Description |
+| Precedence | Operator             | Description          |
 |-------|---------------------|---------------------|
-| 2 | `*p`, `&x`, `-x`, `!x` | Unary (dereference, address-of, negation, logical not) |
-| 3 | `a * b`, `a / b`, `a % b` | Multiplicative |
-| 4 | `a + b`, `a - b` | Additive |
-| 5 | `<`, `<=`, `>`, `>=` | Relational |
-| 6 | `==`, `!=` | Equality |
-| 7 | `=` | Assignment |
+| 2     | `*p`, `&x`, `-x`, `!x` | Unary (indirection, address-of, negation, logical not)|
+| 3     | `a * b`, `a / b`, `a % b` | Multiplication, division, remainder |
+| 4     | `a + b`, `a - b`    | Addition, subtraction |
+| 5     | `<`, `<=`, `>`, `>=`| Comparison           |
+| 6     | `==`, `!=`          | Equality comparison  |
+| 7     | `=`                 | Assignment           |
 
-Note that `*` and `-` each have **two meanings depending on context**. `*` is dereference as a unary (`*p`, introduced in ch06) and multiplication as a binary (`a * b`). `-` is sign-flip as a unary (`-x`) and subtraction as a binary (`a - b`). The example shapes in the left column let you tell which use is which.
+Note that `*` and `-` have **two meanings with the same symbol**. `*` as a unary operator is `*p` (indirection, introduced in Chapter 6), and as a binary operator it is `a * b` (multiplication). `-` as a unary operator is `-x` (negation), and as a binary operator it is `a - b` (subtraction). The table is written so you can tell which usage is meant from the form of the examples on the left.
 
-Up through ch03, the hierarchy was `assign → add_expr → mul_expr → unary → primary`, five levels. We insert two more — **relational** and **equality** — between `assign` and `add_expr`. Logical negation `!` is just one extra line in `unary`.
+The hierarchy we built up to Chapter 3 has 5 levels: `assign → add_expr → mul_expr → unary → primary`. We insert two levels, **relational** (comparison) and **equality** (equality comparison), between `assign` and `add_expr`. Logical negation `!` just adds one line to `unary`.
 
 ```yacc
 expr
@@ -43,7 +43,7 @@ relational
     | relational GE_OP add_expr
     ;
 
-add_expr   : ...   /* same as ch02 */
+add_expr   : ...   /* same as Chapter 2 */
 mul_expr   : ...
 unary
     : primary
@@ -52,11 +52,11 @@ unary
     ;
 ```
 
-`EQ_OP`, `NE_OP`, `LE_OP`, and `GE_OP` are named tokens for bison so that we can use multi-character tokens. The single-character `<` and `>` stay as plain character tokens.
+`EQ_OP` `NE_OP` `LE_OP` `GE_OP` are named tokens, made so that bison can handle multi-character tokens. The single-character `<` and `>` stay as character tokens.
 
-## 4.1.2 Extending the operator code
+## 4.1.2 Extending the operator codes
 
-`==`, `!=`, `<=`, and `>=` don't fit in a single character. Through ch03, `Node->op` was a 1-byte `char`; we widen it to `int` and assign values outside the ASCII range to the multi-character operators.
+`==` `!=` `<=` `>=` don't fit in a single character. Up to Chapter 3, `Node->op` was a 1-byte `char`; we widen it to `int` and assign values outside the ASCII range to multi-character operators.
 
 ```c
 /* ast.h */
@@ -74,13 +74,13 @@ enum {
 };
 ```
 
-Now `node->op == '+'` and `node->op == OP_LE` are both plain `int` comparisons. Adding a new `case` to the `switch` in codegen is enough.
+Now both `node->op == '+'` and `node->op == OP_LE` can be written as the same `int` comparison. Supporting them is just a matter of adding new `case`s to the `switch` statement in codegen.
 
-256 and above never collide with ASCII (0–255). It's the same allocation scheme as ch01's "named tokens start at 256."
+Values of 256 and above never collide with ASCII (0–255). This is the same division of territory as "named tokens start at 256" in Chapter 1.
 
-## 4.1.3 Lexer additions
+## 4.1.3 Additions to the lexer
 
-Add the multi-character tokens, the new keywords, and `!` `<` `>`.
+We add multi-character tokens, new keywords, and `!` `<` `>`.
 
 ```flex
 "if"        { return IF; }
@@ -95,11 +95,11 @@ Add the multi-character tokens, the new keywords, and `!` `<` `>`.
 "!"         { return '!'; }     /* added */
 ```
 
-flex defaults to **longest match**, so even if the `==` rule appears below the `=` rule, the input `==` matches the former (the 2-character rule beats the 1-character one). Likewise for `!=` and `=`.
+flex uses **longest match** by default, so even if the `==` rule is below the `=` rule, the input `==` matches `==` (`=` is 1 character, `==` is 2 characters, and the longer one wins). Likewise, `!=` and `=` don't collide.
 
-The keywords (`if`, `else`, `while`) must be **listed before** the identifier rule `[a-zA-Z_][a-zA-Z0-9_]*` (when the longest match ties, earlier wins). The same reason `int` and `return` came before identifiers in ch01.
+The keywords (`if` `else` `while`) are **written before** the identifier rule `[a-zA-Z_][a-zA-Z0-9_]*` (when longest matches tie, the first one wins). This is the same reason we wrote `int` and `return` before identifiers in Chapter 1.
 
-## 4.1.4 New statements — if, while, block
+## 4.1.4 New statements — if, while, blocks
 
 ```yacc
 stmt
@@ -113,11 +113,11 @@ stmt
     ;
 ```
 
-Each rule is straightforward. The body of `if` (the `then` part), the `else` part, and the `while` body are all just **stmt** — so they can be an expression statement, a block, another if/while, a return, anything. That's why you can nest `while` inside `if` and vice versa.
+Each is a straightforward grammar. The body of the `if` (the `then` part), the `else` part, and the body of the `while` are all **stmt** ── that is, anything can go there: "expression statements", "blocks", "other if/while", "return", and so on. That's why you can nest a `while` inside an `if`, or an `if` inside a `while`.
 
-We add the block statement (`'{' stmts '}'`). Without it, you couldn't group multiple statements inside an `if` or `while`. `new_block` is the **AST node constructor** from ch01 (defined in `ast.c`) — we reuse it (it's the same one we used for `func_def`).
+We newly add the block statement (`'{' stmts '}'`). Without it, you couldn't write several statements as one unit inside an if or while. It reuses `new_block`, an **AST node constructor function** that has existed since Chapter 1 (defined in `ast.c`) (the same one used by func_def).
 
-`new_if` and `new_while` are similar constructors we add to `ast.c`. They return `NODE_IF` and `NODE_WHILE` nodes respectively.
+`new_if` and `new_while` are similar constructor functions, newly added to `ast.c`. They return `NODE_IF` and `NODE_WHILE` nodes, respectively.
 
 ## 4.1.5 The dangling-else problem
 
@@ -125,7 +125,7 @@ We add the block statement (`'{' stmts '}'`). Without it, you couldn't group mul
 if (a) if (b) x = 1; else x = 2;
 ```
 
-Does this `else` belong to the outer `if (a)` or the inner `if (b)`? In C the rule is "**it belongs to the innermost if**." That is:
+Does this `else` belong to the outer `if (a)` or the inner `if (b)`? The C language specifies that it "**belongs to the innermost if**". In other words, it is equivalent to:
 
 ```c
 if (a)
@@ -135,7 +135,7 @@ if (a)
         x = 2;
 ```
 
-If you write the grammar naively, bison reports this as a **shift/reduce conflict**. The cause is these two alternatives in the `stmt` rule:
+If you write the grammar straightforwardly, bison reports this as a **shift/reduce conflict**. The cause is these two alternatives side by side in the `stmt` rule:
 
 ```yacc
 stmt
@@ -146,46 +146,46 @@ stmt
     ;
 ```
 
-Just before reducing the outer `if (a)`, when an `else` token appears after the inner `if (b) x = 1;`, bison hesitates:
+Just before reducing the outer `if (a)`, when an `else` token is seen after the inner `if (b) x = 1;`, bison is torn:
 
-- Reduce: treat the inner `if (b)` as `IF '(' expr ')' stmt` (the without-else version) and **reduce it to a stmt**, then take the following `else` as belonging to the outer `if (a)`.
-- Shift: **shift the `else`** and assemble the inner `if (b)` as `IF '(' expr ')' stmt ELSE stmt` (the with-else version).
+- Reduce: **reduce the inner `if (b)` to stmt** as `IF '(' expr ')' stmt` (the version without `else`), and treat the following `else` as belonging to the outer `if (a)`.
+- Shift: **shift the `else`** and build the inner `if (b)` as `IF '(' expr ')' stmt ELSE stmt` (the version with `else`).
 
-bison's default is **shift**, which happens to match C's rule (bind to the innermost if). So the default behavior is correct.
+bison's default is **shift**. This happens to match exactly the C language rule (bind to the inner if). So the default behavior is correct.
 
-To suppress the warning, we declare `%expect 1`, saying "exactly one conflict is expected."
+Only a warning is printed, and we suppress it with the `%expect 1` declaration, stating explicitly that "1 conflict is expected".
 
 ```yacc
 %expect 1
 ```
 
-With this declared, a single conflict no longer warns. Zero or two-or-more do warn, so unexpected conflicts still come to our attention.
+With this declared, there is no warning when there is **exactly 1** conflict. A warning is printed for 0 conflicts or for 2 or more, so you'll notice if an unexpected conflict shows up.
 
 > **Alice**: bison said "conflict"! Did I break something?
 >
-> **Bob**: You didn't break anything. bison is just a worrier. Tell it up front with `%expect 1` — "one is expected, relax" — and it stops asking.
+> **Bob**: You didn't break anything. bison is just a worrier. Tell it up front with `%expect 1`, "one is expected", and it won't ask again.
 
-## 4.1.6 AST shapes
+## 4.1.6 The shape of the AST
 
-Three new node kinds.
+Three new kinds of nodes.
 
 ```c
 NODE_IF:
     cond        // condition expression
-    then_body   // statement for the then-part
-    else_body   // statement for the else-part (NULL if no else)
+    then_body   // statement for the then part
+    else_body   // statement for the else part (NULL means no else)
 
 NODE_WHILE:
     cond        // condition expression
     body        // statement for the body
 
 NODE_BLOCK:
-    stmts       // list of statements (existing since ch01)
+    stmts       // list of statements (existing since Chapter 1)
 ```
 
-We add `cond`, `then_body`, and `else_body` fields to the `Node` struct. `body` is the field we created in ch01 for function definitions; we reuse it for `while`.
+We add the fields `cond`, `then_body`, and `else_body` to the `Node` struct. `body` was prepared in Chapter 1 for function definitions, and we reuse it for `while` as well.
 
-`new_if` and `new_while` are plain constructors.
+The `new_if` and `new_while` constructors are plain.
 
 ```c
 Node *new_if(Node *cond, Node *then_body, Node *else_body) {
@@ -219,9 +219,9 @@ else
 
 AST:
 
-![AST of an if-else](../../images/diagrams/en/fig-4-1.svg)
+![The AST of if-else](../../images/diagrams/en/fig-4-1.svg)
 
-`while` is similar: a tree with two branches (condition and body).
+`while` likewise becomes a tree with two branches (the condition and the body).
 
 Input:
 
@@ -232,16 +232,16 @@ while (i < 10)
 
 AST:
 
-![AST of a while](../../images/diagrams/en/fig-4-2.svg)
+![The AST of while](../../images/diagrams/en/fig-4-2.svg)
 
 ## 4.1.8 A note on block scope
 
-ch04 treats `{ ... }` as a block statement, but **this chapter does not yet implement block scope**. At ch04 the codegen still uses one flat symbol table per function, so writing `int y = ...;` again in another block produces a "redeclared" error. **Block scope is introduced in ch07**, where we extend `locals` so its head is saved on scope entry and rolled back on exit (so `{ int x = 1; } { int x = 2; }` becomes legal).
+Chapter 4 treats `{ ... }` as a block statement, but **block scope is not implemented yet in this chapter**. As of Chapter 4, codegen has a single flat symbol table for the whole function, so writing an `int y = ...;` with the same name in a different block results in a "redeclared" error. **When we introduce scopes in Chapter 7**, we extend it with a mechanism that saves the head of the `locals` linked list on entering a scope and rolls it back on leaving (so that `{ int x = 1; } { int x = 2; }` goes through).
 
 ## Next
 
-In the next section (`02_compare.md`) we look at codegen for comparison and logical negation.
+In the next Section 4.2, we look at codegen for comparisons and logical negation.
 
 ---
 
-**Next:** [4.2 Codegen for comparison and logical negation](02_compare.md)
+**Next:** [4.2 Codegen for comparisons and logical negation](02_compare.md)

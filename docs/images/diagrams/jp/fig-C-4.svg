@@ -24,61 +24,61 @@
   <text class="src code" x="20.0" y="70.0" text-anchor="start" xml:space="preserve">func_def : type IDENT '(' params ')' '{' stmts '}'</text>
   <text class="cap b code" x="68.0" y="110.0" text-anchor="middle" xml:space="preserve">$1</text>
   <g>
-  <rect x="20.0" y="118" width="96.0" height="42" rx="4" fill="#fff" stroke="#3182ce" stroke-width="1.5"/>
-  <path d="M20.0,140 V122 a4,4 0 0 1 4,-4 H112.0 a4,4 0 0 1 4,4 V140 Z" fill="#ebf8ff" stroke="#3182ce" stroke-width="1.5"/>
+  <rect x="20.0" y="118" width="96.0" height="42" rx="4" fill="#fff" stroke="#7d8f1a" stroke-width="1.5"/>
+  <path d="M20.0,140 V122 a4,4 0 0 1 4,-4 H112.0 a4,4 0 0 1 4,4 V140 Z" fill="#f5f8e2" stroke="#7d8f1a" stroke-width="1.5"/>
   <text class="code b" x="68.0" y="133" text-anchor="middle">type</text>
   <text class="code" x="28.0" y="154">&lt;type&gt;</text>
   </g>
   <circle cx="68.0" cy="160.0" r="3.5" fill="#4a5568"/>
   <text class="cap b code" x="176.0" y="110.0" text-anchor="middle" xml:space="preserve">$2</text>
   <g>
-  <rect x="128.0" y="118" width="96.0" height="42" rx="4" fill="#fff" stroke="#3182ce" stroke-width="1.5"/>
-  <path d="M128.0,140 V122 a4,4 0 0 1 4,-4 H220.0 a4,4 0 0 1 4,4 V140 Z" fill="#ebf8ff" stroke="#3182ce" stroke-width="1.5"/>
+  <rect x="128.0" y="118" width="96.0" height="42" rx="4" fill="#fff" stroke="#7d8f1a" stroke-width="1.5"/>
+  <path d="M128.0,140 V122 a4,4 0 0 1 4,-4 H220.0 a4,4 0 0 1 4,4 V140 Z" fill="#f5f8e2" stroke="#7d8f1a" stroke-width="1.5"/>
   <text class="code b" x="176.0" y="133" text-anchor="middle">IDENT</text>
   <text class="code" x="136.0" y="154">&lt;name&gt;</text>
   </g>
   <circle cx="176.0" cy="160.0" r="3.5" fill="#4a5568"/>
   <text class="cap b code" x="268.0" y="110.0" text-anchor="middle" xml:space="preserve">$3</text>
   <g>
-  <rect x="236.0" y="118" width="64.0" height="22" rx="4" fill="#fff" stroke="#3182ce" stroke-width="1.5"/>
-  <path d="M236.0,140 V122 a4,4 0 0 1 4,-4 H296.0 a4,4 0 0 1 4,4 V140 Z" fill="#ebf8ff" stroke="#3182ce" stroke-width="1.5"/>
+  <rect x="236.0" y="118" width="64.0" height="22" rx="4" fill="#fff" stroke="#7d8f1a" stroke-width="1.5"/>
+  <path d="M236.0,140 V122 a4,4 0 0 1 4,-4 H296.0 a4,4 0 0 1 4,4 V140 Z" fill="#f5f8e2" stroke="#7d8f1a" stroke-width="1.5"/>
   <text class="code b" x="268.0" y="133" text-anchor="middle">'('</text>
   </g>
   <text class="note" x="268.0" y="156.0" text-anchor="middle" xml:space="preserve">値なし</text>
   <text class="cap b code" x="360.0" y="110.0" text-anchor="middle" xml:space="preserve">$4</text>
   <g>
-  <rect x="312.0" y="118" width="96.0" height="42" rx="4" fill="#fff" stroke="#3182ce" stroke-width="1.5"/>
-  <path d="M312.0,140 V122 a4,4 0 0 1 4,-4 H404.0 a4,4 0 0 1 4,4 V140 Z" fill="#ebf8ff" stroke="#3182ce" stroke-width="1.5"/>
+  <rect x="312.0" y="118" width="96.0" height="42" rx="4" fill="#fff" stroke="#7d8f1a" stroke-width="1.5"/>
+  <path d="M312.0,140 V122 a4,4 0 0 1 4,-4 H404.0 a4,4 0 0 1 4,4 V140 Z" fill="#f5f8e2" stroke="#7d8f1a" stroke-width="1.5"/>
   <text class="code b" x="360.0" y="133" text-anchor="middle">params</text>
   <text class="code" x="320.0" y="154">&lt;list&gt;</text>
   </g>
   <circle cx="360.0" cy="160.0" r="3.5" fill="#4a5568"/>
   <text class="cap b code" x="452.0" y="110.0" text-anchor="middle" xml:space="preserve">$5</text>
   <g>
-  <rect x="420.0" y="118" width="64.0" height="22" rx="4" fill="#fff" stroke="#3182ce" stroke-width="1.5"/>
-  <path d="M420.0,140 V122 a4,4 0 0 1 4,-4 H480.0 a4,4 0 0 1 4,4 V140 Z" fill="#ebf8ff" stroke="#3182ce" stroke-width="1.5"/>
+  <rect x="420.0" y="118" width="64.0" height="22" rx="4" fill="#fff" stroke="#7d8f1a" stroke-width="1.5"/>
+  <path d="M420.0,140 V122 a4,4 0 0 1 4,-4 H480.0 a4,4 0 0 1 4,4 V140 Z" fill="#f5f8e2" stroke="#7d8f1a" stroke-width="1.5"/>
   <text class="code b" x="452.0" y="133" text-anchor="middle">')'</text>
   </g>
   <text class="note" x="452.0" y="156.0" text-anchor="middle" xml:space="preserve">値なし</text>
   <text class="cap b code" x="528.0" y="110.0" text-anchor="middle" xml:space="preserve">$6</text>
   <g>
-  <rect x="496.0" y="118" width="64.0" height="22" rx="4" fill="#fff" stroke="#3182ce" stroke-width="1.5"/>
-  <path d="M496.0,140 V122 a4,4 0 0 1 4,-4 H556.0 a4,4 0 0 1 4,4 V140 Z" fill="#ebf8ff" stroke="#3182ce" stroke-width="1.5"/>
+  <rect x="496.0" y="118" width="64.0" height="22" rx="4" fill="#fff" stroke="#7d8f1a" stroke-width="1.5"/>
+  <path d="M496.0,140 V122 a4,4 0 0 1 4,-4 H556.0 a4,4 0 0 1 4,4 V140 Z" fill="#f5f8e2" stroke="#7d8f1a" stroke-width="1.5"/>
   <text class="code b" x="528.0" y="133" text-anchor="middle">'{'</text>
   </g>
   <text class="note" x="528.0" y="156.0" text-anchor="middle" xml:space="preserve">値なし</text>
   <text class="cap b code" x="620.0" y="110.0" text-anchor="middle" xml:space="preserve">$7</text>
   <g>
-  <rect x="572.0" y="118" width="96.0" height="42" rx="4" fill="#fff" stroke="#3182ce" stroke-width="1.5"/>
-  <path d="M572.0,140 V122 a4,4 0 0 1 4,-4 H664.0 a4,4 0 0 1 4,4 V140 Z" fill="#ebf8ff" stroke="#3182ce" stroke-width="1.5"/>
+  <rect x="572.0" y="118" width="96.0" height="42" rx="4" fill="#fff" stroke="#7d8f1a" stroke-width="1.5"/>
+  <path d="M572.0,140 V122 a4,4 0 0 1 4,-4 H664.0 a4,4 0 0 1 4,4 V140 Z" fill="#f5f8e2" stroke="#7d8f1a" stroke-width="1.5"/>
   <text class="code b" x="620.0" y="133" text-anchor="middle">stmts</text>
   <text class="code" x="580.0" y="154">&lt;list&gt;</text>
   </g>
   <circle cx="620.0" cy="160.0" r="3.5" fill="#4a5568"/>
   <text class="cap b code" x="712.0" y="110.0" text-anchor="middle" xml:space="preserve">$8</text>
   <g>
-  <rect x="680.0" y="118" width="64.0" height="22" rx="4" fill="#fff" stroke="#3182ce" stroke-width="1.5"/>
-  <path d="M680.0,140 V122 a4,4 0 0 1 4,-4 H740.0 a4,4 0 0 1 4,4 V140 Z" fill="#ebf8ff" stroke="#3182ce" stroke-width="1.5"/>
+  <rect x="680.0" y="118" width="64.0" height="22" rx="4" fill="#fff" stroke="#7d8f1a" stroke-width="1.5"/>
+  <path d="M680.0,140 V122 a4,4 0 0 1 4,-4 H740.0 a4,4 0 0 1 4,4 V140 Z" fill="#f5f8e2" stroke="#7d8f1a" stroke-width="1.5"/>
   <text class="code b" x="712.0" y="133" text-anchor="middle">'}'</text>
   </g>
   <text class="note" x="712.0" y="156.0" text-anchor="middle" xml:space="preserve">値なし</text>

@@ -51,17 +51,23 @@ struct Node {
 
 ![図の色分け: 青の箱は文と関数（例 NODE_IF）、橙の箱は子を持つ式（例 NODE_BINARY）、灰の箱は子を持たない葉（例 NODE_IDENT）。緑の小さい [node | next] の箱は NodeList で、Node ではない。node からはノードへ、next からは次の NodeList へ矢印が出る。next の斜線は NULL](../../images/diagrams/jp/fig-A-1.svg)
 
+> **Alice**: `Node` って欄が 20 個近くあるのに、どの箱もほとんど空っぽじゃない？
+>
+> **Bob**: 種類ごとに使う欄が違うんだ。数なら `int_val` だけ、`if` なら `cond` と `then_body` と `else_body`。
+>
+> **Alice**: 「該当者のみ記入」の申込書みたい。
+
 ## A.2 式
 
 ### A.2.1 数と変数
 
-![42 は INT_LIT（int_val が 42）、x は IDENT（name が ](../../images/diagrams/jp/fig-A-2.svg)
+![42 は INT_LIT（int_val が 42）、x は IDENT（name が "x"）](../../images/diagrams/jp/fig-A-2.svg)
 
 どちらも子を持たない、木の葉だ。
 
 ### A.2.2 文字と文字列
 
-![文字 'a' は CHAR_LIT（int_val が 97）、文字列 ](../../images/diagrams/jp/fig-A-3.svg)
+![文字 'a' は CHAR_LIT（int_val が 97）、文字列 "hi" は STRING_LIT（str_val が "hi"、str_len が 3）](../../images/diagrams/jp/fig-A-3.svg)
 
 - 文字 `'a'` は、文字コードの 97 を `int_val` に持つ。`INT_LIT` と同じフィールドだ。
 - 文字列は中身を `str_val` に、長さを `str_len` に持つ。長さは末尾の `\0` を含めて 3 になる。
@@ -74,13 +80,13 @@ struct Node {
 
 演算子が増えると、木が深くなる。
 
-![1 + 2 * 3 は、'+' の rhs に '' の BINARY がぶら下がる。(1 + 2) * 3 は、'' の lhs に '+' の BINARY がぶら下がる](../../images/diagrams/jp/fig-A-5.svg)
+![1 + 2 \* 3 は、'+' の rhs に '\*' の BINARY がぶら下がる。(1 + 2) \* 3 は、'\*' の lhs に '+' の BINARY がぶら下がる](../../images/diagrams/jp/fig-A-5.svg)
 
 先に計算するほうが、木の下にある。優先順位は木の形で表されていて、`( )` はノードにならない。
 
 ### A.2.4 単項演算
 
-![-x、&x、p はどれも UNARY。op がそれぞれ '-'、'&'、'' で、operand が IDENT を指す](../../images/diagrams/jp/fig-A-6.svg)
+![-x、&x、\*p はどれも UNARY。op がそれぞれ '-'、'&'、'\*' で、operand が IDENT を指す](../../images/diagrams/jp/fig-A-6.svg)
 
 子が 1 つなので、`lhs` ではなく `operand` を使う。3 つは `op` だけが違う。
 
@@ -97,7 +103,7 @@ struct Node {
 
 ### A.2.6 関数呼び出し
 
-![f(1, x) は CALL。name が ](../../images/diagrams/jp/fig-A-8.svg)
+![f(1, x) は CALL。name が "f"、args が NodeList の鎖で INT_LIT 1、IDENT x を指す。f() では args が NULL](../../images/diagrams/jp/fig-A-8.svg)
 
 実引数の数は呼び出しごとに違うので、`Node` に直接は持たせず、`NodeList`（A.1）の鎖にする。
 
@@ -116,7 +122,7 @@ struct Node {
 
 ### A.3.2 変数宣言
 
-![int x = 1; は VAR_DECL（name ](../../images/diagrams/jp/fig-A-10.svg)
+![int x = 1; は VAR_DECL（name "x"、type int、expr は INT_LIT 1）。int a[5]; は VAR_DECL（name "a"、type int[5]、expr は NULL）](../../images/diagrams/jp/fig-A-10.svg)
 
 初期化子は `expr` に入る。配列の宣言は初期化子を書けないので、`expr` が `NULL` になる。
 
@@ -147,7 +153,7 @@ for (NodeList *l = node->stmts; l; l = l->next)
 
 ### A.4.1 関数定義
 
-![int f(int a, char *s) { return a; } は FUNC_DEF。name が ](../../images/diagrams/jp/fig-A-14.svg)
+![int f(int a, char \*s) { return a; } は FUNC_DEF。name が "f"、params が NodeList の鎖で IDENT a（type int）と IDENT s（type char \*）、body が BLOCK で、その stmts に RETURN（expr が IDENT a）](../../images/diagrams/jp/fig-A-14.svg)
 
 - 仮引数は、`type` を持つ `IDENT` の鎖になる。`IDENT` が `type` を持つのは、仮引数のときだけだ。
 - `body` は、いつも `BLOCK` を指す。パーサが `{ ... }` の中身を `new_block` で包んでから渡すため。
@@ -167,7 +173,7 @@ for (NodeList *l = node->stmts; l; l = l->next)
 
 ここまでの部品を組み合わせると、どんなソースの木も描ける。
 
-![x = a[i] + p; の木: EXPR_STMT の expr が ASSIGN。ASSIGN の lhs は IDENT x、rhs は BINARY '+'。BINARY の lhs は INDEX（lhs が IDENT a、rhs が IDENT i）、rhs は UNARY ''（operand が IDENT p）](../../images/diagrams/jp/fig-A-16.svg)
+![x = a[i] + \*p; の木: EXPR_STMT の expr が ASSIGN。ASSIGN の lhs は IDENT x、rhs は BINARY '+'。BINARY の lhs は INDEX（lhs が IDENT a、rhs が IDENT i）、rhs は UNARY '\*'（operand が IDENT p）](../../images/diagrams/jp/fig-A-16.svg)
 
 ![int fact(int n) { if (n < 2) return 1; return n * fact(n - 1); } の木: FUNC_DEF の params が IDENT n、body が BLOCK。BLOCK の stmts に IF と RETURN が並ぶ。IF の cond は BINARY '<'、then_body は RETURN 1。2 つ目の RETURN の expr は BINARY '*' で、その rhs が CALL fact、args に BINARY '-' が 1 つ](../../images/diagrams/jp/fig-A-17.svg)
 

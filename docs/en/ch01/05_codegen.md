@@ -1,8 +1,8 @@
-# 1.5 A minimum of x86 assembly, and codegen.c
+# 1.5 A Minimum of x86 Assembly and codegen.c
 
 ![](../../images/play-ch01-05-puddles.png)
 
-The assembly we emit in Chapter 1 is just seven lines.
+The assembly we generate in Chapter 1 is only seven lines.
 
 ```asm
   .text
@@ -15,163 +15,163 @@ main:
   ret
 ```
 
-We'll build up the meaning of these seven lines from the minimum amount of background.
+We'll build up what each of these lines means, starting from the minimum of knowledge.
 
 
-## 1.5.1 What assembly is
+## 1.5.1 What is assembly?
 
-What a CPU actually executes is **machine code** — a sequence of binary instructions. Strings of numbers like `0x48 0x89 0xe5`. Writing that by hand is impossible.
+What the CPU can execute directly is **machine code** (a sequence of binary instructions). A row of numbers like `0x48 0x89 0xe5`. Writing this directly is too much for a human.
 
-So we give each machine instruction a **mnemonic** (a human-readable name); that's **assembly language**.
+So **assembly language** gives each machine instruction a **mnemonic** (a name that is easy for humans to read).
 
 ```
-machine code: 48 89 e5
-assembly:     movq %rsp, %rbp     ← human-readable
+machine code:  48 89 e5
+assembly:      movq %rsp, %rbp     ← easy for humans to read
 ```
 
-Assembly and machine code are in **one-to-one correspondence**. If you write `movq %rsp, %rbp` in assembly, it always becomes the byte sequence `48 89 e5`. The thing that does the conversion is the **assembler** (`as`, or the one built into `gcc`).
+Assembly and machine code have a **one-to-one correspondence**. If you write `movq %rsp, %rbp` in assembly, it is always converted into the byte sequence `48 89 e5`. What does this conversion is the **assembler** (`as`, or the one built into `gcc`).
 
-In other words, assembly is "machine code you can read and write." If the compiler emits assembly, the assembler and linker turn it into an executable.
+In other words, assembly is "machine code you can read and write". If the compiler spits out assembly, the assembler and linker turn the rest into an executable for us.
 
 
-## 1.5.2 Registers — the CPU's scratchpad
+## 1.5.2 Registers ── the CPU's work boxes
 
-When the CPU does computation, it uses small storage areas called **registers**. Registers live inside the CPU and are vastly faster than memory. Think of them as a "workbench" where you keep values temporarily while computing.
+When the CPU calculates, it uses small storage areas called **registers**. Registers are inside the CPU and are overwhelmingly faster than memory. They are like a "workbench" where values are placed temporarily for calculation.
 
-x86-64 has 16 general-purpose registers. They're 64 bits wide and have names that start with `r`: `%rax`, `%rbx`, `%rcx`, and so on. Chapter 1 uses only three of them:
+x86-64 has 16 general-purpose registers. They are **a group of 64-bit-wide registers whose names start with `r`**, called `%rax`, `%rbx`, `%rcx`... and so on. Chapter 1 uses only these three:
 
 | Register | Width | Role |
 |---------|----|------|
-| `%rax` | 64-bit | The star of return values and computation. Its low 32 bits go by the alias `%eax` |
-| `%rsp` | 64-bit | Stack pointer — points to the top of the stack |
-| `%rbp` | 64-bit | Base pointer — anchors a function's stack frame |
+| `%rax` | 64 bits | The star of return values and calculations. Its lower 32 bits have the alias `%eax` |
+| `%rsp` | 64 bits | Stack pointer. Points to the top of the stack |
+| `%rbp` | 64 bits | Base pointer. The starting point of the function's stack frame |
 
-The leading `%` on register names is AT&T syntax.
+The `%` at the head of a register name is the AT&T syntax convention.
 
-The relationship between `%rax` and `%eax`:
+The relationship between `%rax` and `%eax` is as follows:
 
-![How %rax / %eax / %ax nest](../../images/diagrams/en/fig-1-13.svg)
+![The nesting of %rax / %eax / %ax](../../images/diagrams/en/fig-1-13.svg)
 
-We use `%eax` for integers (`int` is 32 bits) and `%rax` for pointers and addresses (those need 64 bits).
+Integers (`int`) are handled as 32 bits, so we use `%eax`; pointers and addresses need 64 bits, so we use `%rax` ── that is how they are used differently.
 
 
-## 1.5.3 How to write instructions — AT&T syntax
+## 1.5.3 How instructions are written ── AT&T syntax
 
-There are two flavors of x86 assembly: Intel syntax and AT&T syntax. We use **AT&T syntax** (it's what gcc uses by default). Linux's `as` assembler also defaults to AT&T.
+x86 assembly has two syntaxes, "Intel syntax" and "AT&T syntax". We use **AT&T syntax** (because gcc uses it by default). The Linux assembler `as` also defaults to AT&T syntax.
 
-Hallmarks of AT&T syntax:
+Features of AT&T syntax:
 
-- Register names get a `%` prefix (`%eax`)
-- Immediate values (constants) get a `$` prefix (`$42`)
-- Operand order is **"source → destination"** (`mov src, dst`)
-- Each instruction takes a **size suffix** at the end (`b`, `w`, `l`, `q` = 1, 2, 4, 8 bytes)
+- Register names get a `%` (`%eax`)
+- Immediate values (constants) get a `$` (`$42`)
+- The operand order is **"source → destination"** (`mov src, dst`)
+- A **size suffix** is attached to the end of the instruction name (`b`, `w`, `l`, `q` = 1, 2, 4, 8 bytes)
 
 Examples:
 
 ```asm
-movl $42, %eax        # put 42 into eax (4-byte move)
-movq %rsp, %rbp       # copy rsp into rbp (8-byte move)
+movl $42, %eax        # set 42 into eax (4-byte transfer)
+movq %rsp, %rbp       # copy the value of rsp into rbp (8-byte transfer)
 pushq %rbp            # push the value of rbp onto the stack (8 bytes)
 ```
 
-## 1.5.4 Functions and the stack — where values live
+## 1.5.4 Functions and the stack ── where to put values
 
-When you call a function, you need:
+What is needed when calling a function:
 
-1. **A return address** — when the called function ends, control comes back to the caller.
-2. **A place for local variables.**
-3. **Scratch space for intermediate results** — there are only so many registers, so complex expressions need to spill values somewhere.
+1. **The return address** — when the called function finishes, it returns to the caller.
+2. **A place for local variables**.
+3. **A place to keep intermediate results of calculations** — registers are limited in number, so complex expressions need to save values aside.
 
-The thing that serves all three is the **stack**. The stack is a region of memory that grows on each call and shrinks on return.
+What is used for these is the **stack**. The stack is a region of memory that grows each time a function is called and shrinks when it returns.
 
-On x86-64, the stack "**grows from high to low addresses**." "Down" in this context means **toward smaller numeric addresses**. By convention we draw this upside-down, so the top of the stack is "at the bottom" of the picture.
+The x86-64 stack "**grows from top to bottom**". "Downward" in terms of addresses means **the direction in which the number gets smaller**. By convention, this is often drawn upside down and expressed as "the top of the stack is at the 'bottom'".
 
-Here's what `pushq %rbp` (which appeared above) actually does to the stack, in a diagram:
+Here is a diagram of how the `pushq %rbp` we saw earlier actually moves the stack.
 
 ![The stack before and after pushq %rbp](../../images/diagrams/en/fig-1-14.svg)
 
-`%rsp` is the register that points to **the top of the stack**. Pushing a value (`push`) moves `%rsp` down; popping (`pop`) moves it back up. Concretely, `pushq %rbp` is the two-step action "move `%rsp` 8 bytes down, then write the value of `%rbp` at that location."
+`%rsp` is the register that points to **the top of the stack**. Pushing a value (`push`) moves `%rsp` down, and popping (`pop`) moves it back up. Concretely, `pushq %rbp` is a two-step operation: "move `%rsp` down 8 bytes, and write the value of `%rbp` at that location".
 
-`%rbp` is the register that points to **the base of the current function's frame**. When code inside a function asks "where do my local variables live?", the answer is given as an offset from `%rbp`. `%rbp` doesn't move from the start of the function to the end, so it provides a stable anchor.
+`%rbp` is the register that points to **the starting point of the current function's frame**. When you ask inside a function "where are my local variables?", you can answer with a position relative to `%rbp`. `%rbp` doesn't move (doesn't change) from the time the function starts until it ends, so it makes a stable starting point.
 
 
-## 1.5.5 Function prologue and epilogue
+## 1.5.5 The function prologue and epilogue
 
-There's a **standard pattern** when implementing a function on x86-64. The code at a function's entrance is called the **prologue**, and the code at the exit is the **epilogue**.
+There is a **set routine** when implementing a function on x86-64. The processing always done at the function's entrance is called the **prologue**, and the processing done at the exit is called the **epilogue**.
 
 ### Prologue
 
 ```asm
 pushq %rbp           # save the caller's rbp on the stack
-movq %rsp, %rbp      # set rbp to the current rsp (start our own frame)
+movq %rsp, %rbp      # set the current rsp into rbp (start our own frame)
 ```
 
-Line 1: `%rbp` currently holds the caller's frame base. To avoid clobbering it, we save it on the stack.
-Line 2: Set `%rbp` to the current stack top. That marks the start of our frame. From now until this function returns, `%rbp` doesn't move.
+Line 1: `%rbp` holds the base of the caller's function. We save it on the stack so as not to destroy it.
+Line 2: Set the current top of the stack into `%rbp`. This fixes the starting point of our own function's stack frame. From now on, `%rbp` does not move until our function ends.
 
 ### Epilogue
 
 ```asm
-leave                # restore rbp; bring rsp back to its original value
+leave                # restore rbp and put rsp back
 ret                  # jump to the return address
 ```
 
-Line 1: `leave` is really two instructions fused into one. First `movq %rbp, %rsp` ("bring rsp back to the bottom of our frame"), then `popq %rbp` ("restore the caller's rbp that we saved").
-Line 2: `ret` pops the return address off the stack and jumps to it. Control flows back to the caller.
+Line 1: `leave` is actually two instructions combined. `movq %rbp, %rsp` "puts rsp back to the bottom of our own frame", followed by `popq %rbp`, which "restores the caller's rbp that we saved".
+Line 2: `ret` takes the return address off the stack and jumps there. This returns control to the caller.
 
-Chapter 1 doesn't use local variables, so the prologue is just "save and update rbp," and the epilogue is just `leave` and `ret` — the simplest possible form. Chapter 3 brings in variables, and the prologue grows slightly (an instruction is added to reserve frame space).
+Chapter 1 doesn't use local variables, so the prologue is just "saving and updating rbp", and the epilogue is just `leave` and `ret` ── a simple form. When variables appear in Chapter 3, the prologue gets a little more complicated (an instruction is added that reserves stack space for the frame).
 
 
-## 1.5.6 Returning a value — the `%eax` convention
+## 1.5.6 How the return value is passed ── the %eax promise
 
-When a C function returns a value, where does it put it?
+When a C function returns a value, where is that value placed?
 
-The answer is **the `%eax` register**. It's specified by the **System V AMD64 ABI** calling convention.
+The answer is **the `%eax` register**. This is decided by the calling convention called the **System V AMD64 ABI**.
 
 ```
-return 42;   →   movl $42, %eax    + a ret instruction
+return 42;   →   movl $42, %eax    + return instruction
 ```
 
-`%eax` is the low 32 bits of `%rax`. The convention is to put a 32-bit integer (`int`) return value into `%eax`. For values that fit in `int`, that's all you need. When `ret` runs with 42 in `%eax`, the caller (OS loader → libc's `_start` → the caller of `main`) sees "the return value of main is 42."
+The lower 32 bits of `%rax` are `%eax`. The rule is that a 32-bit integer (`int`) return value is set in `%eax`. If `int` is enough for the value, this is fine. When we `ret` with 42 in `%eax`, the caller (the OS loader → libc's `_start` → the caller of `main`) concludes "main's return value is 42".
 
-That becomes the process **exit code**. That's why `echo $?` prints 42.
+And the process's **exit code** (`exit code`) ends up being 42. That is the reason 42 comes out of `echo $?`.
 
-"**Put the `int` return value in `%eax` and `ret`.**"
+"**For an `int` return value, set it in `%eax` and `ret`**".
 
-> **Alice**: Why does the return value go in `%eax`? Why not `%ebx`?
+> **Alice**: Why does the return value go in `%eax`? Wouldn't `%ebx` work?
 >
-> **Bob**: Same as "red means stop." It's less about logic and more about everyone in the world following the same rule.
+> **Bob**: Same as "red means stop" at a traffic light. What matters isn't the logic, it's that everyone in the world follows the same rule.
 
 
-## 1.5.7 The full picture
+## 1.5.7 The whole assembly
 
-The seven lines again:
+The seven lines once more.
 
 ```asm
-  .text                  # what follows is code
-  .globl main            # expose main to outside the file
-main:                    # label marking the entrance of function main
+  .text                  # from here on is the code area
+  .globl main            # make main public to the outside
+main:                    # entry label of the function main
   pushq %rbp             # ┐
   movq %rsp, %rbp        # ┴ prologue: set up the stack frame
-  movl $42, %eax         # put the return value 42 into eax
+  movl $42, %eax         # set the return value 42 into eax
   leave                  # ┐
   ret                    # ┴ epilogue: return to the caller
 ```
 
-Lines starting with `.` are **directives** — instructions to the assembler. They're not CPU instructions; they say "what follows is the code region," or "expose this name externally."
+Lines starting with `.` are **directives** (instructions to the assembler). They are not CPU instructions, but directions like "from here on is the code area" or "please make this name visible from outside".
 
 | Line | Kind | Meaning |
 |----|-----|------|
-| `.text` | directive | Start the code section |
-| `.globl main` | directive | Make `main` visible to the linker |
-| `main:` | label | Attach the name `main` to this location |
-| `pushq %rbp` | instruction | Save `%rbp` on the stack |
-| `movq %rsp, %rbp` | instruction | Start our own frame |
-| `movl $42, %eax` | instruction | Put the return value into `%eax` |
-| `leave` | instruction | Tear down the frame |
-| `ret` | instruction | Return to the caller |
+| `.text` | Directive | Start of the code section |
+| `.globl main` | Directive | Make `main` a name visible to the linker |
+| `main:` | Label | Give this position the name `main` |
+| `pushq %rbp` | Instruction | Save `%rbp` on the stack |
+| `movq %rsp, %rbp` | Instruction | Start our own frame |
+| `movl $42, %eax` | Instruction | Set the return value into `%eax` |
+| `leave` | Instruction | Fold up the frame |
+| `ret` | Instruction | Return to the caller |
 
-Without the `main` label, the linker asks "where is `main`?". Without `.globl`, `main` is invisible to the linker (it becomes a private name visible only inside the file).
+Without the `main` label, the linker goes "where's `main`?". Without `.globl`, it isn't visible to the linker (it becomes a private name only within the same file).
 
 
 ## 1.5.8 Reading codegen.c
@@ -228,9 +228,9 @@ void codegen(Node *prog, FILE *output) {
 }
 ```
 
-Three functions. Let's go through them.
+It consists of three functions. Let's look at them in order.
 
-### `gen_expr` — put the expression's value into `%eax`
+### `gen_expr` ── put the value of an expression in `%eax`
 
 ```c
 static void gen_expr(Node *node) {
@@ -245,15 +245,15 @@ static void gen_expr(Node *node) {
 }
 ```
 
-Code generation for expressions. **One contract: leave the expression's value in `%eax`.**
+Code generation for expressions. **There is one promise: put the result of evaluating the expression in `%eax`**.
 
-In Chapter 1 the only expression kind is the integer literal. We just emit a `movl $42, %eax`-style instruction.
+In Chapter 1 the only expression is an integer literal. It just emits an instruction like `movl $42, %eax`.
 
-In `fprintf(out, "  movl $%d, %%eax\n", node->int_val)`, the `%%` is the printf way of emitting a literal `%`. We want to emit the literal register name `%eax`, so we write `%%eax`.
+The `%%` in `fprintf(out, "  movl $%d, %%eax\n", node->int_val)` is how printf outputs a literal `%`. We want to output the assembly-side register name `%eax` as is, so we write `%%eax`.
 
-In Chapter 2 expressions get richer, and `gen_expr` grows considerably (`+` and `*` handling are added). But **the contract doesn't change**: "put the expression's value in `%eax`."
+When expressions get more complex in Chapter 2, `gen_expr` grows considerably (handling for `+` and `*` is added). But **the promise doesn't change**: "put the value of the expression in `%eax`".
 
-### `gen_stmt` — convert a statement to code
+### `gen_stmt` ── turning statements into code
 
 ```c
 static void gen_stmt(Node *node) {
@@ -276,16 +276,16 @@ static void gen_stmt(Node *node) {
 
 Code generation for statements.
 
-For `NODE_RETURN`:
-1. **First, evaluate the expression** (`gen_expr(node->expr)`) — afterwards `%eax` holds the return value.
+In the case of `NODE_RETURN`:
+1. **First evaluate the expression** (`gen_expr(node->expr)`) ── this puts the return value in `%eax`.
 2. Then emit `leave` and `ret`.
 
-In just three lines, this "correctly implements `return 42;` as a return statement." We delegate the expression sub-problem to `gen_expr`; our job is just to emit the "return" part.
+With just three lines, it "correctly implements `return 42;` as a return statement". It hands the subproblem of evaluating the expression to `gen_expr`, and only emits the "return" processing itself.
 
-For `NODE_BLOCK`:
-Just recurse through the statements in the list. The block itself emits no code. This is exactly the "AST + recursion" pattern from the previous section.
+In the case of `NODE_BLOCK`:
+It just processes the statements inside recursively, in list order. The block itself emits no code. This is exactly the "AST and recursion" pattern we saw in the previous section.
 
-### `codegen` — the entry point
+### `codegen` ── the entry point
 
 ```c
 void codegen(Node *prog, FILE *output) {
@@ -300,16 +300,16 @@ void codegen(Node *prog, FILE *output) {
 }
 ```
 
-The entry point that `main.c` calls.
+The entry point called from `main.c`.
 
-1. Stash the output `FILE *` in a module-static variable (so `gen_expr` and `gen_stmt` can use it).
-2. Emit the directives and labels (`.text`, `.globl main`, `main:`).
+1. Save the output destination `FILE *` in a module-level static variable (so that `gen_expr` and `gen_stmt` can use it).
+2. Emit the directives and the label (`.text`, `.globl main`, `main:`).
 3. Emit the prologue.
-4. Process the function body (the block) via `gen_stmt`.
+4. Process the function body (block) with `gen_stmt`.
 
-In Chapter 1 a program is a single function definition, so this simple structure is enough. Chapter 5 introduces multiple functions, and we'll turn this into a loop.
+In Chapter 1 the program is just one function definition, so this simple construction is enough. When multiple functions appear in Chapter 5, this part is turned into a loop.
 
-Note that `prog->name` is the string `"main"` — the identifier name we received as `$2` in the bison action `new_func_def($2, ...)`. So this structure handles any function name, not just `main`.
+By the way, `prog->name` is the string `"main"`. It is the very identifier name received from `$2` in the bison action `new_func_def($2, ...)`. So the structure can also handle function names other than `main`.
 
 ### codegen.h
 
@@ -325,13 +325,13 @@ void codegen(Node *program, FILE *out);
 #endif
 ```
 
-## 1.5.9 Tree shape ⇄ instruction order
+## 1.5.9 The shape of the tree matches the order of instructions
 
-Lay the AST of `int main() { return 42; }` next to its assembly:
+Let's put the AST of `int main() { return 42; }` side by side with the generated assembly.
 
 ```
 AST:                       Assembly:
-
+                           
                            .text
                            .globl main
 FUNC_DEF main              main:
@@ -344,17 +344,17 @@ FUNC_DEF main              main:
                              ret
 ```
 
-- The `FUNC_DEF` node produces the prologue.
-- The `INT_LIT` under the `RETURN` node produces the `movl`.
-- The `RETURN` node itself produces the epilogue.
+- The prologue comes from the `FUNC_DEF` node
+- The `movl` comes from the `INT_LIT` under the `RETURN` node
+- The epilogue comes from the `RETURN` node itself
 
-When you walk the AST recursively, the visit order naturally becomes the output order of the instructions. The fact that "tree shape" and "instruction order" line up is the deep reason a compiler can be written so simply.
+When the AST is walked recursively, the visiting order naturally becomes the output order of the instructions. That "the shape of the tree" corresponds to "the order of instructions" is the fundamental reason a compiler can be written simply.
 
 
 ## Next
 
-In the last section (`06_build.md`) we look at `main.c` and the `Makefile` that tie everything together — completing the compiler.
+In the last section, 1.6, we look at `main.c` and the `Makefile` that tie these together, and complete the compiler.
 
 ---
 
-**Next:** [1.6 main.c, Makefile, and assembling the whole thing](06_build.md)
+**Next:** [1.6 main.c, Makefile, and Putting the Whole Thing Together](06_build.md)

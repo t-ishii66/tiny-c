@@ -2,26 +2,26 @@
 
 ![](../../images/play-ch04-03-cherry-blossoms.png)
 
-`if` and `while` in C ultimately translate into just two kinds of jumps:
+Both `if` and `while` written in C are ultimately translated into only the following two kinds.
 
-- **Unconditional jump** (`jmp`): always jump somewhere else.
-- **Conditional jump** (`je`, `jne`, `jl`, ...): jump or not, depending on the flags.
+- **Unconditional jump** (`jmp`): always jumps somewhere else.
+- **Conditional jump** (`je`, `jne`, `jl`, ...): jumps or doesn't jump depending on the state of the flags.
 
-The compiler's job is to translate the source's control structure into **jumps and labels**.
+The compiler's job is to translate the control structures of the source code into **jumps and labels**.
 
 ## 4.3.1 Labels and jumps
 
-A **label** is "a name for a jump target" in assembly.
+A **label** is "the name of a jump destination" in assembly.
 
 ```
 .Lhello:           # this is the label ".Lhello"
    ...instructions...
-   jmp .Lhello     # unconditionally jump to .Lhello
+   jmp .Lhello     # jump unconditionally to .Lhello
 ```
 
-The `.Lhello:` line isn't an instruction — it just names this location. `jmp .Lhello` overwrites the CPU's `%rip` (instruction pointer) with that location.
+The `.Lhello:` line is not an instruction; it just "gives a name to this spot". `jmp .Lhello` is an instruction that rewrites the CPU's `%rip` (instruction pointer) to that position.
 
-Names starting with `.L` are by convention **local labels** — markers that aren't exposed to the linker, used within a single file. We add numbers to keep them unique within a function.
+Names starting with `.L` are, by convention, **local labels** (markers that aren't shown to the linker and stay within the file). We append a number to make them unique within the function.
 
 ```c
 /* codegen.c */
@@ -29,24 +29,24 @@ static int label_count;
 static int new_label(void) { return label_count++; }
 ```
 
-Each call to `new_label()` returns a unique integer. Build label names like `.Lelse_3` and `.Lendif_3` and there's no collision.
+Every call to `new_label()` returns a unique integer. If we build it into label names like `.Lelse_3` and `.Lendif_3`, they won't collide.
 
-## 4.3.2 The conditional jump we use most — `je`
+## 4.3.2 The conditional jump you'll use most — `je`
 
-`je` (jump if equal) jumps **when ZF (the zero flag) is set**. Placed right after a `cmpl` or `testl`, it jumps "when equal" or "when the result was zero."
+`je` (jump if equal) is an instruction that jumps **when ZF (zero flag) is set**. Placed right after `cmpl` or `testl`, it jumps only if "they were equal" or "the result was zero".
 
 ```
-cmpl $0, %eax       # compare %eax with 0. Equal ⇒ ZF=1
-je   .Lzero         # jump to .Lzero if ZF is set
+cmpl $0, %eax       # compare %eax with 0. ZF=1 if equal
+je   .Lzero         # go to .Lzero if ZF is set
 ```
 
-These two instructions express "jump if `%eax` is 0."
+This alone expresses "jump if `%eax` is 0".
 
-In our codegen, comparison and condition expressions leave **0 or 1 in `%eax`**. `if (cond)` means "if `cond` is true (nonzero), do the then-part; if false (0), do the else-part." So:
+In our codegen, the result of a comparison or condition expression is in **`%eax` as 0 or 1**. The meaning of `if (cond)` is "the then part if `cond` is true (nonzero), the else part if false (0)", so:
 
-- When it's 0, "jump elsewhere" = `cmpl $0, %eax; je target`
+- "Jump somewhere else" when it's 0 = `cmpl $0, %eax; je destination`
 
-The core of an `if (cond)` translation (evaluate the condition → jump away on false) is expressed in just those two instructions. Then we put a label at the target and lay out the then-body and else-body.
+The core of the translation of `if (cond)` (test the condition → jump somewhere else if false) can be expressed with just these 2 instructions. All that's left is to place labels at the destinations and lay out the bodies of the then and else parts, and it's done.
 
 ## 4.3.3 Translating if (without else)
 
@@ -55,19 +55,19 @@ if (cond)
     body;
 ```
 
-becomes:
+translates to this:
 
 ```
    gen_expr(cond)         # eax = value of cond
-   cmpl $0, %eax           # compare against 0
+   cmpl $0, %eax           # compare with 0
    je   .Lendif_N           # skip body if cond is 0
    gen_stmt(body)
 .Lendif_N:
 ```
 
-If `cond` is 0, `je` jumps to `.Lendif_N`, skipping the body. Otherwise `je` falls through, the body runs, and execution naturally reaches `.Lendif_N:`.
+If `cond` is 0, `je` jumps to `.Lendif_N` and skips the body. If it isn't 0, `je` falls through, the body is executed, and we naturally reach `.Lendif_N:`.
 
-The label number `N` is issued just for this `if`. Multiple `if`s in the same function get different numbers, so they don't collide.
+The label number `N` is issued just for this if. Even if there are several ifs in the same function, each has its own number, so they don't collide.
 
 ## 4.3.4 Translating if-else
 
@@ -83,17 +83,17 @@ Translation:
 ```
    gen_expr(cond)
    cmpl $0, %eax
-   je   .Lelse_N             # jump to else if false
+   je   .Lelse_N             # to else if false
    gen_stmt(then_body)
-   jmp  .Lendif_N             # after then, jump to end
+   jmp  .Lendif_N             # after then, go to end
 .Lelse_N:
    gen_stmt(else_body)
 .Lendif_N:
 ```
 
-After the then-body, we must `jmp .Lendif_N` to **skip the else**. Without it, execution would fall through into the else body.
+After executing then, we must always "skip over else" with `jmp .Lendif_N`. Without this, execution would continue straight into the body of else right after then.
 
-Two labels: `.Lelse_N` and `.Lendif_N`. Sharing the same number `N` visually pairs the two labels of one `if`.
+There are two labels: `.Lelse_N` and `.Lendif_N`. They use the same number `N`, so the two labels belonging to one if statement visibly correspond.
 
 Implementation:
 
@@ -118,7 +118,7 @@ case NODE_IF: {
 }
 ```
 
-The shape differs depending on whether `else` is present. Without `else`, we skip `.Lelse_N` entirely and jump straight to `.Lendif_N`.
+The shape changes depending on whether there is an `else` part. Without `else`, we don't use `.Lelse_N` and jump directly to `.Lendif_N`.
 
 ## 4.3.5 Translating while
 
@@ -133,19 +133,19 @@ Translation:
 .Lbegin_N:
    gen_expr(cond)
    cmpl $0, %eax
-   je   .Lendwhile_N          # leave if false
+   je   .Lendwhile_N          # exit if false
    gen_stmt(body)
-   jmp  .Lbegin_N             # after the body, go back and re-check
+   jmp  .Lbegin_N             # after running the body, go back and test again
 .Lendwhile_N:
 ```
 
-A loop has three pieces:
+The structure of the loop is made of three elements:
 
-1. **`.Lbegin_N`**: top of the loop, before the condition check.
-2. **`.Lendwhile_N`**: exit; jumped to when the condition becomes false.
-3. **`jmp .Lbegin_N`**: at the end of the body, return to the top.
+1. **`.Lbegin_N`**: the top of the loop. Before the condition check.
+2. **`.Lendwhile_N`**: where the loop exits to. We jump here when the condition becomes false.
+3. **`jmp .Lbegin_N`**: at the end of the body, go back to the top.
 
-"Going back up" via an unconditional `jmp` is the essence of a loop. The conditional jump is just the means for "exiting."
+"Going back up" with the unconditional jump `jmp` is the essence of a loop. The conditional jump is merely a tool "for getting out".
 
 Implementation:
 
@@ -163,15 +163,15 @@ case NODE_WHILE: {
 }
 ```
 
-> **Alice**: So which instruction is `while`?
+> **Alice**: So which instruction is the while?
 >
-> **Bob**: There isn't one. It just `jmp`s back to the label at the top.
+> **Bob**: There isn't one. At the end you just `jmp` back to the label at the top.
 >
-> **Alice**: Aww, my beautifully indented while loop...
+> **Alice**: Aww, my beautifully indented while...
 
 ## 4.3.6 Nesting doesn't break it
 
-Even with an `if` inside a `while`, or a `while` inside an `if`, label numbers are **unique per `new_label()` call**, so there's no collision.
+Whether you put a while inside an if or an if inside a while, the label numbers are **unique every time thanks to `new_label()`**, so they don't collide.
 
 ```c
 while (i < 10) {
@@ -182,28 +182,28 @@ while (i < 10) {
 }
 ```
 
-The generated assembly roughly looks like:
+The assembly generated from this has roughly this structure.
 
 ```
-.Lbegin_0:               # top of while
-    ; ... evaluate cond ...
+.Lbegin_0:               # top of the while
+    # ... evaluate cond ...
     je .Lendwhile_0
-    ; ... evaluate if's cond ...
+    # ... evaluate the if's cond ...
     cmpl $0, %eax
     je .Lendif_1         # ← new_label() issued 1 for the if
-    ; ... x = 100 ...
-.Lendif_1:               # ← same 1
-    ; ... i = i + 1 ...
+    # ... x = 100 ...
+.Lendif_1:               # ← the same 1
+    # ... i = i + 1 ...
     jmp .Lbegin_0
-.Lendwhile_0:            # ← while's 0
+.Lendwhile_0:            # ← the 0 for the while
 ```
 
-The outer `while` uses `0`, the inner `if` uses `1`. **Each nested structure gets its own label-number space**, so things just work.
+The outer while's `0` and the inner if's `1`. **`new_label()` returns a new number on every call, so the labels of nested structures never collide.** That's why it naturally works correctly.
 
 ## Next
 
-In the last section (`04_build.md`) we lay out the full files and build & run.
+In the final Section 4.4, we lay out the complete form of every file, then build and run.
 
 ---
 
-**Next:** [4.4 Complete files and build](04_build.md)
+**Next:** [4.4 Complete form and build](04_build.md)

@@ -100,7 +100,7 @@ case NODE_UNARY: {
 }
 ```
 
-`!0` は `1`、`!1` は `0`、`-(5)` は `-5`、など。ループ条件 `while (!0)` のような書き方が `while (1)` に化け、その後さらに第5章の codegen が無限ループとして処理する。
+`!0` は `1`、`!1` は `0`、`-(5)` は `-5`、など。ループ条件 `while (!0)` のような書き方が `while (1)` に化け、その後さらに第4章の codegen が無限ループとして処理する。
 
 ## 7.1.4 `optimize_ast` の構造
 
@@ -111,6 +111,7 @@ Node *optimize_ast(Node *node) {
     case NODE_BINARY: {
         node->lhs = optimize_ast(node->lhs);
         node->rhs = optimize_ast(node->rhs);
+        Node *L = node->lhs, *R = node->rhs;
         /* ここで代数的単純化と定数畳み込みを試みる */
         ...
         return node;

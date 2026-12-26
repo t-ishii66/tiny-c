@@ -186,7 +186,7 @@ static void gen_expr(Node *node) {
         gen_expr(node->lhs);
         fprintf(out, "  popq %%rcx\n");
         switch (node->op) {
-        /* ... 第2章の +-*/% ... */
+        /* ... 第2章の + - * / % ... */
         case '<':   emit_compare("setl");  return;   /* 追加 */
         case OP_LE: emit_compare("setle"); return;   /* 追加 */
         case '>':   emit_compare("setg");  return;   /* 追加 */

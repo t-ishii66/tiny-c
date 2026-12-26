@@ -1,22 +1,22 @@
-# 7.5 Complete files and build
+# 7.5 Complete form and build
 
 ![](../../images/play-ch07-05-flower-crowns.png)
 
-The ch07 diff against ch06:
+We line up Chapter 7's differences next to Chapter 6.
 
-| File | ch06 → ch07 |
+| File | Chapter 6 → Chapter 7 |
 |---------|------------|
-| `lexer.l` / `parser.y` / `ast.h` / `ast.c` | **No change** |
-| `codegen.c` | **Remove** `collect_locals`, go single-pass. **Backpatch** the prologue's `subq $N, %rsp` with `ftell`/`fseek`. Introduce **block scope** (`enter_scope` / `exit_scope`, `scope_top[]`, `max_frame_size`) |
-| `main.c` | Always use `open_memstream`. Even with `--no-opt`, the asm flows through the buffer before going to stdout |
-| `optimize.h` / `optimize.c` | **New** — two functions, `optimize_ast` and `peephole` |
-| `Makefile` | Add `optimize.c` to the build |
+| `lexer.l` / `parser.y` / `ast.h` / `ast.c` | **Unchanged** |
+| `codegen.c` | `collect_locals` **removed**, made single-pass. The prologue's `subq $N, %rsp` is **backpatched** with `ftell`/`fseek`. Introduction of **block scope** (`enter_scope` / `exit_scope`, `scope_top[]`, `max_frame_size`)|
+| `main.c` | Always uses `open_memstream`. Even with `--no-opt`, output flows to stdout via the buffer |
+| `optimize.h` / `optimize.c` | **New** — the 2 functions `optimize_ast` and `peephole` |
+| `Makefile` | Adds `optimize.c` to the build |
 
-"Optimization" (Sections 7.1 and 7.4), "backpatching" (Section 7.2), and "block scope" (Section 7.3) are different things, but they all sit on the same shared infrastructure: **memory buffer + single-pass codegen**. `--no-opt` only disables optimization; backpatching and scope are always on.
+"Optimization" (Sections 7.1 and 7.4), "backpatching" (Section 7.2), and "block scope" (Section 7.3) are different things, but they all ride on the shared infrastructure of **a memory buffer + single-pass codegen**. What `--no-opt` can turn off is only the optimization; backpatching and scope are always on.
 
-## 7.5.1 codegen.c — the backpatching + scope diff
+## 7.5.1 codegen.c — the diff for the backpatching + scope parts
 
-ch06's `gen_func` was **two-phase** (Phase 1 = `collect_locals` to finalize `frame_size` → Phase 2 = prologue + body emission). ch07 replaces it with **single-pass + backpatching + scope**:
+Chapter 6's `gen_func` was **two-phase** (Phase 1 = fix `frame_size` with `collect_locals` → Phase 2 = prologue + body generation). In Chapter 7 it is replaced with **single pass + backpatching + scope**:
 
 ```c
 #define SUBQ_FRAME_WIDTH 10
@@ -33,13 +33,13 @@ static void gen_func(Node *fn) {
     fprintf(out, "  pushq %%rbp\n");
     fprintf(out, "  movq %%rsp, %%rbp\n");
 
-    /* ★ Write the prologue's subq as a placeholder; remember the position */
+    /* ★ write the prologue's subq with a placeholder, and remember the position */
     long subq_pos = ftell(out);
     fprintf(out, "  subq $%-*d, %%rsp\n", SUBQ_FRAME_WIDTH, 0);
 
     enter_scope();   /* function scope: parameters live here */
 
-    /* params: add_local and spill in a single loop. Phase 1 is gone */
+    /* params: add_local and spill in one loop. There is no Phase 1 anymore */
     int i = 0;
     for (NodeList *l = fn->params; l; l = l->next) {
         LVar *v = add_local(l->node->name, l->node->type);
@@ -52,13 +52,13 @@ static void gen_func(Node *fn) {
         i++;
     }
 
-    gen_stmt(fn->body);   /* body: VAR_DECL grows frame_size, tracking max_frame_size */
+    gen_stmt(fn->body);   /* body: frame_size grows at VAR_DECLs, and max_frame_size is tracked */
 
     exit_scope();
 
     fprintf(out, "  movl $0, %%eax\n  leave\n  ret\n");
 
-    /* ★ max_frame_size is now final. Seek back to the prologue and rewrite subq */
+    /* ★ max_frame_size is fixed now. Go back to the prologue and rewrite subq */
     int aligned_frame = (max_frame_size + 15) & ~15;
     long here = ftell(out);
     if (fseek(out, subq_pos, SEEK_SET) != 0) {
@@ -70,7 +70,7 @@ static void gen_func(Node *fn) {
 }
 ```
 
-`gen_stmt`'s `NODE_VAR_DECL` also simplifies for the single-pass world:
+`NODE_VAR_DECL` in `gen_stmt` is also simplified for the single pass:
 
 ```c
 case NODE_VAR_DECL: {
@@ -94,11 +94,11 @@ case NODE_BLOCK:
     return;
 ```
 
-ch06's "call `add_local` in Phase 1 to pre-build locals, then emit the body in Phase 2" two-phase shape is **completely gone** — during body emission, when we hit a VAR_DECL we just call `add_local` on the spot. `enter_scope` / `exit_scope` at `NODE_BLOCK` handle the per-scope rewind of `locals`, and `max_frame_size` holds the value for the `subq` backpatch.
+Chapter 6's two phases, "call `add_local` in Phase 1 to build locals, and generate the body in Phase 2", **disappear completely** — it's enough to call `add_local` on the spot at each VAR_DECL encountered while generating the body. The `enter_scope` / `exit_scope` in `NODE_BLOCK` take care of rolling back locals per scope, and `max_frame_size` holds the backpatch value for `subq`.
 
-Full version in `steps/ch07/src/codegen.c`.
+For the complete version, see `steps/ch07/src/codegen.c`.
 
-## 7.5.2 optimize.c skeleton
+## 7.5.2 The skeleton of optimize.c
 
 ```c
 #include "ast.h"
@@ -136,7 +136,7 @@ Node *optimize_ast(Node *node) {
             switch (node->op) {
             case '+': r = a + b; break;
             case '-': r = a - b; break;
-            /* ... the other operators similarly ... */
+            /* ... the other operators likewise ... */
             default: return node;
             }
             return new_int_lit(r);
@@ -213,11 +213,11 @@ void peephole(const char *in_buf, int in_len, FILE *out) {
 }
 ```
 
-Full version in `steps/ch07/src/optimize.c`.
+The complete version is `steps/ch07/src/optimize.c`.
 
-## 7.5.3 main.c changes
+## 7.5.3 Changes to main.c
 
-ch06 wrote directly via `codegen(program, stdout)`, but ch07 **always** routes through a memstream (`ftell`/`fseek` for backpatching requires it). For `--no-opt`, just dump the buffer; otherwise pipe it through peephole:
+In Chapter 6 output went directly with `codegen(program, stdout)`, but in Chapter 7 it **always goes through a memstream** (because backpatching needs `ftell`/`fseek`). With `--no-opt` it is output as is, and with optimization it goes through the peephole:
 
 ```c
 #include "optimize.h"
@@ -225,7 +225,7 @@ ch06 wrote directly via `codegen(program, stdout)`, but ch07 **always** routes t
 int main(int argc, char **argv) {
     int dump_ast = 0;
     int no_opt = 0;
-    /* ... parse args ... */
+    /* ... argument parsing ... */
 
     yyin = fopen(filename, "r");
     yyparse();
@@ -236,7 +236,7 @@ int main(int argc, char **argv) {
     if (dump_ast) { print_ast(program, 0); return 0; }
 
     /* codegen always writes to a memory buffer (backpatching needs ftell/fseek).
-       With --no-opt, only the peephole step is skipped. */
+       With --no-opt, only the peephole stage is skipped. */
     char *buf = NULL;
     size_t len = 0;
     FILE *mem = open_memstream(&buf, &len);
@@ -283,7 +283,7 @@ $ ./tinyc --no-opt const.c
 main:
   pushq %rbp
   movq %rsp, %rbp
-  subq $0         , %rsp     ← subq filled in by backpatching (0 — no locals)
+  subq $0         , %rsp     ← the subq filled in by backpatching (0 because there are no locals)
   movl $4, %eax
   pushq %rax
   movl $3, %eax
@@ -311,10 +311,10 @@ main:
   ret
 ```
 
-Notes:
+Points to notice:
 
-- The **spaces after the number** in `subq $0         , %rsp` come from the placeholder's fixed width (10 digits). Assemblers accept the extra whitespace, so it works fine.
-- The `--no-opt` version is **19 lines**, the optimized version shrinks to **7 lines**. AST optimization folded `2 + 3 * 4 = 14`, and peephole stripped the trailing dead code (`movl $0, %eax; leave; ret`).
+- The **spaces lined up to the right of the number** in `subq $0         , %rsp` are because the width of the backpatch placeholder (10 digits) is fixed. The assembler tolerates extra whitespace, so it works without problems.
+- The instructions below `main:` shrink from **17 lines** in the `--no-opt` version to **6 lines** in the optimized version. AST optimization folded `2 + 3 * 4 = 14`, and the peephole trimmed the dead code at the end (`movl $0, %eax; leave; ret`).
 
 ## 7.5.7 Demo 2: algebraic simplification
 
@@ -352,7 +352,7 @@ PROGRAM
           IDENT x
 ```
 
-`x + 0 + x * 1` collapses to `x + x`.
+`x + 0 + x * 1` shrank to `x + x`.
 
 ## 7.5.8 Demo 3: peephole (pushq/popq → movq)
 
@@ -391,19 +391,19 @@ main:
   movq %rsp, %rbp
   subq $0         , %rsp
   leaq .LS0(%rip), %rax
-  movq %rax, %rdi          ← collapsed to one instruction
+  movq %rax, %rdi          ← into 1 instruction
   movl $0, %eax
   call printf
   leave
-  ret                      ← ends here (dead code is gone)
+  ret                      ← up to here (the dead code is gone)
   .section .rodata
 .LS0:
   .byte 104, 101, 108, 108, 111, 10, 0
 ```
 
-`.section .rodata` is correctly preserved by dead-code removal (recognized as a directive line starting with `.`).
+`.section .rodata` is not mistakenly deleted by the dead code removal (it is recognized as a directive line starting with `.`).
 
-## 7.5.9 Demo 4: line-count reduction for recursive fib
+## 7.5.9 Demo 4: fewer lines for recursive fib
 
 ```bash
 $ cat fib.c
@@ -421,11 +421,11 @@ $ ./tinyc fib.c | wc -l
 58
 ```
 
-`fib` has two function calls internally, each of which emits `pushq %rax; popq %rdi` for argument passing. On top of that, the dead code at the tail of `if`'s `then` branch (`return n;` is followed by several lines up to the next `.Lendif_0:`) gets stripped. **About 13% reduction overall.**
+Inside `fib` there are 2 function calls, and passing the argument for each produces `pushq %rax; popq %rdi`. On top of that, the dead code at the end of `return n;` in the `then` part of the `if` branch (the few lines up to the next `.Lendif_0:`) is trimmed. **About a 13% reduction overall**.
 
-## 7.5.10 Demo 5: frame size finalized by backpatching
+## 7.5.10 Demo 5: fixing the frame size by backpatching
 
-A demo combining **slot reuse** from block scope with backpatching:
+A demo that shows block scope **slot reuse** + backpatching at the same time:
 
 ```bash
 $ cat frame.c
@@ -441,40 +441,46 @@ $ ./tinyc --no-opt frame.c | head -7
 main:
   pushq %rbp
   movq %rsp, %rbp
-  subq $16        , %rsp    ← max_frame_size = 16, filled in by backpatching
+  subq $16        , %rsp    ← max_frame_size = 16 filled in by backpatching
   leaq -8(%rbp), %rax
 ```
 
-Four variables, yet **the frame is 16 bytes** (sibling blocks reuse slots: `a, b` and `c, d` share `-8`/`-16`). In ch06, Phase 1 finalized `frame_size` first and then wrote `subq $16, %rsp`. In ch07, we first emit the placeholder `subq $0         , %rsp`, generate the body while tracking `max_frame_size` through scope traversal, and fill it in at the end with `ftell`/`fseek`. The placeholder's leftover spaces stay in the output, so a careful read shows "this is where the backpatch happened."
+There are 4 variables, yet **the frame is 16 bytes** (slot reuse in sibling blocks: `a, b` and `c, d` share the same `-8`/`-16`). In Chapter 6, Phase 1 fixed `frame_size` first and then wrote `subq $16, %rsp`, but in Chapter 7 we just emit the placeholder `subq $0         , %rsp` first, generate the body, track `max_frame_size` during the scope walk, and fill it in at the end with `ftell`/`fseek`. Because the whitespace padding of the placeholder remains, if you look closely at the output you can tell "this is where it was backpatched".
 
-## 7.5.11 What we built
+## 7.5.11 What we have built so far
 
-In Chapter 7 we:
+In Chapter 7:
 
-- Added an **AST optimization** pass. Without touching lexer/parser/codegen, we demonstrated a structure where "optimization can be bolted on after the fact."
-- Used **backpatching** to simplify codegen from **two-phase to single-pass**. We can call `add_local` directly during body emission; the `collect_locals` pre-pass is gone.
-- Layered **block scope** on top of the single-pass codegen. `{ int x=1; }{ int x=2; }` works, and stack slots are reused across sibling blocks.
-- Implemented **peephole optimization** as a post-processing pass on the emitted asm.
-- `--no-opt` lets you directly compare before/after for optimization. Backpatching and scope are always on.
+- Introduced the **AST optimization** pass. A concrete example of "a structure where optimization can be added afterward" without touching lexer/parser/codegen.
+- Simplified codegen from **two-phase → single-pass** with **backpatching**. We can call `add_local` directly while generating the body, and the `collect_locals` pre-pass is no longer needed.
+- Put **block scope** on top of the single pass. `{ int x=1; }{ int x=2; }` goes through, and sibling blocks also reuse stack slots.
+- Implemented post-processing on the generated asm with **peephole optimization**.
+- With `--no-opt`, you can directly compare optimization before and after. Backpatching and scope are always on.
 
-In tiny-c's world the "optimizations" are minimal, but **we now have a structure where optimization can be inserted as a separate pass**. Real production compilers (GCC/LLVM/clang etc.) extend this idea, running dozens or hundreds of optimization passes in sequence — but each pass has the same shape as tiny-c's `optimize_ast` or `peephole`: "**take an input and return an improved version.**" Backpatching has its analogues too (filling in relative offsets for forward jumps later is a similar trick that shows up in many places).
+In the world of tiny-c, "optimization" is minimal, but **it has become a structure where optimization can be inserted afterward**. Real production compilers (GCC/LLVM/clang and so on) develop this idea further and run through dozens or hundreds of optimization passes in order — but each pass has the same shape as tiny-c's `optimize_ast` and `peephole`: "**take an input and return an improved version**". The same goes for backpatching: similar devices show up in other situations as well, such as filling in the relative offset of a forward jump later.
 
-> **Alice**: It used to just return 42, and now it's running a recursive `fib`.
+> **Alice**: It used to just return 42, and now recursive `fib` runs.
 >
-> **Bob**: But the skeleton is still the one from Chapter 1: read the source code, turn it into a tree, emit assembly. We've just been adding features on top of that essence.
+> **Bob**: But the skeleton is still the one from Chapter 1. Read the source code, turn it into a tree, emit assembly. We've just been adding features to that essence.
 >
 > **Alice**: Ooh.
 
 ## Summary
 
-- Two levels of optimization: **on the AST** (constant folding + algebraic simplification) and **on the emitted asm** (peephole).
-- AST optimization is just recursive rewriting of `Node *`. `optimize_ast(node)` returns a new (or the same) node.
-- Peephole optimization splits asm into lines and rewrites patterns spanning two adjacent lines.
-- **Backpatching**: accumulating output in a memory buffer makes `ftell`/`fseek` usable, so we can fill in the prologue's `subq $N` after the fact — that removes Phase 1 and makes codegen single-pass.
-- **Block scope**: layered on top of single-pass codegen via `enter_scope` / `exit_scope`, which rewind the `locals` linked list's head. Sibling blocks reuse slots; `max_frame_size` holds the backpatch value.
-- AST optimization and peephole can be disabled via `--no-opt`, but backpatching and scope are part of codegen's structure and are always on.
-- `lexer.l / parser.y / ast.h / ast.c` are identical to ch06. The diff is concentrated in three places: `codegen.c` (backpatching + scope), `main.c` (always memstream), and the new `optimize.c`.
+- Optimization is at 2 levels: **on the AST** (constant folding + algebraic simplification) and **on the generated asm** (peephole).
+- AST optimization just rewrites `Node *` recursively. `optimize_ast(node)` returns a new (or the same) node.
+- Peephole optimization splits the asm into lines and rewrites patterns of 2 adjacent lines.
+- **Backpatching**: by accumulating the output in a memory buffer, `ftell`/`fseek` can be used, and the prologue's `subq $N` can be filled in later — this eliminates Phase 1, and codegen becomes single-pass.
+- **Block scope**: on top of the single pass, rolling back the head of the locals linked list with `enter_scope` / `exit_scope`. Slot reuse in sibling blocks, with `max_frame_size` holding the backpatch value.
+- AST optimization and the peephole can be turned off with `--no-opt`, but backpatching and scope are the structure of codegen itself, so they are always on.
+- `lexer.l / parser.y / ast.h / ast.c` are exactly the same as Chapter 6. The differences are in 3 places: `codegen.c` (backpatching + scope), `main.c` (always memstream), and the new `optimize.c`.
+
+## Next
+
+With this, tiny-c is complete. If your goal was to see the mechanisms of a compiler all the way through, it's fine to finish reading here.
+
+If you're interested in a topic one step further, in [Chapter 8 (advanced)](../ch08/00_overview.md) we add pointer arithmetic to this compiler.
 
 ---
 
-**Next:** [Back to the top page](../../../README.md)
+**Next:** [Chapter 8 (advanced) — Pointer arithmetic](../ch08/00_overview.md)　/　[Back to the top page](../../../README.md)

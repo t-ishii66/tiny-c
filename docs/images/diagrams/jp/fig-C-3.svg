@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 558 482" width="558" height="482" font-family="'Hiragino Sans','Hiragino Kaku Gothic ProN','Noto Sans JP','Yu Gothic',Meiryo,sans-serif" font-size="13" fill="#1a202c">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 532 482" width="532" height="482" font-family="'Hiragino Sans','Hiragino Kaku Gothic ProN','Noto Sans JP','Yu Gothic',Meiryo,sans-serif" font-size="13" fill="#1a202c">
   <style>
     .code { font-family: SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace; font-size: 12px; }
     .b { font-weight: bold; }
@@ -18,46 +18,46 @@
     <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#4a5568"/></marker>
     <marker id="o" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#dd8a2a"/></marker>
   </defs>
-  <rect width="558" height="482" fill="#ffffff"/>
+  <rect width="532" height="482" fill="#ffffff"/>
   <text class="src code" x="20.0" y="34.0" text-anchor="start" xml:space="preserve">int x = 42;</text>
   <text class="src code" x="20.0" y="52.0" text-anchor="start" xml:space="preserve"></text>
   <text class="src code" x="20.0" y="70.0" text-anchor="start" xml:space="preserve">stmt : type IDENT '=' expr ';'</text>
   <text class="src code" x="20.0" y="88.0" text-anchor="start" xml:space="preserve">         { $$ = new_var_decl($2, $1, $4); }</text>
   <text class="cap b code" x="70.0" y="128.0" text-anchor="middle" xml:space="preserve">$1</text>
   <g>
-  <rect x="20.0" y="136" width="100.0" height="42" rx="4" fill="#fff" stroke="#3182ce" stroke-width="1.5"/>
-  <path d="M20.0,158 V140 a4,4 0 0 1 4,-4 H116.0 a4,4 0 0 1 4,4 V158 Z" fill="#ebf8ff" stroke="#3182ce" stroke-width="1.5"/>
+  <rect x="20.0" y="136" width="100.0" height="42" rx="4" fill="#fff" stroke="#7d8f1a" stroke-width="1.5"/>
+  <path d="M20.0,158 V140 a4,4 0 0 1 4,-4 H116.0 a4,4 0 0 1 4,4 V158 Z" fill="#f5f8e2" stroke="#7d8f1a" stroke-width="1.5"/>
   <text class="code b" x="70.0" y="151" text-anchor="middle">type</text>
   <text class="code" x="28.0" y="172">&lt;type&gt;</text>
   </g>
   <circle cx="70.0" cy="178.0" r="3.5" fill="#4a5568"/>
   <text class="cap b code" x="186.0" y="128.0" text-anchor="middle" xml:space="preserve">$2</text>
   <g>
-  <rect x="136.0" y="136" width="100.0" height="42" rx="4" fill="#fff" stroke="#3182ce" stroke-width="1.5"/>
-  <path d="M136.0,158 V140 a4,4 0 0 1 4,-4 H232.0 a4,4 0 0 1 4,4 V158 Z" fill="#ebf8ff" stroke="#3182ce" stroke-width="1.5"/>
+  <rect x="136.0" y="136" width="100.0" height="42" rx="4" fill="#fff" stroke="#7d8f1a" stroke-width="1.5"/>
+  <path d="M136.0,158 V140 a4,4 0 0 1 4,-4 H232.0 a4,4 0 0 1 4,4 V158 Z" fill="#f5f8e2" stroke="#7d8f1a" stroke-width="1.5"/>
   <text class="code b" x="186.0" y="151" text-anchor="middle">IDENT</text>
   <text class="code" x="144.0" y="172">&lt;name&gt;</text>
   </g>
   <circle cx="186.0" cy="178.0" r="3.5" fill="#4a5568"/>
   <text class="cap b code" x="284.0" y="128.0" text-anchor="middle" xml:space="preserve">$3</text>
   <g>
-  <rect x="252.0" y="136" width="64.0" height="22" rx="4" fill="#fff" stroke="#3182ce" stroke-width="1.5"/>
-  <path d="M252.0,158 V140 a4,4 0 0 1 4,-4 H312.0 a4,4 0 0 1 4,4 V158 Z" fill="#ebf8ff" stroke="#3182ce" stroke-width="1.5"/>
+  <rect x="252.0" y="136" width="64.0" height="22" rx="4" fill="#fff" stroke="#7d8f1a" stroke-width="1.5"/>
+  <path d="M252.0,158 V140 a4,4 0 0 1 4,-4 H312.0 a4,4 0 0 1 4,4 V158 Z" fill="#f5f8e2" stroke="#7d8f1a" stroke-width="1.5"/>
   <text class="code b" x="284.0" y="151" text-anchor="middle">'='</text>
   </g>
   <text class="note" x="284.0" y="174.0" text-anchor="middle" xml:space="preserve">値なし</text>
   <text class="cap b code" x="382.0" y="128.0" text-anchor="middle" xml:space="preserve">$4</text>
   <g>
-  <rect x="332.0" y="136" width="100.0" height="42" rx="4" fill="#fff" stroke="#3182ce" stroke-width="1.5"/>
-  <path d="M332.0,158 V140 a4,4 0 0 1 4,-4 H428.0 a4,4 0 0 1 4,4 V158 Z" fill="#ebf8ff" stroke="#3182ce" stroke-width="1.5"/>
+  <rect x="332.0" y="136" width="100.0" height="42" rx="4" fill="#fff" stroke="#7d8f1a" stroke-width="1.5"/>
+  <path d="M332.0,158 V140 a4,4 0 0 1 4,-4 H428.0 a4,4 0 0 1 4,4 V158 Z" fill="#f5f8e2" stroke="#7d8f1a" stroke-width="1.5"/>
   <text class="code b" x="382.0" y="151" text-anchor="middle">expr</text>
   <text class="code" x="340.0" y="172">&lt;node&gt;</text>
   </g>
   <circle cx="382.0" cy="178.0" r="3.5" fill="#4a5568"/>
   <text class="cap b code" x="480.0" y="128.0" text-anchor="middle" xml:space="preserve">$5</text>
   <g>
-  <rect x="448.0" y="136" width="64.0" height="22" rx="4" fill="#fff" stroke="#3182ce" stroke-width="1.5"/>
-  <path d="M448.0,158 V140 a4,4 0 0 1 4,-4 H508.0 a4,4 0 0 1 4,4 V158 Z" fill="#ebf8ff" stroke="#3182ce" stroke-width="1.5"/>
+  <rect x="448.0" y="136" width="64.0" height="22" rx="4" fill="#fff" stroke="#7d8f1a" stroke-width="1.5"/>
+  <path d="M448.0,158 V140 a4,4 0 0 1 4,-4 H508.0 a4,4 0 0 1 4,4 V158 Z" fill="#f5f8e2" stroke="#7d8f1a" stroke-width="1.5"/>
   <text class="code b" x="480.0" y="151" text-anchor="middle">';'</text>
   </g>
   <text class="note" x="480.0" y="174.0" text-anchor="middle" xml:space="preserve">値なし</text>
@@ -98,7 +98,7 @@
   <line x1="210.0" y1="442" x2="380.0" y2="442" stroke="#e2e8f0"/>
   <text class="code" x="218.0" y="456">expr</text>
   </g>
-  <text class="note" x="392.0" y="395.0" text-anchor="start" xml:space="preserve">$$（新しくできたノード）</text>
+  <text class="note" x="295.0" y="372.0" text-anchor="middle" xml:space="preserve">$$（新しくできたノード）</text>
   <circle cx="210.0" cy="412.0" r="3.5" fill="#4a5568"/>
   <circle cx="210.0" cy="432.0" r="3.5" fill="#4a5568"/>
   <circle cx="380.0" cy="452.0" r="3.5" fill="#4a5568"/>

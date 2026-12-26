@@ -2,44 +2,44 @@
 
 ![](../../images/play-ch01-04-cookies.png)
 
-`ast.h` defines the node types; `ast.c` writes the functions that build nodes (constructors). Chapter 1 needs only four kinds of nodes.
+`ast.h` defines the node types, and `ast.c` has the functions that make nodes (constructors). Chapter 1 needs only four kinds of nodes.
 
 
 ## 1.4.1 Why a "tree"?
 
-Source code is a string, which is awkward for a compiler to work with. Answering "what's the expression after `return`?" from a string means slicing and parsing every time you ask. Add expressions like `2 + 3 * 4` and it gets worse.
+Source code is a string, and that is inconvenient for a compiler to handle. To answer "what is the expression written after `return`?", with a string you end up cutting it out and interpreting it every time. Once you get expressions like `2 + 3 * 4`, it gets even more painful.
 
-So we convert the source, once, into **structured data in memory**. "Inside the return-statement node is an expression node. That expression node is an integer literal, value 42." If we hold the structure, later processing becomes simple pointer-chasing.
+So we convert the source code, once, into **structured data in memory**. "A return statement node has an expression node as its child. That expression node is an integer literal, and its value is 42." ── If we keep it as a structure, later processing becomes simple pointer following.
 
 !["return 42;" and the RETURN node](../../images/diagrams/en/fig-1-11.svg)
 
-Working with strings ends at parsing. Everything from there on (type checking, optimization, code generation) happens **on the tree**.
+Handling it as a string ends with parsing. All processing after that (type checking, optimization, code generation) is done **on this tree**.
 
 
-## 1.4.2 What "abstract" means
+## 1.4.2 What does "abstract" mean?
 
-The "A" in AST stands for **Abstract**. The word distinguishes it from the *concrete* syntax tree (CST).
+The "**A**" in AST is **Abstract**. It is a word for distinguishing it from a concrete syntax tree (CST, Concrete Syntax Tree).
 
-A concrete syntax tree keeps **everything** that appears in the source: whitespace, newlines, comments, the position of parentheses — all of it. `return ( 42 ) ;` and `return 42 ;` become different CSTs.
+A concrete syntax tree keeps "**everything** written in the source code". Spaces, newlines, comments, the positions of parentheses ── everything. `return ( 42 ) ;` and `return 42 ;` become different CSTs.
 
-An abstract syntax tree keeps **only what affects meaning**. Both `return ( 42 ) ;` and `return 42 ;` become the same AST. Semantically, both are just "return 42." The parentheses and the amount of whitespace are information later compiler stages don't use, so we **throw them away**.
+An abstract syntax tree keeps "only **what is relevant to meaning**". `return ( 42 ) ;` and `return 42 ;` become the same AST. In terms of meaning, both just "return 42". Whether there are parentheses and how many spaces there are is information the later stages of the compiler don't use, so we **throw it away**.
 
-"Abstract" means "strip off the inessentials." The AST is a tree that retains only the minimum information the compiler needs.
+"Abstract" means "shaving off what isn't needed". A tree that keeps only the minimum information the compiler needs ── that is the AST.
 
-That's why `;`, `(`, and `{` never appear as nodes in the AST. They were there to help us parse the structure of the source; once the structure is known, they're not needed.
+That is why `;`, `(` and `{` do not appear as nodes in the AST. They were there for analyzing the structure of the source, but once the structure is known, they are no longer needed.
 
-> **Alice**: All those parentheses and semicolons I wrote — none of them make it into the AST?
+> **Alice**: All those parentheses and semicolons I took the trouble to write, and none of them stay in the AST?
 >
-> **Bob**: Once the tree has its shape, their job is done.
+> **Bob**: By the time the tree has its shape, their job is already done.
 >
-> **Alice**: Then what was all that yelling about my missing semicolons...
+> **Alice**: Then what was all that yelling about forgotten semicolons for...
 
 
-## 1.4.3 Designing the node: one struct, or one per kind?
+## 1.4.3 Designing nodes: one struct, or a struct per kind?
 
-When expressing AST nodes in C, there are two design choices.
+When representing AST nodes in C, there are two design options.
 
-**Option A: a separate struct per kind**
+**Option A: make a separate struct for each kind**
 
 ```c
 typedef struct { int value; } IntLitNode;
@@ -48,13 +48,13 @@ typedef struct { char *name; Node *body; } FuncDefNode;
 typedef struct { NodeList *stmts; } BlockNode;
 ```
 
-Each kind has only the fields it needs — no waste.
+Each kind contains only the fields it needs, with no waste.
 
-**Option B: one struct that covers every kind**
+**Option B: represent every kind with one struct**
 
 ```c
 typedef struct Node {
-    NodeKind kind;       /* tag identifying the kind */
+    NodeKind kind;       /* tag indicating the kind */
     int int_val;         /* for INT_LIT */
     char *name;          /* for FUNC_DEF */
     Node *body;          /* for FUNC_DEF */
@@ -63,29 +63,31 @@ typedef struct Node {
 } Node;
 ```
 
-`kind` tells us the type; depending on the kind, certain fields are used and others aren't. The unused fields are wasted memory.
+The kind is identified by `kind`, and which fields are used is fixed per kind. Unused fields are wasted.
 
-Chapter 1 takes **Option B**. The reason is **simplicity**.
+In Chapter 1 we adopt **Option B**. The reason is **simplicity**.
 
-With Option A, functions that work on nodes have to "branch by type." To pass them around as `Node *`, you end up needing a common header struct or a `union`, and the code gets more complex.
+With Option A, functions that handle nodes have to "branch per type". To write a function that takes a `Node *` as its argument, you end up needing a struct with a common header part, or a `union`. The code gets complicated.
 
-Option B leaves unused fields, sure, but that's only a few dozen wasted bytes per node. The total node count for a compiler like this is in the thousands, so memory isn't an issue.
+Option B does leave unused fields around, but that is only a waste of a few dozen bytes per node. The number of nodes a compiler handles is a few thousand at most, so memory is not an issue.
 
-The pattern "branch on `switch (node->kind)`" is simple, and it works consistently throughout the compiler.
+The simple pattern of "branching with `switch (node->kind)`" can be used consistently throughout the compiler.
+
+The fields of `struct Node` and the kinds of nodes increase as the chapters progress. Which kind of node uses which field in the final form is summarized with figures in [Appendix A](../appendix/a_node.md). If you lose track of the shape of `Node` while reading the chapters, please open Appendix A.
 
 
-## 1.4.4 The four node kinds in Chapter 1
+## 1.4.4 The four kinds of nodes in Chapter 1
 
-Chapter 1 needs:
+What Chapter 1 needs:
 
-| Kind | Why we define it |
+| Kind | Reason for defining it |
 |------|------------|
 | `NODE_INT_LIT` | Represents an integer literal like `42` |
 | `NODE_RETURN` | Represents `return expr;` |
 | `NODE_FUNC_DEF` | Represents `int main() { ... }` |
-| `NODE_BLOCK` | Represents the contents of `{ ... }` (a statement list) |
+| `NODE_BLOCK` | Represents the contents of `{ ... }` (a sequence of statements) |
 
-In later chapters we'll add `NODE_BINARY` (binary operators), `NODE_VAR_DECL` (variable declarations), `NODE_IF`, `NODE_WHILE`, and others, but four are enough for Chapter 1.
+From Chapter 2 on, `NODE_BINARY` (binary operation), `NODE_VAR_DECL` (variable declaration), `NODE_IF`, `NODE_WHILE` and others are added, but in Chapter 1 these four are enough.
 
 
 ## 1.4.5 Reading ast.h
@@ -138,9 +140,9 @@ void print_ast(Node *node, int indent);
 #endif
 ```
 
-Going through it:
+Let's go through it in order.
 
-### `NodeKind` enum
+### The `NodeKind` enum
 
 ```c
 typedef enum {
@@ -151,18 +153,18 @@ typedef enum {
 } NodeKind;
 ```
 
-An enum that names the node kinds. Each node holds one of these values in its `kind` field.
+An enumeration type representing the kind of node. Each node holds this value in its `kind` field.
 
-### Forward declaration
+### Forward declarations
 
 ```c
 typedef struct Node Node;
 typedef struct NodeList NodeList;
 ```
 
-`Node` and `NodeList` reference each other, so we announce their names up front. Without this, a later struct definition writing `NodeList *stmts;` would prompt "what's `NodeList`?"
+`Node` and `NodeList` refer to each other, so we declare up front "there are types with these names". Without this, when we write `NodeList *stmts;` in the struct definition later, the compiler complains "what is `NodeList`?".
 
-### `NodeList` struct
+### The `NodeList` struct
 
 ```c
 struct NodeList {
@@ -171,9 +173,9 @@ struct NodeList {
 };
 ```
 
-A plain singly-linked list. `node` is the current item, `next` points to the next. We use a list rather than an array because the number of statements isn't known in advance, so it's easier to build dynamically.
+It is just a singly linked list. `node` is the current node, and `next` is the next element. It is a list rather than an array because the number of statements isn't known in advance, so a list is easier to build dynamically.
 
-### `Node` struct
+### The `Node` struct
 
 ```c
 struct Node {
@@ -187,7 +189,7 @@ struct Node {
 };
 ```
 
-This is the common struct for every node. Check `kind` to decide which fields are in use.
+This is the common struct for all nodes. Look at `kind` to decide which fields to use.
 
 | kind | Fields used |
 |------|--------------|
@@ -196,9 +198,9 @@ This is the common struct for every node. Check `kind` to decide which fields ar
 | `NODE_FUNC_DEF` | `name`, `body` |
 | `NODE_BLOCK` | `stmts` |
 
-Unused fields are zero-initialized by `calloc` (see below).
+Unused fields are initialized to zero by `calloc` (described below).
 
-### Constructor and list-operation declarations
+### Declarations of constructors and list operations
 
 ```c
 Node *new_int_lit(int val);
@@ -211,7 +213,7 @@ NodeList *new_node_list(Node *node, NodeList *next);
 void print_ast(Node *node, int indent);
 ```
 
-Declarations for the constructors of each kind. The implementations live in `ast.c`. `print_ast` is for debugging and is called by `--dump-ast`.
+Declarations of the functions that make each kind of node. The implementations are in `ast.c`. `print_ast` is for debugging, and is called with `--dump-ast`.
 
 
 ## 1.4.6 Reading ast.c
@@ -258,18 +260,18 @@ NodeList *new_node_list(Node *node, NodeList *next) {
 }
 ```
 
-All constructors follow the same pattern:
+Every constructor follows the same pattern.
 
-1. `calloc(1, sizeof(Node))` to allocate memory (**zero-initialized**)
+1. Allocate memory with `calloc(1, sizeof(Node))` (it is **zero-initialized**)
 2. Set `kind`
-3. Set the necessary fields
+3. Set the fields that are needed
 4. Return the pointer
 
-Why `calloc` instead of `malloc`? `calloc` fills the allocated memory with 0. That way, **fields not used by this node's kind automatically become NULL or 0**. Safer code, no risk of forgetting to initialize something.
+Why use `calloc` rather than `malloc`? `calloc` fills the allocated memory with 0. Because of this, **fields not used by the current node kind automatically become NULL or 0**. The code becomes safer, and bugs from forgetting to initialize are prevented.
 
-We don't free any memory. The compiler exits right after compiling, so the OS reclaims it all at once. When the process ends, memory is gone. Simple and fine.
+We don't free memory. The compiler exits right after compiling, so we let the OS reclaim it all at once. When the process ends, the memory comes back. Simple, and that's good.
 
-### `print_ast` — the debug-printing function
+### `print_ast` ── a display function for debugging
 
 ```c
 static void indent(int level) {
@@ -300,22 +302,22 @@ void print_ast(Node *node, int level) {
 }
 ```
 
-The function that prints the AST for `--dump-ast`. It walks the tree **recursively** and prints, with indentation, the kind and contents of each node.
+A function for displaying the AST with `--dump-ast`. It walks the tree with **recursion**, displaying each node's kind and contents with indentation.
 
-You can see **the compiler's main processing pattern** here:
+"**The compiler's main processing pattern**" shows up here:
 
 1. Take a `Node *`
-2. Branch by kind with `switch (node->kind)`
-3. Recurse into child nodes (`expr`, `body`, `stmts`)
+2. Branch per kind with `switch (node->kind)`
+3. Make recursive calls on the child nodes (`expr`, `body`, `stmts`)
 
-This same pattern shows up again in the next section's code generator (`codegen.c`), unchanged in shape. **Recursive tree-walking** — that's the basic motion of a compiler.
+This pattern appears in exactly the same form in the code generation of the next section (`codegen.c`). **Walking the tree with recursion** ── this is the basic operation of a compiler.
 
 
-## 1.4.7 Watching the AST come together
+## 1.4.7 Watching the AST get assembled
 
-Let's trace, for the input `int main() { return 42; }`, which parser actions fire and what tree appears in memory.
+For the input `int main() { return 42; }`, let's follow how the parser's actions run and what tree is built in memory.
 
-Order of token reads and action executions:
+The order in which tokens are read and actions are run:
 
 ```
 1. Read INT_LIT(42)
@@ -323,7 +325,7 @@ Order of token reads and action executions:
    → new_int_lit(42) is called
    → in memory: [Node A: kind=INT_LIT, int_val=42]
 
-2. RETURN expr ';' is complete
+2. RETURN expr ';' are all there
    → the stmt rule's action runs
    → new_return(A) is called
    → in memory: [Node B: kind=RETURN, expr=&A]
@@ -333,7 +335,7 @@ Order of token reads and action executions:
    → new_node_list(B, NULL) is called
    → in memory: [NodeList L: node=&B, next=NULL]
 
-4. INT IDENT ( ) { stmts } is complete
+4. INT IDENT ( ) { stmts } are all there
    → the func_def rule's action runs
    → new_block(L) is called
    → in memory: [Node C: kind=BLOCK, stmts=&L]
@@ -344,11 +346,11 @@ Order of token reads and action executions:
    → global variable program = &D
 ```
 
-The resulting tree in memory:
+In the end, a tree like this is built in memory:
 
-![Nodes in memory and the pointers between them](../../images/diagrams/en/fig-1-12.svg)
+![Nodes in memory and how the pointers connect them](../../images/diagrams/en/fig-1-12.svg)
 
-That is what `--dump-ast` is really showing.
+This is what the tree displayed by `--dump-ast` really is.
 
 ```
 FUNC_DEF main      ← Node D
@@ -360,8 +362,8 @@ FUNC_DEF main      ← Node D
 
 ## Next
 
-In the next section (`05_codegen.md`) we look at the code generator that walks this tree and emits x86 assembly.
+In the next section, 1.5, we look at the inside of code generation, which walks this tree and outputs x86 assembly.
 
 ---
 
-**Next:** [1.5 A minimum of x86 assembly, and codegen.c](05_codegen.md)
+**Next:** [1.5 A Minimum of x86 Assembly and codegen.c](05_codegen.md)

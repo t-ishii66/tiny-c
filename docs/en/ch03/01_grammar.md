@@ -2,15 +2,15 @@
 
 ![](../../images/play-ch03-01-sandcastle.png)
 
-Here are the changes to `parser.y`. Three things to do:
+Let's look at the changes to `parser.y`. There are three things to do.
 
-1. Add **new statements** (variable declaration, expression statement).
-2. Add an **assignment expression** to the expression hierarchy (at the lowest precedence).
+1. Add **new statements** (variable declarations, expression statements).
+2. Add the **assignment expression** to the expression hierarchy (lowest precedence).
 3. Add **identifiers** to `primary`.
 
 ## 3.1.1 New statements
 
-Through ch02, `stmt` had only one form: `RETURN expr ';'`. We add two more.
+Up to Chapter 2, `stmt` had only one kind: `RETURN expr ';'`. We add two more here.
 
 ```yacc
 stmt
@@ -20,22 +20,22 @@ stmt
     ;
 ```
 
-- **`INT IDENT '=' expr ';'`** is a variable declaration. The shape `int x = 1;`. To keep tiny-c simple, **an initializer is required** — you can't write `int x;` without one.
-- **`expr ';'`** is an expression statement. Run the expression, throw away its value. Thanks to this, an assignment like `x = x + 5;` can stand as a "statement."
+- **`INT IDENT '=' expr ';'`** is a variable declaration, of the form `int x = 1;`. In tiny-c, **the initializer is mandatory for simplicity**, and a declaration like `int x;` cannot be written in the grammar.
+- **`expr ';'`** is an expression statement. It evaluates the expression and throws away the value. This is what lets us write an assignment such as `x = x + 5;` as a "statement".
 
-`new_var_decl` and `new_expr_stmt` are new constructors in `ast.c`. They produce `NODE_VAR_DECL` and `NODE_EXPR_STMT` nodes respectively.
+`new_var_decl` and `new_expr_stmt` are constructors newly added to ast.c. They create `NODE_VAR_DECL` and `NODE_EXPR_STMT` nodes, respectively.
 
-### Don't `INT IDENT` and `IDENT` collide?
+### Aren't `INT IDENT` and `IDENT` ambiguous?
 
-A line beginning with `int` and a line beginning with an IDENT (a variable name) can be distinguished by bison's one-token lookahead. The `INT` token is a keyword (the lexer matches `"int"` with top priority), so it never becomes an IDENT. Hence the two rules don't conflict.
+A line starting with `int` and a line starting with an IDENT (a variable name) can be told apart by bison just by looking at the first token. The `INT` token is a keyword (the lexer matches `"int"` with top priority), so it never becomes an IDENT. That's why the two rules don't conflict.
 
-## 3.1.2 Assignment expressions
+## 3.1.2 The assignment expression
 
-In C, assignment is "the lowest-precedence expression" and "right-associative." `a = b = 7` is interpreted as `a = (b = 7)`. We encode that in the grammar.
+In C, assignment is "the expression with the lowest precedence" and is "right-associative". `a = b = 7` is interpreted as `a = (b = 7)`. We express this in the grammar.
 
 ```yacc
 expr
-    : assign                       { $$ = $1; }                  /* changed: in ch02 this was : add_expr */
+    : assign                       { $$ = $1; }                  /* changed: Chapter 2 had : add_expr */
     ;
 
 assign                                                           /* added */
@@ -44,23 +44,23 @@ assign                                                           /* added */
     ;                                                            /* added */
 ```
 
-The right-associativity is expressed by `assign : add_expr '=' assign` — the recursion **on the right** is `assign` again (placing the recursion on the left would make it left-associative). `expr` wraps `assign` once, giving the chain `expr → assign → add_expr → ...`.
+The fact that **`assign` appears again** on the right side of `assign : add_expr '=' assign` is how right associativity is expressed (putting `assign` on the left would make it left-associative). `expr` takes in `assign` with one extra level in between, giving the hierarchy `expr → assign → add_expr → ...`.
 
 ### About lvalues
 
-In C, only certain things can appear on the left of `=` — a variable, an array element, an indirection `*p`, and so on. These are called **lvalues**. Writing an integer literal on the left, like `5 = 3`, is invalid.
+In C, the things that can be written to the left of `=` are limited ── variables, array elements, indirections of the form `*p`, and so on. These are called **lvalues**. Writing an integer literal on the left, as in `5 = 3`, is invalid.
 
-The grammar above says `add_expr '=' assign`, so bison accepts anything on the left. Whether it's a valid lvalue is **checked in codegen** (we'll see that in the next section). Distinguishing lvalues at the grammar level explodes the number of rules, so we defer the error check.
+Since the grammar says `add_expr '=' assign`, bison will accept anything on the left. Whether it is an lvalue is **checked at codegen time** (in the next section). Distinguishing lvalues at the grammar level would make the rules explode, so we push only the error detection to later.
 
-In ch03, the only thing we accept as an lvalue is `IDENT`. Array `[]` and indirection `*` come in ch06.
+In Chapter 3, the only thing accepted as an lvalue is **`IDENT`**. Array `[]` and indirection `*` are covered in Chapter 6.
 
-> **Alice**: `x = x + 1` makes zero sense in math, right?
+> **Alice**: `x = x + 1`? In math, that's totally wrong.
 >
-> **Bob**: In math, subtract x from both sides and you get 0 = 1. The universe breaks. But here, the `x` on the left is the "address," and the `x` on the right is "whoever lives there."
+> **Bob**: In math, subtract x from both sides and you get 0 = 1. The universe breaks. But the `x` on the left is the "address", and the `x` on the right is "who lives there".
 
-## 3.1.3 Add the identifier to expressions
+## 3.1.3 Adding identifiers to expressions
 
-In `x + y`, the `x` and `y` are identifiers appearing as expressions. We add one line to `primary`.
+The `x` and `y` in `x + y` are identifiers appearing as expressions. We add one line to `primary`.
 
 ```yacc
 primary
@@ -70,11 +70,11 @@ primary
     ;
 ```
 
-`new_ident` produces a `NODE_IDENT` node. The only content is the name string. **The physical location like `-8(%rbp)` is decided by codegen** — the AST stops at the "name" level.
+`new_ident` creates a `NODE_IDENT` node. Its content is just the variable name string. **The physical location, like `-8(%rbp)`, is decided by codegen** ── the AST stops at the level of "names".
 
-## 3.1.4 The big picture of ch03 parser.y
+## 3.1.4 The whole of parser.y in Chapter 3
 
-The grammar with the diffs applied (header section like `%union` elided):
+With the diffs applied, the whole thing looks like this (the header part such as `%union` is omitted).
 
 ```yacc
 program
@@ -95,11 +95,11 @@ stmt
 expr
     : assign
 
-assign                                    # added: assignment level
+assign                                    # added: the assignment level
     : add_expr
     | add_expr '=' assign                 # right-associative
 
-add_expr : ...   (same as ch02)
+add_expr : ...   (same as Chapter 2)
 mul_expr : ...
 unary    : ...
 
@@ -109,9 +109,9 @@ primary
     | '(' expr ')'
 ```
 
-bison **shouldn't issue a conflict warning** with `-d`. The assignment rule `add_expr '=' assign` looks like a shift/reduce hazard at first, but the only symbols that can follow `assign` are `;` and `)` — never `=`. One-token lookahead lets bison decide unambiguously.
+There should be **no conflict warnings with bison's `-d` option**. The assignment rule `add_expr '=' assign` looks at first as if it would cause a shift/reduce conflict, but the only symbols that can follow `assign` are `;` or `)`, and `=` never follows. bison peeks at the next token and can decide uniquely without hesitation.
 
-## 3.1.5 AST shape
+## 3.1.5 The shape of the AST
 
 Input:
 
@@ -140,12 +140,12 @@ FUNC_DEF main
       IDENT x
 ```
 
-Three statements in a row, each made of new node kinds (`VAR_DECL`, `EXPR_STMT` wrapping `ASSIGN`, `RETURN`). `IDENT` also makes its debut, holding just the variable's name string.
+Three statements in a row, each with a new kind of node (`VAR_DECL`, `EXPR_STMT` containing `ASSIGN`, and `RETURN`). `IDENT` also appears for the first time, holding nothing but the variable name string.
 
 ## Next
 
-Next, codegen — converting names like `x` and `y` into addresses like **`-8(%rbp)`**. The symbol table makes its entrance.
+Next is codegen ── turning the names `x` and `y` into addresses such as **`-8(%rbp)`**. The symbol table makes its appearance.
 
 ---
 
-**Next:** [3.2 Stack frame and symbol table](02_codegen.md)
+**Next:** [3.2 The stack frame and the symbol table](02_codegen.md)

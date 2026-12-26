@@ -4,7 +4,7 @@
 
 ## Introduction
 
-Chapter 6 introduces **pointers**, **arrays**, **string literals**, and **global variables**. With these, tiny-c becomes a language that can write "Hello, world" via `printf`.
+Chapter 6 introduces **pointers**, **arrays**, **string literals**, and **global variables**. With these, tiny-c becomes a language in which you can write "Hello, world" via `printf`.
 
 ```c
 int main() {
@@ -14,49 +14,49 @@ int main() {
 }
 ```
 
-`*p` and `&x`, `a[i]`, `'a'`, `"hello"`, `int g;` — by this point, a substantial portion of familiar C works.
+`*p` and `&x`, `a[i]`, `'a'`, `"hello"`, `int g;` — once we get this far, a good part of the C you are used to works.
 
-## Diff against ch05
+## Differences from Chapter 5
 
 | File | Change |
 |---------|------|
-| `lexer.l` | Add `&`, `[`, `]`; keywords `char`, `void`; character literals `'...'`; string literals `"..."` |
-| `parser.y` | A `type` rule (`int`, `char`, `int*`, `char*`, `void`); global variable declarations at the top level; subscript `a[i]`; unary `&` and `*`; char/string literals |
-| `ast.h` / `ast.c` | A `Type` struct; `NODE_CHAR_LIT`, `NODE_STRING_LIT`, `NODE_GLOBAL_VAR_DECL`, `NODE_INDEX`; constructors expanded |
-| `codegen.c` | **Introduce the `gen_addr` function**; the symbol table carries `Type`; emit globals to `.bss`; emit string literals to `.rodata`; size-aware load/store with `movb`/`movsbl`/`movq` |
+| `lexer.l` | Add the `&` `[` `]` symbols, the `char` `void` keywords, character literals `'...'`, and string literals `"..."` |
+| `parser.y` | `type` rule (`int` `char` `int*` `char*` `void`), global variable declarations at the top level, subscript `a[i]`, unary `&` `*`, character/string literals |
+| `ast.h` / `ast.c` | `Type` struct, `NODE_CHAR_LIT` `NODE_STRING_LIT` `NODE_GLOBAL_VAR_DECL` `NODE_INDEX`, extended constructors |
+| `codegen.c` | **Introduction of the `gen_addr` function**, the symbol table holds a `Type`, `.bss` output for global variables, `.rodata` output for string literals, size-specific load/store with `movb`/`movsbl`/`movq` |
 | `main.c` / `Makefile` | No change |
 
-The central new theme: **the duality of lvalue and rvalue**.
+The new central theme is **"the two faces of lvalue and rvalue"**.
 
 Every expression in C is classified as either an **lvalue** or an **rvalue**:
 
-- **lvalue** — an expression that denotes **a location in memory**. It has an address; it can be written to. Examples: `x`, `*p`, `a[i]`, `g` (global).
-- **rvalue** — an expression that denotes **a value**. No address; read-only. Examples: `42`, `x + 1`, `f()`, `'a'`.
+- **lvalue (left value)** — an expression that denotes a **location in memory**. It has an address and can be written to. `x`, `*p`, `a[i]`, `g` (a global), and so on.
+- **rvalue (right value)** — an expression that denotes a **value**. It has no address and can only be read. `42`, `x + 1`, `f()`, `'a'`, and so on.
 
-The names come historically from "what can go on the left of `=` vs. only on the right," but the modern essence is **"does it have an address?"** Examples:
+Historically the names come from "can it be written on the left of `=` / only on the right", but today the essence is **whether it has an address**. Concrete examples:
 
 ```c
-x = 5;          /* x is an lvalue (write destination); 5 is an rvalue */
-y = x + 1;      /* y is an lvalue; x appears in an rvalue context */
-*p = 10;        /* *p is an lvalue (the location p points to) */
-int *p = &x;   /* &x turns x's lvalue into an rvalue (the address), assigned to p */
-&(x + 1);       /* error: x + 1 is an rvalue, can't take its address */
-42 = x;         /* error: 42 is an rvalue, can't be a write destination */
+x = 5;          /* x is an lvalue (the write target), 5 is an rvalue */
+y = x + 1;      /* y is an lvalue, x is used in an rvalue context */
+*p = 10;        /* *p is an lvalue (the place p points to) */
+int *p = &x;   /* &x turns the lvalue of x into an rvalue (an address value) and assigns it to p */
+&(x + 1);       /* error: x + 1 is an rvalue, so you cannot take its address */
+42 = x;         /* error: 42 is an rvalue, so it cannot be an assignment target */
 ```
 
-The same `x` is an lvalue in `x = 5;` (write destination) and an rvalue in `y = x + 1;` (a value to read) — **its treatment depends on context**.
+Even the same `x` is an lvalue (the write target) in `x = 5;` and an rvalue (reading a value) in `y = x + 1;` — **how it is treated changes with context**.
 
-So ch06 splits codegen into two functions:
+So in Chapter 6 we split codegen into two functions:
 
-- **`gen_expr`** — compute the rvalue (place the value in `%eax`/`%rax`). Same as through ch05.
-- **`gen_addr`** — compute the address of an lvalue (place the address in `%rax`). New in ch06.
+- **`gen_expr`** — computes an rvalue (puts the value in `%eax`/`%rax`). Exactly the approach used up to Chapter 5.
+- **`gen_addr`** — computes the address of an lvalue (puts the address in `%rax`). New in Chapter 6.
 
 The pointer operators `&` and `*` move back and forth between lvalue and rvalue:
 
-- `&x` — take x's lvalue (its address) and produce it as an rvalue (a value) → call `gen_addr(x)`
-- `*p` — the location p's rvalue (the address stored in p) points to → add a load from that address to produce the value
+- `&x` — takes out the lvalue (address) of x as an rvalue (a value) → call `gen_addr(x)`
+- `*p` — the place pointed to by the rvalue of p (the address stored in p) → add a load from that address and you get the value
 
-`&` removes one layer of "load"; `*` adds one — symmetric operations. This duality is the backbone of ch06's code generation.
+`&` removes one level of load (the operation that fetches data from an address), and `*` adds one level of load — symmetric operations. This becomes the skeleton of Chapter 6's code generation.
 
 ## Run it first
 
@@ -73,7 +73,7 @@ $ ./tinyc hello.c > hello.s && gcc -o hello hello.s && ./hello
 hello
 ```
 
-### Modify a value through a pointer
+### Rewriting a value through a pointer
 
 ```bash
 $ cat ptr.c
@@ -85,7 +85,7 @@ int main() {
 }
 ```
 
-### Array
+### Arrays
 
 ```bash
 $ cat arr.c
@@ -98,7 +98,7 @@ int main() {
 }
 ```
 
-### Global variable
+### Global variables
 
 ```bash
 $ cat g.c
@@ -112,7 +112,7 @@ int main() {
 }
 ```
 
-### String handling (a hand-rolled strlen)
+### String processing (a homemade strlen)
 
 ```bash
 $ cat strlen.c
@@ -128,9 +128,9 @@ int main() {
 }
 ```
 
-`s[n]` reads one byte at a time at the char level. Because `s` has type `char *`, the element size the index `n` is multiplied by is 1 (it would be 4 for `int *`). That holds only for the `[]` form, though: writing `*(s + n)` is a compile error (6.2.4.3).
+`s[n]` reads one byte at a time, in char units. Because the type of `s` is `char *`, the element size multiplied with the subscript `n` is 1 (it would be 4 for `int *`). However, this only applies when you write it with `[]`; writing `*(s + n)` is a compile error (6.2.4.3).
 
-## The AST gets new shapes
+## The new shape of the AST
 
 Input:
 
@@ -163,21 +163,21 @@ PROGRAM
         IDENT x
 ```
 
-Nodes now carry `Type` information (`x : int`, `p : int*`). `UNARY &` and `UNARY *` are the AST representation of pointer operations. In the AST for `*p = 10`, a `UNARY *` sits on the left of `ASSIGN` — "`*p` as an lvalue."
+`Type` information now rides on the nodes (`x : int`, `p : int*`). `UNARY &` and `UNARY *` are the AST representation of pointer operations. In the AST for `*p = 10`, a `UNARY *` stands on the left of `ASSIGN` — this is "`*p` as an lvalue".
 
-## Section layout
+## Sections in this chapter
 
 | Section | Contents |
 |--------|------|
-| [6.1](01_types.md) | Types and grammar additions — `Type` struct, `int*`/`char*` types, subscript `[]`, unary `&` and `*`, char/string literals, global declarations |
+| [6.1](01_types.md) | Adding types and grammar — the `Type` struct, `int*`/`char*` types, subscript `[]`, unary `&` `*`, char/string literals, global declarations |
 | [6.2](02_lvalue.md) | lvalue and rvalue — the `gen_addr` function, the symmetry of `&` and `*`, array decay |
-| [6.3](03_globals_strings.md) | Global variables and string literals — `.bss` and `.rodata`, size-aware load/store |
-| [6.4](04_build.md) | Complete files with diffs; Hello, world demo |
+| [6.3](03_globals_strings.md) | Global variables and string literals — `.bss` and `.rodata`, size-specific load/store |
+| [6.4](04_build.md) | Complete form and diffs of all files, Hello, world demo |
 
 ## Next
 
-In Section 6.1 (`01_types.md`) we introduce **the concept of type** into tiny-c. Every variable was implicitly `int` before; from ch06, we need to distinguish `char`, `int*`, `char*`, and `int[N]`. We look at the `Type` struct and the related grammar/AST changes.
+In Section 6.1, we bring the **concept of types** into tiny-c for the first time. Until now every variable was implicitly `int`, but from Chapter 6 on we need to distinguish `char`, `int*`, `char*`, and `int[N]`. We look at the Type struct and the related grammar and AST changes.
 
 ---
 
-**Next:** [6.1 Types and grammar additions](01_types.md)
+**Next:** [6.1 Adding types and grammar](01_types.md)

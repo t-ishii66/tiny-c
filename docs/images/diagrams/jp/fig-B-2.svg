@@ -36,7 +36,7 @@
   <text class="code" x="28.0" y="142">array_size</text>
   <text class="code val" x="162.0" y="142" text-anchor="end">0</text>
   </g>
-  <text class="note code" x="95.0" y="166.0" text-anchor="middle" xml:space="preserve">type_size = 4</text>
+  <text class="note code" x="95.0" y="166.0" text-anchor="middle" xml:space="preserve">type_size(t) = 4</text>
   <text class="src code" x="295.0" y="34.0" text-anchor="middle" xml:space="preserve">int *p</text>
   <g>
   <rect x="220.0" y="46" width="150.0" height="102" rx="4" fill="#fff" stroke="#319795" stroke-width="1.5"/>
@@ -54,7 +54,7 @@
   <text class="code" x="228.0" y="142">array_size</text>
   <text class="code val" x="362.0" y="142" text-anchor="end">0</text>
   </g>
-  <text class="note code" x="295.0" y="166.0" text-anchor="middle" xml:space="preserve">type_size = 8</text>
+  <text class="note code" x="295.0" y="166.0" text-anchor="middle" xml:space="preserve">type_size(t) = 8</text>
   <text class="src code" x="495.0" y="34.0" text-anchor="middle" xml:space="preserve">int a[5]</text>
   <g>
   <rect x="420.0" y="46" width="150.0" height="102" rx="4" fill="#fff" stroke="#319795" stroke-width="1.5"/>
@@ -72,7 +72,7 @@
   <text class="code" x="428.0" y="142">array_size</text>
   <text class="code val" x="562.0" y="142" text-anchor="end">5</text>
   </g>
-  <text class="note code" x="495.0" y="166.0" text-anchor="middle" xml:space="preserve">type_size = 20</text>
+  <text class="note code" x="495.0" y="166.0" text-anchor="middle" xml:space="preserve">type_size(t) = 20</text>
   <text class="src code" x="95.0" y="206.0" text-anchor="middle" xml:space="preserve">char c</text>
   <g>
   <rect x="20.0" y="218" width="150.0" height="102" rx="4" fill="#fff" stroke="#319795" stroke-width="1.5"/>
@@ -90,7 +90,7 @@
   <text class="code" x="28.0" y="314">array_size</text>
   <text class="code val" x="162.0" y="314" text-anchor="end">0</text>
   </g>
-  <text class="note code" x="95.0" y="338.0" text-anchor="middle" xml:space="preserve">type_size = 1</text>
+  <text class="note code" x="95.0" y="338.0" text-anchor="middle" xml:space="preserve">type_size(t) = 1</text>
   <text class="src code" x="295.0" y="206.0" text-anchor="middle" xml:space="preserve">char *s</text>
   <g>
   <rect x="220.0" y="218" width="150.0" height="102" rx="4" fill="#fff" stroke="#319795" stroke-width="1.5"/>
@@ -108,7 +108,7 @@
   <text class="code" x="228.0" y="314">array_size</text>
   <text class="code val" x="362.0" y="314" text-anchor="end">0</text>
   </g>
-  <text class="note code" x="295.0" y="338.0" text-anchor="middle" xml:space="preserve">type_size = 8</text>
+  <text class="note code" x="295.0" y="338.0" text-anchor="middle" xml:space="preserve">type_size(t) = 8</text>
   <text class="src code" x="495.0" y="206.0" text-anchor="middle" xml:space="preserve">char b[8]</text>
   <g>
   <rect x="420.0" y="218" width="150.0" height="102" rx="4" fill="#fff" stroke="#319795" stroke-width="1.5"/>
@@ -126,5 +126,5 @@
   <text class="code" x="428.0" y="314">array_size</text>
   <text class="code val" x="562.0" y="314" text-anchor="end">8</text>
   </g>
-  <text class="note code" x="495.0" y="338.0" text-anchor="middle" xml:space="preserve">type_size = 8</text>
+  <text class="note code" x="495.0" y="338.0" text-anchor="middle" xml:space="preserve">type_size(t) = 8</text>
 </svg>

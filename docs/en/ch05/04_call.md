@@ -2,19 +2,19 @@
 
 ![](../../images/play-ch05-04-paper-boats.png)
 
-Translate `f(a, b, c)` into assembly. Three things to do:
+We translate `f(a, b, c)` into assembly. There are three things to do.
 
-1. Evaluate the arguments `a, b, c` and put them in `%rdi, %rsi, %rdx`.
-2. Align `%rsp` to 16 bytes.
+1. Evaluate the arguments `a, b, c` and load them into `%rdi, %rsi, %rdx`.
+2. Align `%rsp` to 16.
 3. `call f`.
 
-Looks simple, but there's a wrinkle in making sure the argument evaluations **don't clobber each other**, and **dynamic alignment** to manage.
+It looks easy, but it takes some care so that evaluating the arguments **doesn't destroy one another**, plus **dynamic adjustment** of the alignment.
 
-## 5.4.1 The difficulty with argument evaluation
+## 5.4.1 The difficulty of evaluating arguments
 
-The ABI's argument-to-register mapping again:
+Here again is the correspondence between arguments and registers fixed by the ABI:
 
-| Arg # | 64-bit | 32-bit |
+| Argument number | 64-bit | 32-bit |
 |---------|---------|---------|
 | 1 | `%rdi` | `%edi` |
 | 2 | `%rsi` | `%esi` |
@@ -23,7 +23,7 @@ The ABI's argument-to-register mapping again:
 | 5 | `%r8`  | `%r8d` |
 | 6 | `%r9`  | `%r9d` |
 
-The first thought is "evaluate them in order and put each directly in its register":
+The first thing that comes to mind is "evaluate them in order and put them directly into the registers".
 
 ```c
 gen_expr(args[0]); movl %eax, %edi
@@ -31,7 +31,7 @@ gen_expr(args[1]); movl %eax, %esi
 gen_expr(args[2]); movl %eax, %edx
 ```
 
-But this breaks. If `gen_expr(args[1])` contains **another function call**, that call will clobber `%rdi`. `%rdi` is caller-saved, so it could be in use after any call.
+But this breaks. If what's inside `gen_expr(args[1])` is **another function call**, that call ends up overwriting `%rdi`. `%rdi` is caller-saved, so once a function has been called, it may have been used.
 
 ```c
 f(g(1), 2)
@@ -42,7 +42,7 @@ Evaluation:
 2. Compute `2` → `%eax = 2`, `movl %eax, %esi`
 3. `call f`
 
-That one's fine. But:
+No problem here. But:
 
 ```c
 f(2, g(1))
@@ -50,32 +50,32 @@ f(2, g(1))
 
 Evaluation:
 1. Compute `2` → `%eax = 2`, `movl %eax, %edi` (`%rdi = 2`)
-2. Compute `g(1)` → during the call to `g`, **`%rdi` gets clobbered**
-3. `call f` — but `%rdi` is already destroyed
+2. Compute `g(1)` → in the course of calling `g`, this **overwrites `%rdi`**
+3. `call f` ── but `%rdi` is already broken
 
-The arguments don't reach `f` correctly.
+With this, the arguments aren't passed correctly.
 
-## 5.4.2 The fix — push everything, then popq
+## 5.4.2 The solution — push everything onto the stack, then popq
 
-Order the work like this:
-
-```
-Evaluate every argument, pushing onto the stack as you go.
-Once all are evaluated, pop them into registers.
-```
-
-This dodges the "don't touch this register" problem. Once a value is pushed, any subsequent call can clobber `%rdi` to its heart's content — the popq at the end pulls the correct value back.
-
-There's a small wrinkle in the order. The register order is `%rdi (1st), %rsi (2nd), %rdx (3rd), ...`. If we push "left to right," the last pushed (= the topmost on the stack) is the Nth argument. Popping would then take the Nth out into `%rdi` (1st) — wrong.
-
-The fix: **push the arguments in reverse order**. The last push becomes the 1st argument, and popq pulls them off neatly into `%rdi`, `%rsi`, ... in order.
+Step by step, we do this:
 
 ```
-push args[N-1]    # push the last one first (it ends up on the bottom)
+Evaluate every argument, pushq-ing it onto the stack after each evaluation.
+Once they are all evaluated, take them out into registers with popq.
+```
+
+This solves the "registers you mustn't touch" problem. Once a value has been saved on the stack with push, then no matter what function gets called afterward and clobbers `%rdi`, we can still take out the correct value with popq in the end.
+
+The order takes a little care. The register order is `%rdi (1st), %rsi (2nd), %rdx (3rd), ...`. If you push "from the left", the last one pushed = the one sitting on top is the Nth argument. Popping takes them out starting from the Nth. Putting that into `%rdi` (the 1st) is wrong.
+
+The right way: **push the arguments in reverse order**. The last one pushed becomes the 1st argument, and popq neatly fits them, from the top, into `%rdi`, `%rsi`, ... in order.
+
+```
+push args[N-1]    # push the Nth first (it ends up at the bottom)
 push args[N-2]
 ...
 push args[1]
-push args[0]      # push the first one last (it ends up on top)
+push args[0]      # push the 1st last (on top)
 
 popq %rdi         # 1st → %rdi
 popq %rsi         # 2nd → %rsi
@@ -83,7 +83,7 @@ popq %rsi         # 2nd → %rsi
 popq arg_regs[N-1]
 ```
 
-A small recursive function makes the implementation natural:
+Writing the implementation recursively makes it straightforward.
 
 ```c
 static int push_args(NodeList *l) {
@@ -95,15 +95,15 @@ static int push_args(NodeList *l) {
 }
 ```
 
-We recurse to the end of the NodeList and push on the way back up, so **the last argument is pushed first**. The first argument ends up on top of the stack.
+It recurses to the end of the NodeList and pushes on the way back, so as a result **the last argument is pushed first**. The first argument sits at the top of the stack.
 
 ## 5.4.3 Tracking alignment — `stack_offset`
 
-Before `call`, `%rsp` must be 16-aligned. But we must track **statically** how far `%rsp` has drifted at any point.
+Before a call, `%rsp` must be 16-aligned. But we have to track **statically** how far `%rsp` is off at the current point.
 
-Every argument push moves `%rsp` by 8. Every `pushq %rax` for a binary op moves it too. We need to remember "is the alignment currently even or odd?"
+Every argument push moves `%rsp` by 8 bytes. A binary op's `pushq %rax` moves it too. Each time, we need to remember "whether the alignment is even or odd".
 
-Introduce an integer variable `stack_offset`: **the current `%rsp` difference from the post-prologue state, measured in 8-byte units**.
+So we introduce an integer variable called `stack_offset`. It is **a number representing the current difference of `%rsp`, in units of 8 bytes, taking the point after the function's prologue as 0**.
 
 ```c
 static int stack_offset;
@@ -118,21 +118,21 @@ static void emit_pop(const char *reg) {
 }
 ```
 
-At function entry, `stack_offset = 0`. `%rsp` is 16-aligned.
+At the start of a function, `stack_offset = 0`. `%rsp` is 16-aligned.
 
-- `stack_offset` even → an even number of 8-byte offsets, so `%rsp` is on a multiple of 16 (16-aligned).
-- `stack_offset` odd → odd number of 8-byte offsets, so `%rsp` is 8 bytes off a multiple of 16 (8-misaligned).
+- `stack_offset` is even → the 8-byte shifts are an even number, so `%rsp` is on a multiple of 16 (16-aligned)
+- `stack_offset` is odd → it is shifted by an odd number of 8-byte units, so `%rsp` is 8 bytes off from a multiple of 16 (8-misaligned)
 
-## 5.4.4 Padding at `call`
+## 5.4.4 Padding at call time
 
-Before emitting `call`, if `stack_offset` is odd (i.e., `%rsp` is 8-misaligned), `subq $8, %rsp` to drop by 8 and become 16-aligned. After `call`, `addq $8, %rsp` to restore.
+Before emitting a `call`, if `stack_offset` is odd (that is, `%rsp` is 8-misaligned), we lower it by 8 bytes with `subq $8, %rsp` to fix it to 16-aligned. After the call, we put it back with `addq $8, %rsp`.
 
 ```c
 case NODE_CALL: {
     int pad = (stack_offset % 2) != 0;
     if (pad) {
         fprintf(out, "  subq $8, %%rsp\n");
-        stack_offset++;       /* update the tracker too */
+        stack_offset++;       /* update the tracked value too */
     }
 
     int n_args = push_args(node->args);
@@ -151,90 +151,90 @@ case NODE_CALL: {
 }
 ```
 
-The `arg_regs64[] = {"%rdi", "%rsi", "%rdx", "%rcx", "%r8", "%r9"}` used here is the **64-bit version** of `arg_regs32[]` (`%edi`, `%esi`, ...) seen on the callee side in Section 5.3. The caller uses `popq` (a 64-bit instruction) to pull values off the stack, hence 64-bit names; the callee uses `movl` (32-bit) to spill `int` parameters into slots, hence 32-bit names — an asymmetry. Why this still adds up is explained in **5.4.6 (the 32-bit-argument issue and the caller/callee mismatch)**.
+The `arg_regs64[] = {"%rdi", "%rsi", "%rdx", "%rcx", "%r8", "%r9"}` used here is the **64-bit version** of the `arg_regs32[]` (`%edi`, `%esi`, ...) we saw on the callee side in Section 5.3. The caller takes values off the stack with `popq` (a 64-bit instruction), so it uses the 64-bit names, while the callee saves the int into its slot with `movl` (a 32-bit instruction), so it uses the 32-bit names ── that's the asymmetry. Why this adds up is explained in **5.4.6 (The 32-bit argument issue and the caller / callee mismatch)**.
 
-Key points here:
+The key points here:
 
-- **The `pad` flag**, indicating whether to emit padding, is set based on `stack_offset` at the start of the call.
-- Padding is emitted before push_args. Since push_args pairs equal numbers of pushes and pops, it leaves `stack_offset` unchanged (it grows temporarily and comes back).
-- At the moment of `call`, `stack_offset` is even after padding → `%rsp` is 16-aligned.
+- **The flag `pad`, which says whether to emit padding**, is decided by `stack_offset` at the start of the call.
+- The padding is emitted before push_args. push_args balances an equal number of pushes and pops, so it doesn't change `stack_offset` (it goes up temporarily and comes back).
+- At the moment of the call, `stack_offset` is even after padding → `%rsp` is 16-aligned.
 
-## 5.4.5 Does this work for nested calls?
+## 5.4.5 Checking that it works with nested calls
 
-Trace the codegen of `f(1) + f(2)` (a textbook nested-call case). In the comments, `so` is short for `stack_offset` and `PAD` is the alignment fix from 5.4.4 (`subq $8, %rsp` to 16-align). **The PAD check happens only at the moment we enter `CALL`** (specifically, just after `gen_expr` branches into `NODE_CALL`, before any argument is pushed) — in other situations (memory loads, arithmetic, etc.) `%rsp` being temporarily misaligned doesn't matter (we're not crossing a call).
+Let's follow the codegen for `f(1) + f(2)` (a typical nested call). In the comments, `so` is short for `stack_offset`, and `PAD` is short for the padding seen in 5.4.4 (the operation that aligns to 16 with `subq $8, %rsp`). **The PAD check is done only at the moment we enter a `CALL`** (specifically, right after `gen_expr` enters the `NODE_CALL` branch, before pushing the arguments) ── in other situations (memory loads, addition and subtraction, and so on), it's no problem if `%rsp` is temporarily misaligned (because no call is crossed).
 
 ```c
 gen_expr(BINARY +, lhs=f(1), rhs=f(2)):
-  gen_expr(rhs = CALL f(2)):       # NODE_CALL handling begins
+  gen_expr(rhs = CALL f(2)):       # start handling NODE_CALL
     stack_offset = 0 (even), no pad
     push_args([2]):
       gen_expr(2)                # eax=2
       emit_push                  # so=1
-      return 1                   # number of args pushed
+      return 1                   # number of arguments pushed
     emit_pop %rdi                # so=0
     movl $0, %eax                # variadic ABI
     call f                       # so=0 even → 16-aligned ✓
-  emit_push                      # so=1, save f(2)'s result
-  gen_expr(lhs = CALL f(1)):     # NODE_CALL handling begins
-    (so is still 1 because the previous emit_push saved f(2))
-    stack_offset = 1 (odd) at entry to CALL → emit PAD before the upcoming call f
-    subq $8, %rsp                # so=2 (PAD: held until the call)
+  emit_push                      # so=1, save the result of f(2)
+  gen_expr(lhs = CALL f(1)):     # start handling NODE_CALL
+    (the emit_push just before saved the result of f(2), so so stays at 1)
+    start handling the CALL with stack_offset = 1 (odd) → insert PAD to align before the call f that comes later
+    subq $8, %rsp                # so=2 (PAD: kept until the later call)
     push_args([1]):
       gen_expr(1)                # eax=1
       emit_push                  # so=3
-      return 1                   # number of args pushed
+      return 1                   # number of arguments pushed
     emit_pop %rdi                # so=2
     movl $0, %eax                # variadic ABI
     call f                       # so=2 even → 16-aligned ✓
-    addq $8, %rsp                # so=1 (undo PAD)
+    addq $8, %rsp                # so=1 (PAD removed)
   emit_pop %rcx                  # so=0
   addl %ecx, %eax                # eax = f(1) + f(2)
 ```
 
-The first `call f(2)` enters with `so=0`, naturally 16-aligned. The moment we `pushq` to save `f(2)`'s result, `so` becomes 1; entering the next CALL detects the **odd value and inserts padding**. The actual `call` is 16-aligned, every time.
+The first `call f(2)` has `so=0` when the call starts, so it is simply 16-aligned. At the moment the result of `f(2)` is saved with `pushq`, it becomes `so=1`, and right before the following `f(1)` CALL, **the odd value is detected and padding is inserted**. At the moment of the `call`, it is reliably 16-aligned.
 
-Just one number, `stack_offset`, lets us align correctly at any depth of nesting.
+Just by keeping a number called `stack_offset`, we can align correctly at any depth of nesting.
 
 > **Alice**: In the assembly for `f(1) + f(2)`, there's a `subq $8, %rsp` only before the second `call`. Why?
 >
-> **Bob**: Because stacking `f(2)`'s result shifted `%rsp` by 8 bytes. It's padding to keep the ABI rule: "a multiple of 16 right before `call`."
+> **Bob**: Because pushing the answer to `f(2)` left `%rsp` 8 bytes off. It's filler to keep the ABI's rule: "right before a `call`, it's a multiple of 16".
 
-## 5.4.6 The 32-bit-argument issue and the caller/callee mismatch
+## 5.4.6 The 32-bit argument issue and the caller / callee mismatch
 
-Looking back, there's an interesting asymmetry:
+Looking over everything so far, you'll notice an interesting mismatch:
 
 - The **caller** uses `pushq %rax` / `popq %rdi` (64-bit ops) for arguments.
-- The **callee** (the spill in Section 5.3) receives with `movl %edi, -off(%rbp)` (32-bit ops).
+- The **callee** (the spill part in Section 5.3) receives them with `movl %edi, -off(%rbp)` (a 32-bit op).
 
-Is it OK to pass 64-bit and receive 32-bit? Yes. There's a **crucial x86-64 rule** that makes it line up:
+Is it OK to pass in 64 bits and receive in 32 bits? It is. This adds up thanks to **an important x86-64 rule**:
 
 > **Writing to a 32-bit register (`%eax`, `%edi`, etc.) automatically clears the upper 32 bits of the corresponding 64-bit register (`%rax`, `%rdi`, etc.) to zero.**
 
-Tracing what happens when an `int` is passed:
+Following the flow of passing an int:
 
-1. caller: `movl $42, %eax` → `%rax = 0x00000000_0000002A` (upper 32 are zero-extended)
-2. caller: `pushq %rax` → push 8 bytes (upper 4 = zero, lower 4 = 42)
+1. caller: `movl $42, %eax` → `%rax = 0x00000000_0000002A` (the upper 32 are zero-extended)
+2. caller: `pushq %rax` → push 8 bytes (upper 4 are zero, lower 4 are 42)
 3. caller: `popq %rdi` → `%rdi = 0x00000000_0000002A`
-4. callee: `movl %edi, -8(%rbp)` → reads just `%edi` (low 4 bytes = 42) and stores it in the slot
+4. callee: `movl %edi, -8(%rbp)` → reads only `%edi` (the lower 4 bytes = 42) and saves it in the slot
 
-The callee **only looks at `%edi`**. The upper 32 bits being zero is incidental; per the ABI, "the upper 32 bits of an integer argument are undefined" — whatever the caller put there, the callee ignores. That's why this scheme is correct.
+The callee **looks only at `%edi`**. The upper 32 bits being zero is just "how it turned out"; as far as the ABI is concerned, "the upper 32 bits of an integer argument are undefined" ── whatever the caller puts there, the callee ignores it. That's why this approach is correct.
 
-Summary:
+To sum up:
 
-| Value | caller | callee spill |
+| Value | caller | callee's spill |
 |---|---|---|
 | int (4 bytes) | `pushq %rax` (upper 32 zero-extended) → `popq %rdi` | `movl %edi, -off(%rbp)` |
 | pointer (8 bytes) | `pushq %rax` → `popq %rdi` | `movq %rdi, -off(%rbp)` |
 
-When pointers arrive in ch06, the callee gets a `movq` branch; in ch05, with only `int`s, `movl` is enough.
+When pointers come in with Chapter 6, the callee side will need a `movq` branch, but in Chapter 5 there are only ints, so `movl` is the only option needed.
 
 ## 5.4.7 Handling the variadic ABI
 
-`movl $0, %eax` right before `call`. This sets `%al = 0` (XMM registers used = 0), making variadic calls like `printf` safe. It's harmless for non-variadic calls too, so we **always emit it** in tiny-c.
+`movl $0, %eax` right before the `call`. This makes `%al = 0` (number of XMM registers used = 0), so it's safe even when calling a variadic function like `printf`. It does no harm to functions that aren't variadic either, so tiny-c **always emits it**.
 
-## 5.4.8 Why recursive calls "just work"
+## 5.4.8 Why recursive calls work "naturally"
 
-Consider factorial:
+Take the factorial `fact` as the subject:
 
 ```c
 int fact(int n) {
@@ -243,24 +243,24 @@ int fact(int n) {
 }
 ```
 
-Calling `fact(5)` recurses into `fact(4)`, then `fact(3)`, and so on, calling itself. Each call has its own local `n` — independent variables. How does that work?
+When you call `fact(5)`, it calls itself further inside the function: `fact(4)`, then inside that `fact(3)`, and so on. Each call should have its own independent local variable, "its own `n`" ── so why does that work correctly?
 
-Each call's prologue pushes a new frame and updates `%rbp` to that frame's base. `-8(%rbp)` is relative to the *current* `%rbp`, so it **points to a different memory location per call**.
+Each function call pushes a new frame in its own prologue and updates `%rbp` to the base of that frame. `-8(%rbp)` is relative to the `%rbp` at that time, so it points to **a different memory location for each call**.
 
-![Recursive frames: fact(5) → fact(4) → fact(3)](../../images/diagrams/en/fig-5-2.svg)
+![The recursive frames of fact(5) → fact(4) → fact(3)](../../images/diagrams/en/fig-5-2.svg)
 
-The `n` of `fact(3)` and the `n` of `fact(4)` both look like `-8(%rbp)` in assembly, but `%rbp` differs, so they refer to different memory. As long as the prologue/epilogue and `%rbp` follow the ABI, recursion works with no special mechanism.
+The `n` of `fact(3)` and the `n` of `fact(4)` have the same assembly notation, `-8(%rbp)`, but since `%rbp` is different, they point to different memory. As long as the prologue, the epilogue, and `%rbp` are used as the ABI says, recursion works without any special trick.
 
-> **Alice**: What special code did you write to make recursion work?
+> **Alice**: So what special code did you write for recursion?
 >
-> **Bob**: Nothing. Every call stacks a new frame, so `fact(5)` and `fact(4)` each get their very own `n`.
+> **Bob**: None. A new frame is pushed on every call, so `fact(5)` and `fact(4)` each get their very own `n`.
 >
-> **Alice**: A ninja cloning trick! And you didn't even lift a finger.
+> **Alice**: Ninja clones! And you didn't even lift a finger.
 
 ## Next
 
-In the last section (`05_build.md`) we lay out the complete files and read the generated assembly for a nested call (`f(1) + f(2)`), watching the moment the padding kicks in.
+In the final Section 5.5, we lay out the complete form and read the moment padding is inserted in the generated assembly for a nested call (`f(1) + f(2)`).
 
 ---
 
-**Next:** [5.5 Complete files and build](05_build.md)
+**Next:** [5.5 Complete form and build](05_build.md)

@@ -1,12 +1,12 @@
-# 2.1 Grammar determines precedence
+# 2.1 The Grammar Decides Precedence
 
 ![](../../images/play-ch02-01-kite.png)
 
 Whether `2 + 3 * 4` becomes `14` or `20` is decided by how the grammar is written.
 
-## 2.1.1 The problem with the naive style
+## 2.1.1 The problem with the naive way of writing it
 
-Let's first see "what happens if we write it naively." Suppose we wrote this in bison:
+First, let's see "what happens if we write it naively". Suppose we wrote this in bison.
 
 ```yacc
 expr
@@ -18,31 +18,31 @@ expr
     ;
 ```
 
-"An expression is either an integer or two expressions joined by an operator." Intuitive. But it's **ambiguous**.
+"An expression is an integer, or expressions connected by an operator" ── it's intuitive. But this is **ambiguous**.
 
-For the input `2 + 3 * 4`, bison can produce two interpretations.
+For the input `2 + 3 * 4`, bison can come up with two interpretations.
 
-![Two readings of 2 + 3 * 4](../../images/diagrams/en/fig-2-1.svg)
+![Two interpretations of 2 + 3 * 4](../../images/diagrams/en/fig-2-1.svg)
 
-Interpretation A gives `2 + 12 = 14`; interpretation B gives `5 * 4 = 20`. bison decides "both are grammatically valid" and reports a conflict (a shift/reduce conflict). Our intended meaning (A) doesn't get through.
+Interpretation A gives `2 + 12 = 14`, and interpretation B gives `5 * 4 = 20`. bison decides "both are grammatically correct" and reports a conflict (shift/reduce conflict). Our intention (interpretation A) doesn't get across.
 
-A quick word on what "shift" and "reduce" refer to. bison reads the input bit by bit from the left, assembling the parse tree as it goes. At any moment it has "the sequence of symbols read so far," and on each new symbol it picks one of two moves:
+Let's briefly get a handle on what "shift" and "reduce" refer to here. bison builds the syntax tree while reading the input little by little from the left. It has on hand "the sequence of symbols read so far", and each time a new symbol comes, it chooses one of the following:
 
-- **shift**: read one more symbol and append it to the current sequence (**continue building the right-hand side**).
-- **reduce**: if the tail of the current sequence matches the right-hand side of a grammar rule, replace that section with the single symbol on the left. For instance, given `expr : expr '+' expr`, the **three symbols on the right** get **folded into a single `expr`** on the left.
+- **shift**: read one more symbol and append it to the end of the sequence on hand (**continue building the right-hand side**).
+- **reduce**: when the end of the sequence on hand matches the right-hand side of a grammar rule, gather that part up and replace it with the single left-hand-side symbol. For example, with the rule `expr : expr '+' expr`, it **folds** the **sequence of three on the right-hand side**, `expr '+' expr`, into **the one `expr` on the left-hand side**.
 
-In an ambiguous grammar there are moments when "should I shift the next symbol, or reduce what I have?" isn't uniquely determined. That's a **shift/reduce conflict**. While reading `2 + 3 * 4`, the moment `*` appears, bison has no basis to choose between "fold `2 + 3` into an `expr` right now (reduce)" and "shift in the `*` first to make `3 * 4` and then add (shift)."
+With an ambiguous grammar, situations arise where "should it read ahead (shift), or gather up the sequence it has now (reduce)?" is not uniquely decided. This is what a **shift/reduce conflict** really is. While reading `2 + 3 * 4`, the moment it sees `*`, bison has nothing to go on in deciding "should it gather the `2 + 3` on hand into `expr` right away (reduce), or take in `*` first (shift), make `3 * 4`, and then add?".
 
-There are two ways to fix this:
+There are two ways to resolve it:
 
-1. Use bison's `%left` declarations to specify precedence and associativity (easy, but the precedence doesn't show up in the grammar's structure).
-2. **Express precedence in the grammar's layering itself.**
+1. Specify precedence and associativity with bison's `%left` declarations (easy, but it doesn't show in the structure of the grammar).
+2. **Express precedence with the hierarchy of the grammar itself**.
 
-This chapter takes (2). Just by reading the grammar, you can see the precedence. It's the traditional BNF way.
+In this chapter we choose (2). Read the grammar and the precedence is visible as is. It's the traditional way of writing BNF.
 
 ## 2.1.2 A layered grammar
 
-We turn the precedence levels into grammar levels.
+We turn the hierarchy of precedence directly into the hierarchy of the grammar.
 
 ```yacc
 expr     : add_expr ;
@@ -67,45 +67,45 @@ primary  : INT_LIT
          ;
 ```
 
-This 5-level grammar expresses the precedence table **directly**.
+This five-layer grammar represents the precedence table **as is**.
 
-| Level | Operators | Precedence |
+| Layer | Operators included | Precedence |
 |------|--------------|---------|
-| `primary` | (literals and parentheses) | (leaf) |
-| `unary` | `-` (unary) | high |
-| `mul_expr` | `* / %` | middle |
-| `add_expr` | `+ -` | low |
+| `primary` | (literals and parentheses) | (leaves) |
+| `unary` | `-` (unary) | High |
+| `mul_expr` | `* / %` | Middle |
+| `add_expr` | `+ -` | Low |
 | `expr` | (same as `add_expr`) | (entry point) |
 
-**The closer to `primary`, the tighter it binds** — because inner rules form their chunks first.
+**The closer a layer is to `primary`, the more tightly it binds** ── because it gets grouped first, on the inside.
 
-Let's walk a concrete example. Decompose the input `-2 + 3 * 4` by which level handles which part.
+Let's think about it with a concrete example. We break the input `-2 + 3 * 4` down by which layer of the grammar takes charge of which part.
 
 ```
 input:  -2  +  3 * 4
 
-  (-2) + 3 * 4         ← first, the unary level grabs "-2" as a unit
-  unary + (3 * 4)      ← then, the mul_expr level grabs "3 * 4" (shape: mul_expr(3) '*' unary(4))
-  add_expr + mul_expr  ← finally, the left unary lifts up to add_expr, fitting add_expr '+' mul_expr
+  (-2) + 3 * 4         ← first the unary layer picks up "-2" as a chunk
+  unary + (3 * 4)      ← next the mul_expr layer picks up "3 * 4" (in the form mul_expr(3) '*' unary(4))
+  add_expr + mul_expr  ← finally the unary on the left is lifted up to add_expr, and it fits the add_expr '+' mul_expr rule
 ```
 
-Each level's responsibility maps to a specific part of the input. `-2` is a unary operation, so it stops at `unary`; `3 * 4` is multiplication, so it stops at `mul_expr`; the whole is an addition, so it climbs up to `add_expr`.
+This shows where in the input the part each layer takes charge of corresponds. The `-2` part is unary minus, so it stops at `unary`; the `3 * 4` part is multiplication, so it stops at `mul_expr`; the whole is addition, so it goes up to `add_expr`.
 
-In short, **"stronger operators (like `*`) form their chunks at inner levels, weaker operators (like `+`) at outer levels"** — that division of labor is what encodes precedence.
+In this way, precedence is expressed by a division of territory: **"strong operators (`*` and so on) form chunks in the inner layers, and weak operators (`+` and so on) form chunks in the outer layers"**.
 
-> **Alice**: So where do we hand bison the precedence table?
+> **Alice**: So where do you hand bison the precedence table?
 >
-> **Bob**: There is no table. The grammar groups `*` first, so `*` ends up lower in the tree. Evaluation starts from the bottom of the tree.
+> **Bob**: There is no table. The grammar is written so that `*` gets grouped first, so `*` ends up lower in the tree. Calculation starts from the bottom of the tree.
 >
-> **Alice**: So the underlings get to work first. You're always the first to get moving too, Bob.
+> **Alice**: So the ones at the bottom get put to work first. Like you, Bob. You're always the first one moving.
 >
-> **Bob**: ...
+> **Bob**: ......
 
-## 2.1.3 Associativity is also decided by the grammar
+## 2.1.3 Associativity is decided by the grammar too
 
-Is `10 - 3 - 2` equal to `(10 - 3) - 2 = 5`, or `10 - (3 - 2) = 9`? The C standard says the former (left associative). The grammar can express this too.
+Is `10 - 3 - 2` `(10 - 3) - 2 = 5`, or `10 - (3 - 2) = 9`? In the C standard, it's the former (left-associative). This can also be expressed with the grammar.
 
-Look at the `add_expr` rule again:
+Let's look at the `add_expr` rule again.
 
 ```yacc
 add_expr : mul_expr
@@ -114,21 +114,21 @@ add_expr : mul_expr
          ;
 ```
 
-In the second and third rules, **the left side is `add_expr`, the right side is `mul_expr`**. That's how left associativity is expressed.
+The second and third rules. **The left side is `add_expr` and the right side is `mul_expr`**. This is how left associativity is expressed.
 
-Apply it to `10 - 3 - 2`:
+Let's apply it to `10 - 3 - 2`.
 
 ![The left-associative tree for 10 - 3 - 2](../../images/diagrams/en/fig-2-2.svg)
 
-"There's another `add_expr` on the left of `add_expr`" — that's left associativity. Recursion grows to the left.
+"There is another level of `add_expr` on the left side of `add_expr`" ── this makes it left-associative. The recursion extends to the left.
 
-If we wanted right associativity, we'd flip the rule to `add_expr : mul_expr | mul_expr '+' add_expr`. Then `add_expr` extends to the right, and we get `10 - (3 - 2)`. The way the grammar is written even decides associativity.
+If you wanted to make it right-associative instead, you'd just flip the rule and write `add_expr : mul_expr | mul_expr '+' add_expr`. Then `add_expr` extends to the right side, and it becomes `10 - (3 - 2)`. One choice in how the grammar is written decides even the associativity.
 
-C makes addition/subtraction and multiplication/division left associative, so our grammar follows suit.
+In C, addition/subtraction and multiplication/division are left-associative, so our grammar is too.
 
 ## 2.1.4 Unary minus
 
-Look again at the `unary` level:
+Let's look at the `unary` layer again.
 
 ```yacc
 unary    : primary
@@ -136,13 +136,13 @@ unary    : primary
          ;
 ```
 
-"A `unary` is either a bare `primary` or a `-` followed by another `unary`." This also handles chains like `--5` (no one writes that, but the grammar permits it).
+"A `unary` is either a `primary` alone, or `-` followed by another level of `unary`". This also handles sequences like `--5` (nobody actually writes it, but it is grammatically possible).
 
-For something like `-(2 + 3)`, where parentheses follow, the path is `unary → primary → '(' expr ')'`. `primary` accepts `'(' expr ')'`, so the contents inside the parentheses can return to being a full expression. That naturally expresses parenthetical override of precedence.
+When a parenthesized expression comes after it, as in `-(2 + 3)`, it is interpreted along the path `unary → primary → '(' expr ')'`. Since `primary` accepts `'(' expr ')'`, the contents of the parentheses can go back to a full expression again. This also naturally expresses overriding precedence with parentheses.
 
-## 2.1.5 The actual AST shape
+## 2.1.5 The actual shape of the AST
 
-The grammar's layering shows up in the AST shape.
+The hierarchy of the grammar is reflected in the shape of the AST.
 
 | Input | AST |
 |------|-----|
@@ -150,14 +150,14 @@ The grammar's layering shows up in the AST shape.
 | `(2 + 3) * 4` | <pre>BINARY *<br>├─ BINARY +<br>│  ├─ INT_LIT 2<br>│  └─ INT_LIT 3<br>└─ INT_LIT 4</pre> |
 | `-(2 + 3)` | <pre>UNARY -<br>└─ BINARY +<br>   ├─ INT_LIT 2<br>   └─ INT_LIT 3</pre> |
 
-Two things to note:
+Two points:
 
-- **Parentheses don't survive into the AST.** They're symbols that disambiguate the grammar; once the tree is built, their job is done. The thing "computed first" lives close to the leaves.
-- `UNARY` has one child; `BINARY` has two. As AST node types they're distinct (we define `NODE_UNARY` and `NODE_BINARY` in `ast.h`).
+- **Parentheses don't remain in the AST**. Parentheses are symbols for making the grammar unambiguous, and their job ends once the tree is assembled. In the tree, "what is calculated first" sits close to the leaves.
+- `UNARY` has one child, and `BINARY` has two children, left and right. As AST node types they are different things (`ast.h` defines `NODE_UNARY` and `NODE_BINARY`).
 
-## 2.1.6 The parser.y actions
+## 2.1.6 The action part of parser.y
 
-When you write `{ ... }` after the right-hand side of a grammar rule, bison runs it on reduce. We build the AST inside these actions.
+When you write an action in `{ ... }` on the right side of a grammar rule, bison runs it when it reduces by that rule. We assemble the AST inside the actions.
 
 ```yacc
 add_expr
@@ -167,21 +167,21 @@ add_expr
     ;
 ```
 
-- `$1`, `$2`, `$3` are the values of the symbols on the right-hand side (whose types we declared with `%type`).
-- `$$` is the value to associate with the left-hand side (the chunk this rule creates).
-- For the bare `mul_expr` rule, we just pass the right-side value through (`$$ = $1`).
-- For the rules with operators, we build an AST node via `new_binary`.
+- `$1`, `$2`, `$3` are the values held by each symbol on the right-hand side of the rule (those whose types were declared with `%type`).
+- `$$` is the value given to the left-hand side of the rule (the chunk made by this rule).
+- The rule with `mul_expr` alone just "passes the right-hand side's value as is to the left-hand side" (`$$ = $1`).
+- The rules with operators make an AST node with `new_binary`.
 
-`new_binary('+', $1, $3)` is the constructor defined in `ast.c`. The first argument is the operator character; the second and third are the left and right children (`$2` is `'+'` itself, no need to pass it).
+`new_binary('+', $1, $3)` is the constructor defined in ast.c. The first argument is the operator character, the second is the left child, and the third is the right child (`$2` is `'+'` itself, so it isn't needed).
 
-The `'-' unary` rule under `unary` is analogous, calling `new_unary('-', $2)`.
+The `'-' unary` rule of `unary` is the same, calling `new_unary('-', $2)`.
 
-The `'(' expr ')'` rule under `primary` just needs `$$ = $2`: "pass the contents (`expr`, i.e. `$2`) straight up." Parentheses thus disappear from the AST.
+The `'(' expr ')'` rule of `primary` only needs `$$ = $2`. "Pass the contents of the parentheses (`expr`, that is, `$2`) as is to the outside". With this, the parentheses vanish and don't remain in the AST.
 
 ## Next
 
-In the next section (`02_codegen.md`) we look at the other side — generating assembly from the AST. We still use only `%eax`, yet handle arbitrarily complex expressions. The stack does the heavy lifting.
+In the next section, 2.2, we look at the side that generates assembly from the AST. Calculating complex expressions using only the register `%eax` ── this is where the stack comes in.
 
 ---
 
-**Next:** [2.2 Managing intermediate values with the stack](02_codegen.md)
+**Next:** [2.2 Managing Intermediate Values with the Stack](02_codegen.md)

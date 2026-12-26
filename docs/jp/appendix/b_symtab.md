@@ -1,12 +1,14 @@
+![](../../images/play-appendix-b-sorting.png)
+
 # 付録B — シンボルテーブル `LVar` と型 `Type`
 
-codegen は、変数の名前を見るたびにシンボルテーブルを引き、「その変数はスタックのどこにあり、何の型か」を知る。その 1 件分が `LVar` で、型を表すのが `Type` だ。
+codegen は、変数の名前を見るたびにシンボルテーブルを引き、「その変数はスタックのどこにあり、何の型か」を知る。その 1 件分が `LVar` で、型を表すのが `Type` だ。文字列リテラルも、`StrLit` という表に 1 件ずつ登録する。
 
 この付録では、とても短いコードごとに、codegen が作る `LVar` の鎖と、スタックフレームの様子を図で示す。扱うのは第7章の最終形（`steps/ch07/src/`）だ。
 
 ## B.1 図の読み方
 
-`struct Type` は `ast.h` に、`struct LVar` は `codegen.c` にある。`LVar` は codegen の中だけで使い、AST からは指さない。
+`struct Type` は `ast.h` に、`struct LVar` と `struct StrLit` は `codegen.c` にある。`LVar` と `StrLit` は codegen の中だけで使い、AST からは指さない。
 
 ```c
 /* ast.h */
@@ -26,13 +28,21 @@ struct LVar {
     LVar *next;       /* 次の LVar。最後なら NULL */
 };
 
+struct StrLit {
+    char *str;        /* 文字列の中身 */
+    int len;          /* バイト数（最後の \0 を含む） */
+    int label;        /* .LS0、.LS1 の番号 */
+    StrLit *next;     /* 次の StrLit。最後なら NULL */
+};
+
 static LVar *locals;   /* いま見えているローカル変数の鎖の先頭 */
 static LVar *globals;  /* グローバル変数の鎖の先頭 */
+static StrLit *strs;   /* 文字列リテラルの鎖の先頭 */
 ```
 
-文字列リテラルの表 `StrLit` も、同じ形の鎖だ（B.6）。
+`LVar` も `StrLit` も、`next` でつないだ鎖にする。`locals`、`globals`、`strs` が、それぞれの鎖の先頭を指す。`LVar` は B.3〜B.5、`StrLit` は B.6 で使う。
 
-![図の読み方: 紫の箱は LVar（変数 1 個）、緑の箱は Type（型 1 個）、桃色の箱は StrLit（文字列リテラル 1 個）、小さな白い箱は codegen.c の static 変数で、● から指す先へ矢印が出る。青い枠はスタックの 8 バイト 1 枠で、左の青字は %rbp からの位置](../../images/diagrams/jp/fig-B-1.svg)
+![図の読み方: 上段は部品。紫の箱は LVar（変数 1 個）、緑の箱は Type（型 1 個）、桃色の箱は StrLit（文字列リテラル 1 個）、青い枠はスタックの 8 バイト 1 枠で、左の青字は %rbp からの位置。下段は codegen.c の static 変数 locals、globals、strs で、それぞれ LVar の鎖、LVar の鎖、StrLit の鎖の先頭を指す](../../images/diagrams/jp/fig-B-1.svg)
 
 - 箱には、その構造体のフィールドをすべて書く。● はポインタで、矢印がその指す先だ。
 - `LVar` の `type` は `Type` を指すポインタだが、B.3 と B.4 では矢印の先を描かず、`int` や `char *` のように型の名前で書く。
@@ -40,12 +50,22 @@ static LVar *globals;  /* グローバル変数の鎖の先頭 */
 
 ## B.2 型
 
-![int x、int *p、int a[5]、char c、char *s、char b[8] の Type。int は base_size 4、char は base_size 1。ポインタは is_pointer 1、配列は is_array 1 と array_size。type_size はそれぞれ 4、8、20、1、8、8](../../images/diagrams/jp/fig-B-2.svg)
+![int x、int *p、int a[5]、char c、char *s、char b[8] の Type。int は base_size 4、char は base_size 1。ポインタは is_pointer 1、配列は is_array 1 と array_size。箱の下は、その Type を type_size に渡したときの値で、それぞれ 4、8、20、1、8、8](../../images/diagrams/jp/fig-B-2.svg)
 
 `Type` は、パーサが宣言の型の部分（`int`、`char *` など）を読んだときに 1 個作る（6.1.3）。
 
 - `base_size` は、`int` か `char` かを表す。ポインタと配列では、**指す先の 1 要素** の大きさになる。`*p` や `a[i]` で読み書きする幅がこれだ。
-- 変数そのものの大きさは、`type_size` が返す。ポインタはいつも 8（アドレスだから）、配列は `base_size` × `array_size` だ。
+- 変数そのものの大きさは、`Type` のフィールドには持たない。`ast.c` の関数 `type_size` が、4 つのフィールドからそのつど計算する。ポインタはいつも 8（アドレスだから）、配列は `base_size` × `array_size` だ。図の箱の下の `type_size(t)` は、その `Type` を `t` として渡したときに返る値だ。
+
+```c
+/* ast.c */
+int type_size(Type *t) {
+    if (!t) return 8;                                     /* 型がないときの用心。tiny-c ではここには来ない */
+    if (t->is_pointer) return 8;                          /* ポインタはアドレスなので 8 */
+    if (t->is_array) return t->base_size * t->array_size; /* 配列は 1 要素 × 要素数 */
+    return t->base_size;                                  /* int は 4、char は 1 */
+}
+```
 
 ## B.3 ローカル変数
 
@@ -54,6 +74,12 @@ static LVar *globals;  /* グローバル変数の鎖の先頭 */
 ![int x = 1; の後。locals が LVar x（offset 8、type int、is_global 0、next NULL）を指す。offset 8 は、スタックフレームの -8(%rbp) の枠のこと](../../images/diagrams/jp/fig-B-3.svg)
 
 `int x = 1;` を見ると、codegen の `add_local` が `LVar` を 1 個作り、`locals` の鎖の先頭につなぐ。`offset` が 8 なら、`x` の場所は `-8(%rbp)` だ。以後、式の中に `x` が出てくるたびに、`find_var` がこの `LVar` を見つけ、`leaq -8(%rbp), %rax` でアドレスを求める（6.2.4.1）。
+
+> **Alice**: `offset` は 8 なのに、場所は `-8(%rbp)`？ マイナスはどこへ行ったの？
+>
+> **Bob**: `offset` は「%rbp から下へ何バイトか」を覚えているだけ。マイナスは使うときに付けるんだ。
+>
+> **Alice**: 地下 8 階、みたいなものね。
 
 ### B.3.2 変数 2 個
 
@@ -86,7 +112,60 @@ static LVar *globals;  /* グローバル変数の鎖の先頭 */
 
 ## B.4 ブロックスコープ（第7章）
 
-ここからは、次のプログラムを上から順に処理していく様子を、3 つの時点で見る。図の左の ▶ が、いま処理している場所だ。
+スコープは、「この名前は、どの変数のことか」を決める仕組みだ。同じ `x` と書いても、どのブロックの中で書いたかで、指す変数が変わる。次のプログラムでは、`x` を書いた 5 か所（①〜⑤）で、見つかる `x` が入れ替わっていく。
+
+```c
+int x;                    /* グローバルの x */
+int main() {
+    x = 1;                /* ① */
+    {
+        int x = 20;
+        x = x + 1;        /* ② */
+        {
+            int x = 300;
+            x = x + 1;    /* ③ */
+        }
+        x = x + 1;        /* ④ */
+    }
+    return x;             /* ⑤ 1 を返す */
+}
+```
+
+以下の図では、左の ▶ が、いま処理している行だ。右に `locals` と `globals` の鎖を描き、`x` を探して見つかる `LVar` を橙の枠で囲む。探すときは `locals` の鎖を先頭からたどり、なければ `globals` の鎖をたどる。下の箱は、そのとき codegen が `x` のアドレスとして出す命令だ。
+
+### B.4.1 ① ブロックの外
+
+![① x = 1; の時点。locals は NULL。globals → グローバルの x（is_global 1）。グローバルの x が見つかり、leaq x(%rip), %rax を出す](../../images/diagrams/jp/fig-B-8.svg)
+
+まだローカル変数は 1 つもない。`locals` が `NULL` なので、`globals` の鎖でグローバルの `x` が見つかる。
+
+### B.4.2 ② ブロックに入る
+
+![② ブロックの中の x = x + 1; の時点。locals → ブロックの x（offset 8）。ブロックの x が見つかり、leaq -8(%rbp), %rax を出す。グローバルの x はたどられない](../../images/diagrams/jp/fig-B-9.svg)
+
+`int x = 20;` で、ブロックの `x` が `locals` の鎖につく。`locals` の鎖で見つかるので、`globals` まではたどらない。グローバルの `x` は、消えたのではなく **隠れた** だけだ。
+
+### B.4.3 ③ もう 1 段内側のブロック
+
+![③ 内側のブロックの x = x + 1; の時点。locals → 内側の x（offset 16）→ ブロックの x（offset 8）。scope_top[3] はブロックの x を指す。先頭の内側の x が見つかり、leaq -16(%rbp), %rax を出す](../../images/diagrams/jp/fig-B-10.svg)
+
+内側の `{` に入るとき、そのときの鎖の先頭（ブロックの `x`）を `scope_top[3]` に覚えておく。`int x = 300;` で、内側の `x` が鎖の先頭につく。先頭から探すので内側の `x` が先に見つかり、ブロックの `x` はその後ろに隠れる。
+
+### B.4.4 ④ 内側のブロックを抜ける
+
+![④ 内側のブロックを抜けた後の x = x + 1; の時点。locals は内側の x を飛ばして、ブロックの x を直接指す。内側の x はどこからもたどれない。ブロックの x が見つかり、leaq -8(%rbp), %rax を出す](../../images/diagrams/jp/fig-B-11.svg)
+
+`}` で、`locals` を ③ で覚えておいた `scope_top[3]`（ブロックの `x`）に戻す。内側の `x` は鎖からたどれなくなり、② と同じブロックの `x` が見つかる。
+
+### B.4.5 ⑤ 外側のブロックも抜ける
+
+![⑤ return x; の時点。locals は NULL に戻り、ブロックの x はどこからもたどれない。グローバルの x が見つかり、leaq x(%rip), %rax を出す](../../images/diagrams/jp/fig-B-12.svg)
+
+外側の `}` で、`locals` はブロックに入る前の `NULL` に戻り、① と同じグローバルの `x` が見つかる。② から ④ で足したのはローカル変数の `x` なので、グローバルの `x` は 1 のままだ。このプログラムは 1 を返す。
+
+### B.4.6 兄弟ブロックが枠を使い回す
+
+スコープを抜けると `frame_size` も戻るので、並んだブロックどうしは同じ枠を使い回す。
 
 ```c
 int main() {
@@ -97,40 +176,13 @@ int main() {
 }
 ```
 
-### B.4.1 ブロックに入る
+![2 つ目のブロックの中。locals → b（offset 16）→ x。scope_top[2] が x を指す。b は、1 つ目のブロックの a と同じ -16(%rbp) の枠を使う。frame_size = 16、max_frame_size = 16](../../images/diagrams/jp/fig-B-13.svg)
 
-![1 つ目の内側のブロックの中。locals → a（offset 16）→ x（offset 8）。scope_top[2] が x を指す。フレームは x と a。frame_size = 16、max_frame_size = 16](../../images/diagrams/jp/fig-B-8.svg)
-
-`{` に入ると、`enter_scope` が、そのときの `locals`（ここでは `x`）を `scope_top` に、`frame_size`（8）を `frame_save` に退避する。添字の 2 は、関数のスコープ、本体の `{ }`、内側の `{ }` と数えて 3 段目という意味だ（7.3.4）。
-
-その後の `int a` は、ふつうどおり鎖の先頭につく。
-
-### B.4.2 ブロックを抜ける
-
-![1 つ目の内側のブロックを抜けた後。locals は a を飛ばして x を直接指す。a の LVar はどこからもたどれない。-16(%rbp) の枠は空き。frame_size = 8、max_frame_size = 16](../../images/diagrams/jp/fig-B-9.svg)
-
-`}` を抜けると、`exit_scope` が退避しておいた値を戻す。
-
-- `locals` が `x` に戻るので、`a` はもう鎖からたどれない。ブロックの外で `a` と書くと `undeclared` になる。
-- `frame_size` が 8 に戻るので、`-16(%rbp)` の枠は空きになる。
-- `max_frame_size` は戻さない。プロローグの `subq` は、この最大値で後から埋める（7.2 節）。
-
-### B.4.3 兄弟ブロックが枠を使い回す
-
-![2 つ目の内側のブロックの中。locals → b（offset 16）→ x。scope_top[2] が x を指す。b は a と同じ -16(%rbp) の枠を使う。frame_size = 16、max_frame_size = 16](../../images/diagrams/jp/fig-B-10.svg)
-
-2 つ目のブロックの `int b` は、`frame_size` 8 から数えるので、`a` と同じ `offset` 16 になる。変数は 3 個でも、フレームは 16 バイトで足りる。
-
-### B.4.4 同じ名前の変数
-
-![int x = 1; { int x = 2; return x; } で内側の x の宣言の後。locals → 内側の x（offset 16）→ 外側の x（offset 8）。scope_top[2] は外側の x を指す。find_var は内側の x を先に見つける](../../images/diagrams/jp/fig-B-11.svg)
-
-- 内側の `x` は鎖の先頭にあるので、`return x;` の `find_var` は内側の `x` を見つける。外側の `x` は隠れる。
-- `add_local` は、重複を `locals` から `scope_top[2]` の手前までしか探さない。そこまでが今のブロックで宣言した変数だ。外側の `x` は範囲の外なので、`redeclared variable` にならない（7.3.3）。
+1 つ目のブロックを抜けた時点で、`frame_size` は 8 に戻っている。2 つ目のブロックの `int b` は 8 から数えるので、`a` と同じ `offset` 16 になる。変数は 3 個でも、フレームは 16 バイトで足りる。
 
 ## B.5 `Node` と `LVar` は同じ `Type` を指す
 
-![char *p = "hi"; のとき。パーサが作る NODE_VAR_DECL の type と、codegen の add_local が作る LVar の type が、同じ Type（is_pointer 1、base_size 1）を指す。NODE_VAR_DECL の expr は NODE_STRING_LIT を指す](../../images/diagrams/jp/fig-B-12.svg)
+![char *p = "hi"; のとき。パーサが作る NODE_VAR_DECL の type と、codegen の add_local が作る LVar の type が、同じ Type（is_pointer 1、base_size 1）を指す。NODE_VAR_DECL の expr は NODE_STRING_LIT を指す](../../images/diagrams/jp/fig-B-14.svg)
 
 `Type` を作るのはパーサで、`NODE_VAR_DECL` の `type` に入れる（付録A の A.3.2）。codegen はその宣言を処理するときに、同じポインタを `LVar` の `type` にコピーする。`Type` は 1 個のまま、2 か所から指される。
 
@@ -141,30 +193,25 @@ int main() {
 | 変数 `x` | `find_var` で見つけた `LVar` の `type` |
 | 整数・文字リテラル | `int` |
 | 文字列リテラル | `char *` |
-| `&x` | `x` の `base_size` を持つポインタ |
-| `*p`、`a[i]` | `p` や `a` の `base_size` を持つ、ポインタでも配列でもない型 |
+| `&x` | `x` を指すポインタ（`x` が `int` なら `int *`） |
+| `*p`、`a[i]` | 指す先の 1 要素の型（`p` が `char *` なら `char`、`a` が `int a[5]` なら `int`） |
 | `x = …` | 左辺の型 |
 | 二項演算、関数呼び出し | `int` |
 
 ## B.6 文字列リテラルの表 `StrLit`
 
-文字列リテラルの中身は、スタックではなく `.rodata` に置く。codegen は、式の中で文字列リテラルに出会うたびに、それを `StrLit` の鎖 `strs` に登録し、ラベル番号を割り当てる。
+文字列リテラルの中身は、スタックではなく `.rodata` に置く。codegen は、式の中で文字列リテラルに出会うたびに、それを `StrLit` の鎖 `strs` に登録し、ラベル番号を割り当てる。`struct StrLit` のソースは B.1 に載せた。
 
-```c
-/* codegen.c */
-struct StrLit {
-    char *str;        /* 文字列の中身 */
-    int len;          /* バイト数（最後の \0 を含む） */
-    int label;        /* .LS0、.LS1 の番号 */
-    StrLit *next;     /* 次の StrLit。最後なら NULL */
-};
+![char *s = "hi"; char *t = "ok"; の後。strs → "ok"（len 3、label 1）→ "hi"（len 3、label 0）→ NULL。.rodata には鎖の順に .LS1 と .LS0 が並ぶ。"hi" を読む式は leaq .LS0(%rip), %rax を出す](../../images/diagrams/jp/fig-B-15.svg)
 
-static StrLit *strs;   /* 文字列リテラルの鎖の先頭 */
-```
+`char *s = "hi";` を例に、codegen が右辺の `"hi"`（`NODE_STRING_LIT`）を処理するところを追う。
 
-![char *s = "hi"; char *t = "ok"; の後。strs → "ok"（len 3、label 1）→ "hi"（len 3、label 0）→ NULL。.rodata には鎖の順に .LS1 と .LS0 が並ぶ。"hi" を読む式は leaq .LS0(%rip), %rax を出す](../../images/diagrams/jp/fig-B-13.svg)
+1. `add_string` が、`"hi"` の `StrLit` を作って `strs` の鎖の先頭につなぎ、ラベル番号 0 を返す。
+2. codegen は、その番号で `leaq .LS0(%rip), %rax` を出す。`"hi"` の値は文字列そのものではなく、文字列が置かれる場所のアドレスだ。このアドレスが `s` に入る。
+3. この時点では、`.LS0` というラベルも、`"hi"` の中身も、まだどこにも書いていない。名前だけ先に使っておけば、実際の場所はアセンブラとリンカが後で決める。
 
-- 式の場所では、`add_string` が返したラベルで `leaq .LS0(%rip), %rax` を出す。文字列の中身はまだ書かない。
+続く `char *t = "ok";` でも同じことが起き、`"ok"` はラベル番号 1（`.LS1`）になる。
+
 - 中身は、すべての関数を出し終えてから、鎖をたどって `.rodata` にまとめて書く（6.3.6）。鎖は新しいものが先頭なので、`.LS1` が `.LS0` より前に出るが、ラベルで指すので順番は関係ない。
 - 同じ文字列が 2 回出てきても、別の `StrLit` になる。まとめる処理はしていない。
 - `str` が指すのは、`NODE_STRING_LIT` の `str_val` と同じバッファだ（付録C の C.5）。

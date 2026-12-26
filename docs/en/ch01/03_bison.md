@@ -2,22 +2,22 @@
 
 ![](../../images/play-ch01-03-picnic.png)
 
-The lexer turned the source into a token stream. Next comes the **parser**.
+The lexer converted the source code into a sequence of tokens. Next is the **parser**.
 
-The parser's job is to decide whether the token stream is "grammatically valid," and at the same time assemble it into a **tree** (AST).
+The parser's job is to decide whether the token sequence is "grammatically correct", and at the same time assemble it into **the shape of a tree** (the AST).
 
-![Tokens → AST (parsing)](../../images/diagrams/en/fig-1-5.svg)
+![Token sequence → AST (parsing)](../../images/diagrams/en/fig-1-5.svg)
 
-The tool for this is **bison**. Same idea as flex: from a definition file of grammar rules and actions, it generates C source code.
+That is where **bison** comes in. In the same spirit as flex, it generates C source code from a definition file containing grammar rules and actions.
 
 ![parser.y → bison → parser.tab.c / parser.tab.h](../../images/diagrams/en/fig-1-6.svg)
 
 
-## 1.3.1 What grammar is
+## 1.3.1 What is a grammar?
 
-To understand parsing, you have to grasp the idea of a **grammar** first.
+To understand parsing, we first need to get hold of the idea of a **grammar**.
 
-A grammar is a set of rules that describes "**what counts as a valid structure**." For example, English has grammar:
+A grammar is a collection of rules describing "**what counts as a correct structure**". For example, English, a natural language, has a grammar too.
 
 ```
 sentence → subject verb object
@@ -26,18 +26,18 @@ verb     → "see" | "love" | ...
 object   → "you" | "him" | ...
 ```
 
-"`I see you` is a valid sentence (subject verb object)." "`see you I` is not." That kind of judgment is what grammar gives us.
+"`I see you` is a correct sentence (subject, verb, object in that order)". "`see you I` is not correct". ── Making judgments like these is what a grammar does.
 
-The same idea applies to programming-language grammars.
+The grammar of a programming language works on the same idea.
 
 ```
-return statement → "return" expression ";"
-expression       → integer literal
+return_stmt → "return" expr ";"
+expr        → integer_literal
 ```
 
-"`return 42;` is a valid return statement." "`return ;` is not valid in tiny-c (expression missing)." We write rules like that.
+"`return 42;` is a correct return statement". "`return ;` is not correct in tiny-c (the expression is missing)". ── We write rules like these.
 
-In bison the syntax looks like:
+In bison, this is written as follows.
 
 ```
 ret_stmt
@@ -49,15 +49,15 @@ expr
     ;
 ```
 
-The names on the left, `ret_stmt` and `expr`, are called **nonterminals** — names that expand into other things.
-The things on the right — `RETURN`, `';'`, `INT_LIT` — are **terminals** (= tokens), the things that actually flow in from the lexer.
+`ret_stmt` and `expr` on the left-hand side are called **nonterminals**, and they represent "names that expand into other things".
+`RETURN`, `';'` and `INT_LIT` on the right-hand side are **terminals** (= tokens), the things that actually flow in from the lexer.
 
-"Nonterminals can be expanded further by other rules; terminals can't be broken down any more." That distinction is key.
+"A nonterminal can be expanded further by other rules; a terminal cannot be broken down any further." ── This distinction is important.
 
 
 ## 1.3.2 The smallest example
 
-Let's look at a slightly larger example written in bison's style. Consider a parser for a tiny language where the only expressions are integer literals.
+Let's look at the smallest example in the bison style. Consider a parser for "a mini language whose only expression is an integer literal".
 
 ```
 program
@@ -73,26 +73,26 @@ expr
     ;
 ```
 
-Three rules. Said in words:
+Three rules are lined up. Putting each into words gives this.
 
-- **"A `program` consists of a `stmt`."** `program` is the start symbol — the entire source matches against `program`. We're declaring "a program is, at heart, a single statement."
-- **"A `stmt` consists of a RETURN token, an `expr`, and a `;` token in that order."** A statement has the form "`return`, some expression, semicolon," in that order.
-- **"An `expr` consists of an INT_LIT token."** An expression is just a single integer literal.
+- **"A `program` consists of a `stmt`"** ── `program` is the start symbol, and the whole source code is matched against `program`. It says that a program, when it comes down to it, is a single statement (stmt).
+- **"A `stmt` consists of a `RETURN` token, an `expr`, and a `;` token, in sequence"** ── It decides that the shape of a statement is the three things "`return`, some expression, a semicolon" lined up in this order.
+- **"An `expr` consists of an `INT_LIT` token"** ── It says that an expression is a single integer literal and nothing more.
 
-The left of `:` is "the name being defined"; the right is "what that name contains (a sequence)."
+On the left of `:` is "the name being defined", and on the right is "the contents (sequence) of that name".
 
-Rules can reference each other. The definition of `stmt` uses `expr`, and `expr` is defined as its own rule. By chaining rules through names like this we can express nested grammatical structure.
+Rules can refer to each other. `expr` appears inside the definition of `stmt`, and the definition of `expr` is written as yet another rule. By chaining rules through names like this, nested grammatical structures can be expressed.
 
-`program` is the **start symbol** — the entry point of the grammar. bison treats the left-hand side of the first rule in the file as the start symbol. It's a declaration that "the entire program can be explained by expanding from `program`."
+`program` is the **start symbol** ── the name that is the entrance to the grammar. bison regards the left-hand side of the rule at the top of the file as the start symbol. It is a declaration that "the whole program can be explained by expanding from `program`".
 
-That gives us the grammar for "a language that accepts only `return N;`." When the token stream `RETURN INT_LIT ';'` arrives, the rules `expr → INT_LIT`, `stmt → RETURN expr ';'`, and `program → stmt` apply in that order, and we can climb back up to `program`. bison decides mechanically whether such a climb is possible.
+With this, we have a grammar for "a language that accepts only `return integer;`". When the token sequence `RETURN INT_LIT ';'` comes in, the rules apply in the order `expr → INT_LIT`, `stmt → RETURN expr ';'`, `program → stmt`, and we can finally get back up to `program`. bison decides mechanically whether we "can get back up".
 
-bison reads the token stream left to right, checking against the rules. At the same time it can run an action (some C code) at the moment a rule matches. We use actions to build the AST.
+bison decides whether the token sequence follows these rules while reading it from left to right. At the same time, it can run an action (C code) at the moment a rule matches. We use actions to assemble the AST.
 
 
 ## 1.3.3 Actions and `$1`, `$2`, `$$`
 
-Write an action with `{ ... }` after the right-hand side of a rule.
+You write an action after the right-hand side of a rule, inside `{ ... }`.
 
 ```
 ret_stmt
@@ -100,9 +100,9 @@ ret_stmt
     ;
 ```
 
-This is the heart of using bison. **The moment a rule matches (when the incoming token stream fits the rule), the corresponding action's C code runs.** With the rule above, the moment the sequence "`RETURN`, `expr`, `;`" is recognized, the `{ ... }` body executes.
+This is the crux of using bison. **When a rule actually matches (= when the input token sequence fits that rule), the C code of the corresponding action runs**. For the rule above, for example, the moment the sequence "`RETURN`, `expr`, `;`" is recognized, the contents of `{ ... }` run.
 
-The grammar rule "defines a shape," and the action "says what to do when the shape is found." The two come as a pair. bison checks the shape automatically; we only have to write **"what to do once the shape is built."** In our case, we build and stitch together AST nodes. The real rules look like this:
+A grammar rule is "the thing that defines a shape", and an action is "what to do when that shape is found" ── the two come as a set. bison does the shape checking automatically for us, and we only have to write **"what to do when a shape is formed"**. In the actions, we create AST nodes and connect them. The actual rules look like this.
 
 ```
 expr
@@ -114,33 +114,33 @@ ret_stmt
     ;
 ```
 
-The values an action handles come in two flavors.
+There are two kinds of "values" that actions deal with.
 
-- **`$1`, `$2`, `$3`, ...** — the values of the elements on the right-hand side. The number is **the position** (1st, 2nd, 3rd).
-- **`$$`** — the value of the nonterminal on the left (`expr`, `ret_stmt`, etc.) itself. Whatever you assign with `$$ = ...` is what a parent rule sees (as `$2`, etc.) when it references this nonterminal.
+- **`$1`, `$2`, `$3`, ...** ── The value of each element on the right-hand side of the rule. The number stands for the **position** (1st, 2nd, 3rd).
+- **`$$`** ── The value of the left-hand-side nonterminal itself (`expr`, `ret_stmt`, and so on). The value set by `$$ = ...` in an action is pulled out when a higher rule refers to this nonterminal (as `$2` and so on).
 
-The `expr` rule: the right-hand side has just one element, `INT_LIT`. `$1` is its value (the integer `42`). We pass it to `new_int_lit` to build a leaf node and store it in `$$`. Now `expr` is a rule that returns `Node *`.
+The `expr` rule: the right-hand side is just one `INT_LIT`. `$1` is the value of that `INT_LIT` (the integer `42`). We pass it to `new_int_lit` to make a leaf node, and put it into `$$`. This makes `expr` a rule that returns a `Node *`.
 
-A subtle point: "the value of `$1` is `42`." On the flex side we wrote `[0-9]+ { yylval.int_val = atoi(yytext); return INT_LIT; }`. The `INT_LIT` in `return INT_LIT;` internally expands to a token number (say, the integer 260), and that's what tells bison "the next token is INT_LIT." **What goes into `$1` is not that 260, but the value (`42`) that was stashed in `yylval.int_val` just before.** "The value of a token" and "the number identifying the kind of token" are different things — we'll see exactly how `$1`'s type and content are determined in the next section (`%union` / `%token`).
+Here, "the value of `$1` is `42`" is a little confusing. On the flex side we wrote `[0-9]+ { yylval.int_val = atoi(yytext); return INT_LIT; }`. The `INT_LIT` in `return INT_LIT;` is internally expanded to a token number (an integer like 260, for example), and that tells bison "what the next token is". **What goes into `$1` is not this 260 but the value put into `yylval.int_val` just before (that is, `42`).** "The value of a token" and "the number representing the kind of token" are different things ── we'll see the detailed mechanism of how the type and contents of `$1` are decided in 1.3.4 (`%union` / `%token`).
 
-The `ret_stmt` rule: the right-hand side has three elements `RETURN`, `expr`, `;`, corresponding to `$1`, `$2`, `$3`. `$2` is the `expr` — the node that the rule above stored in `$$`. We wrap it with `new_return` to build a return-statement node.
+The `ret_stmt` rule: the right-hand side has three elements, `RETURN`, `expr`, `;`, and `$1` `$2` `$3` correspond to each of them. `$2` is `expr` ── the node that the rule above, `expr: INT_LIT {$$=new_int_lit($1);};`, put into `$$`. We wrap it with `new_return` to make a return statement node.
 
-Each match builds a small node, which then becomes an argument to a larger rule's match, and eventually a whole tree comes together. The picture is "growing the tree from leaves toward the root."
+Each time a rule matches, a small node is assembled, which becomes an argument to a rule further up, and in the end the whole tree is complete. Picture building it up from the leaves of the tree toward the root.
 
-> **Alice**: `$$ = new_return($2);` ...dollar signs everywhere. Is somebody getting paid?
+> **Alice**: `$$ = new_return($2);` ...Dollar signs everywhere. Am I getting paid?
 >
-> **Bob**: `$2` is the second piece on the right-hand side, and `$$` is the value this rule returns. Not a single cent changes hands.
+> **Bob**: `$2` is the second part on the right-hand side, and `$$` is the value this rule returns. Not a single cent changes hands.
 >
 > **Alice**: Aw, what a letdown.
 
 
-## 1.3.4 `%union`, `%token`, `%type` — telling bison the types
+## 1.3.4 `%union`, `%token`, `%type` ── telling bison the types of values
 
-bison's rules deal with values (`$1`, `$$`), but we need to tell bison what type those values have. "This `$2` is `Node *`," and so on.
+bison rules deal with values (`$1`, `$$`), but we have to tell bison the types of those values. "This `$2` is a `Node *`, okay?"
 
 There are three mechanisms for that.
 
-### `%union` lists all the types
+### List all the types with `%union`
 
 ```
 %union {
@@ -151,9 +151,9 @@ There are three mechanisms for that.
 }
 ```
 
-This declares "the value types in this parser are: integer, string, node, or node list." Behind the scenes, a `union` is defined, and that's also the type of `yylval`.
+This declares that "the type of a value used in this parser is either an integer, a string, a node, or a node list". In practice a union is defined, and `yylval` gets this type as well.
 
-### `%token <field> NAME` gives a type to a token
+### Tell bison a token's type with `%token <field> NAME`
 
 ```
 %token <int_val> INT_LIT
@@ -161,26 +161,28 @@ This declares "the value types in this parser are: integer, string, node, or nod
 %token INT RETURN
 ```
 
-- The value of an `INT_LIT` token is the `int_val` field (i.e. `int`).
-- The value of an `IDENT` token is the `name` field (i.e. `char *`).
-- `INT` and `RETURN` carry no value.
+- The value of an `INT_LIT` token is the `int_val` field (that is, `int`)
+- The value of an `IDENT` token is the `name` field (that is, `char *`)
+- `INT` and `RETURN` carry no value
 
-`%token <int_val> INT_LIT` is the declaration that tells bison "the value of an `INT_LIT` token comes from `yylval.int_val`." That lines up with what we wrote on the flex side: `yylval.int_val = atoi(yytext);`.
+`%token <int_val> INT_LIT` is a declaration that tells bison "take the value of an `INT_LIT` token from `yylval.int_val`". It fits with what we wrote on the flex side, `yylval.int_val = atoi(yytext);`.
 
-### `%type <field> RULE` gives a type to a nonterminal
+### Tell bison a nonterminal's type with `%type <field> RULE`
 
 ```
 %type <node> func_def stmt expr
 %type <list> stmts
 ```
 
-- The result of the `func_def`, `stmt`, and `expr` rules is the `node` field (`Node *`).
-- The result of the `stmts` rule is the `list` field (`NodeList *`).
+- The results of the `func_def`, `stmt` and `expr` rules are the `node` field (`Node *`)
+- The result of the `stmts` rule is the `list` field (`NodeList *`)
 
-With these declarations in place, bison treats the `$1`s and `$$`s in your actions as the correct type.
+With these declarations, bison treats `$1` and `$$` in actions as the correct types.
+
+Where the values of `$1` and `$$` are placed and how they are handed over is summarized with figures in [Appendix C](../appendix/c_union.md) (the final form through Chapter 7).
 
 
-## 1.3.5 The full parser.y for Chapter 1
+## 1.3.5 The whole parser.y for Chapter 1
 
 ```c
 %{
@@ -235,10 +237,10 @@ expr
 %%
 ```
 
-Sections are divided by `%%` — the same convention as flex.
+The sections are divided by `%%`, the same as in flex.
 
 
-## 1.3.6 Section by section
+## 1.3.6 Reading it one section at a time
 
 ### Section 1 (C code at the top)
 
@@ -255,18 +257,18 @@ Node *program;  /* parser result */
 %}
 ```
 
-- `#include "ast.h"` makes the AST node types and `new_xxx` constructors available.
-- `yylex` is the function flex generates (returns the next token). The `extern` declaration tells the compiler "it lives in another file."
-- `yyerror` is the function bison calls on a syntax error. We define it. For now it just prints an error and exits.
-- `Node *program` is the global where the parse result lands. `main` reads it.
+- `#include "ast.h"` makes the AST node types and the `new_xxx` constructors available.
+- `yylex` is the function flex generates (it returns the next token). The `extern` declaration says "it is in another file".
+- `yyerror` is the function bison calls on a syntax error. We define it. For now it just prints an error message and exits.
+- `Node *program` is a global variable that holds the result of parsing. It is accessed from the `main` function.
 
 ### Declaration section (`%union`, `%token`, `%type`)
 
-As covered above — the section that tells bison the type information.
+As explained in 1.3.4. This is the section that tells bison the type information.
 
 ### Section 2 (grammar rules)
 
-Let's go through them in order.
+Let's look at them in order.
 
 ```
 program
@@ -274,9 +276,9 @@ program
     ;
 ```
 
-"**A program consists of a single function definition.**" The node (`Node *`) returned by the `func_def` rule is stored in the global variable `program`. That is the compiler's final result.
+"**A program consists of one function definition**". The node (`Node *`) returned by the `func_def` rule is saved in the global variable `program`. This is the compiler's final result.
 
-We don't set `$$` here — but nothing reads the result of the `program` rule, so that's fine.
+`$$` is not set, but nobody uses the result of the `program` rule, so that's fine.
 
 ```
 func_def
@@ -285,13 +287,13 @@ func_def
     ;
 ```
 
-"**A function definition has the form `int name ( ) { statements }`.**"
+"**A function definition has the form `int name ( ) { sequence of statements }`**".
 
 - `$1` is `INT` (no value)
-- `$2` is the value of `IDENT`, i.e. the function name as a string (`char *`, e.g. `"main"`)
-- `$6` is the result of `stmts`, i.e. the statement list (`NodeList *`)
+- `$2` is the value of `IDENT`, that is, the function name string (`char *`, for example `"main"`)
+- `$6` is the result of `stmts`, that is, the list of statements (`NodeList *`)
 
-`new_block($6)` wraps the statement list in a block node, and `new_func_def($2, ...)` wraps that into a function-definition node.
+`new_block($6)` wraps the list of statements in a block node, and `new_func_def($2, ...)` turns it into a function definition node.
 
 ```
 stmts
@@ -300,18 +302,18 @@ stmts
     ;
 ```
 
-"**A statement list is either empty, or a single statement followed by another statement list.**" This is the **recursive** definition of "list of statements."
+"**A sequence of statements is either empty, or one statement followed by a sequence of statements**" ── this is the definition of "a sequence of statements" by **recursion**.
 
-`|` means "or," presenting two alternatives.
+`|` means "or", and it lines up two alternatives.
 
 - When empty: `$$` is NULL.
-- When a statement is followed by another statement list: `new_node_list($1, $2)` builds a list whose head is this statement and whose tail is the rest.
+- When a statement is followed by another "sequence of statements": `new_node_list($1, $2)` makes a list with "this statement at the head, the rest of the sequence behind it".
 
-For example, when there's exactly one statement, the inner `stmts` first matches the empty rule and becomes `NULL`, and then `new_node_list($1, NULL)` is built — "a list with just this one statement."
+For example, when there is exactly one statement (`stmt`), first `stmts` matches the empty rule and becomes `NULL`, and then `new_node_list($1, NULL)` ── "a list (`stmts`) of just this statement" ── is made.
 
-> **Aside: right vs. left recursion**
+> **Aside: right recursion and left recursion**
 >
-> The rule above is called **right recursion** (`stmts : stmt stmts`) — the recursion is on the right side of the right-hand side. There's another style, **left recursion** (`stmts : stmts stmt`), and bison prefers left recursion for memory efficiency (the internal parse stack stays shallow). But left recursion builds lists **in reverse**, so we'd need to flip them afterward. tiny-c only deals with small programs, so the memory difference is effectively zero. We choose **right recursion** for the simpler code.
+> The rule above is called **right recursion** (`stmts : stmt stmts`) ── the form where the recursion is on the right side of the rule's right-hand side. There is also a way of writing it called **left recursion**, putting the recursion on the left side as in `stmts : stmts stmt`, and in bison left recursion is preferred for memory efficiency (the internal stack stays shallow during parsing). But with left recursion the list gets built in **reverse order**, so a reversal step is needed afterward. tiny-c only handles small programs, so the difference in memory efficiency is practically zero. We choose code simplicity and adopt **right recursion**.
 
 ```
 stmt
@@ -319,7 +321,7 @@ stmt
     ;
 ```
 
-"**A statement has the form `return expr;`.**" `$2` is the expression node. `new_return` builds a return-statement node. The current grammar has no other statement kinds, but later chapters add `if`, `while`, variable declarations, blocks, assignment expressions, and so on.
+"**A statement has the form `return expr;`**". `$2` is the expression node. `new_return` makes a return statement node. The current grammar has no other kinds of statements, but in later chapters `if`, `while`, variable declarations, blocks, assignment expressions and more will be added.
 
 ```
 expr
@@ -327,38 +329,38 @@ expr
     ;
 ```
 
-"**An expression is just an integer literal.**" `$1` is the value of the INT_LIT token (`int`). `new_int_lit` builds an integer-literal node.
+"**An expression is only an integer literal**". `$1` is the value of the INT_LIT token (`int`). `new_int_lit` makes an integer literal node.
 
-## 1.3.7 Walking through a parse
+## 1.3.7 Following a parse
 
-Let's trace what happens when the token stream for `int main() { return 42; }` flows through this parser.
+Let's follow how the token sequence of the input `int main() { return 42; }` passes through this parser.
 
-Token stream:
+Token sequence:
 
 ```
 INT  IDENT(main)  '('  ')'  '{'  RETURN  INT_LIT(42)  ';'  '}'
 ```
 
-bison reads tokens left to right, and as rules match, it builds the tree **in reverse** (leaves to root). This is called **bottom-up parsing**.
+bison reads tokens from left to right, and when a rule matches, it builds the tree **in reverse** (from the leaves to the root). This is called "**bottom-up parsing**".
 
-Step by step:
+Let's go step by step.
 
-1. **Read `INT_LIT(42)`** → matches the rule `expr : INT_LIT`. Build a node with `new_int_lit(42)` and make it the result (`$$`) of `expr`.
+1. **Read `INT_LIT(42)`** → matches the rule `expr : INT_LIT`. `new_int_lit(42)` makes a node, which becomes the result of `expr` (`$$`).
    ![The INT_LIT token becomes a node](../../images/diagrams/en/fig-1-7.svg)
 
-2. **`RETURN expr ';'` — all three elements present** → matches `stmt : RETURN expr ';'`. Build a return node with `new_return(...)`.
-   ![The RETURN node is built](../../images/diagrams/en/fig-1-8.svg)
+2. **The three elements `RETURN expr ';'` are all there** → matches the rule `stmt : RETURN expr ';'`. `new_return(...)` makes a return statement node.
+   ![The RETURN node is made](../../images/diagrams/en/fig-1-8.svg)
 
-3. **`stmt stmts` is complete** (one `stmt`, and the trailing `stmts` is empty) → matches `stmts : stmt stmts`. Build a 1-element list with `new_node_list(stmt, NULL)`.
+3. **`stmt stmts` is all there** (one `stmt`, and the `stmts` after it is empty) → matches the rule `stmts : stmt stmts`. `new_node_list(stmt, NULL)` makes a list of one statement.
 
-4. **`INT IDENT '(' ')' '{' stmts '}'` — all seven elements present** → matches `func_def : ...`. Build a block node with `new_block(stmts)`, then a function-definition node with `new_func_def("main", block)`.
-   ![The finished tree](../../images/diagrams/en/fig-1-9.svg)
+4. **The seven elements `INT IDENT '(' ')' '{' stmts '}'` are all there** → matches the rule `func_def : ...`. `new_block(stmts)` makes a block node, and `new_func_def("main", block)` makes a function definition node.
+   ![The completed tree](../../images/diagrams/en/fig-1-9.svg)
 
-5. **`func_def` is complete** → matches `program : func_def`. Assigned to the global `program`.
+5. **`func_def` is complete** → matches the rule `program : func_def`. Assigned to the global variable `program`.
 
-The AST is complete; from `program` we can reach the whole tree.
+With this the AST is complete, and the whole tree can be accessed from `program`.
 
-Displayed with `--dump-ast`, it looks like what we saw earlier:
+Displaying it with `--dump-ast` gives the shape we saw earlier:
 
 ```
 FUNC_DEF main
@@ -367,39 +369,39 @@ FUNC_DEF main
       INT_LIT 42
 ```
 
-A nice consequence of bottom-up parsing: the action for each rule runs when "the child nodes are already in place." By the time `stmt : RETURN expr ';'` fires, the `expr` has already been parsed and a node has been built. That's why `new_return($2)` reads naturally.
+The advantage of bottom-up parsing is that each rule's action runs "with the child nodes already in place". When `stmt : RETURN expr ';'` runs, `expr` has already been evaluated and its node exists. That is why `new_return($2)` can be written so naturally.
 
 
 ## 1.3.8 The code bison generates
 
-Running `parser.y` through bison produces two files:
+Running `parser.y` through bison generates two files.
 
 ```bash
 $ bison -d -o parser.tab.c parser.y
 ```
 
-- **`parser.tab.c`**: the C source for the parser itself, containing a function `yyparse()`.
-- **`parser.tab.h`**: a header containing `#define`s for the token names (INT, RETURN, INT_LIT, ...) and the type definition of `yylval` (generated from `%union`). flex's `lexer.l` includes this so the lexer and parser share token names and `yylval`'s type.
+- **`parser.tab.c`**: the C source of the parser itself. It contains a function called `yyparse()`.
+- **`parser.tab.h`**: a header containing `#define`s for the token names (INT, RETURN, INT_LIT, ...) and the type definition of `yylval` (generated from `%union`). By including this in flex's `lexer.l`, the token names and the type of `yylval` can be shared.
 
-The `-d` option is the key to generating the header. Forget it and `parser.tab.h` won't be produced, and the flex side will fail to build.
+The `-d` option is the key to generating the header. If you forget it, `parser.tab.h` is not generated, and you get a build error on the flex side.
 
-When `yyparse()` runs, it calls `yylex()` internally to consume tokens, firing actions whenever a rule matches. By the end, the global variable `program` holds the AST.
+When you call `yyparse()`, it consumes tokens while calling flex's `yylex()` internally, and runs an action each time a rule matches. At the end, the AST is ready in the global variable `program`.
 
 
-## 1.3.9 flex and bison working together
+## 1.3.9 How flex and bison work together
 
 ![Input file → yyin → yylex → yyparse → program](../../images/diagrams/en/fig-1-10.svg)
 
-In `main.c` we only do three things:
+There are only three things to do in `main.c`:
 
-1. Set `yyin` to the input file
+1. Set the input file in `yyin`
 2. Call `yyparse()`
-3. Use the AST via `program`
+3. Take the AST out of `program` and use it
 
 
 ## Next
 
-In the next section (`04_ast.md`) we look at the tree itself — the implementation (`ast.h` and `ast.c`) — starting from the design intent.
+In the next section, 1.4, we look at the implementation of the tree itself that we built here (`ast.h` and `ast.c`), starting from the design intent.
 
 ---
 

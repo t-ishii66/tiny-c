@@ -266,24 +266,24 @@ $ ./tinyc test.c > test.s && gcc -o test test.s && ./test; echo $?
 5.4.5 で追った `f(1) + f(2)` の生成アセンブリを実物で見る。
 
 ```
-; f(2) を計算
-movl $2, %eax            ; arg = 2
-pushq %rax               ; so=1
-popq %rdi                ; so=0
+# f(2) を計算
+movl $2, %eax            # arg = 2
+pushq %rax               # so=1
+popq %rdi                # so=0
 movl $0, %eax
-call f                   ; ★ so=0 (16-aligned), パディング不要
-pushq %rax               ; f(2) の結果を保存, so=1
+call f                   # ★ so=0 (16-aligned), パディング不要
+pushq %rax               # f(2) の結果を保存, so=1
 
-; f(1) を計算する番
-subq $8, %rsp            ; ★★ パディング！ so=1 (奇数) → so=2 にしてアライン
-movl $1, %eax            ; arg = 1
-pushq %rax               ; so=3
-popq %rdi                ; so=2
+# f(1) を計算する番
+subq $8, %rsp            # ★★ パディング！ so=1 (奇数) → so=2 にしてアライン
+movl $1, %eax            # arg = 1
+pushq %rax               # so=3
+popq %rdi                # so=2
 movl $0, %eax
-call f                   ; ★ so=2 (16-aligned), OK
-addq $8, %rsp            ; パディング解除, so=1
-popq %rcx                ; f(2) を取り戻す, so=0
-addl %ecx, %eax          ; eax = f(1) + f(2)
+call f                   # ★ so=2 (16-aligned), OK
+addq $8, %rsp            # パディング解除, so=1
+popq %rcx                # f(2) を取り戻す, so=0
+addl %ecx, %eax          # eax = f(1) + f(2)
 ```
 
 最初の `call f` (= `f(2)`) の時点では `stack_offset = 0` で偶数 → 何もパディングしない。

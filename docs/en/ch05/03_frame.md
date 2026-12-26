@@ -2,64 +2,64 @@
 
 ![](../../images/play-ch05-03-rain-origami.png)
 
-To meet the ABI's alignment rule, we replace ch04's lazy frame allocation with a **pre-pass**.
+To satisfy the ABI's alignment rule, we change the lazy frame allocation used up to Chapter 4 into **reserving in advance (pre-pass)**.
 
-## 5.3.1 The ch04 scheme and its problem
+## 5.3.1 The approach up to Chapter 4 and its problem
 
-In ch03 and ch04, we emitted `subq $8, %rsp` inline for each variable declaration.
+In Chapters 3 and 4, we emitted `subq $8, %rsp` on the spot for each variable declaration.
 
 ```c
 int x = 1;     /* subq $8, %rsp; movl $1, %eax; movl %eax, -8(%rbp) */
 int y = 2;     /* subq $8, %rsp; movl $2, %eax; movl %eax, -16(%rbp) */
 ```
 
-That moves `%rsp` 8 bytes per variable. One variable: 8-misaligned. Two: 16-aligned. Three: 8-misaligned again — alignment shifts back and forth.
+With this, `%rsp` moves by 8 for each variable. With 1 variable it's 8-misaligned, with 2 it's 16-aligned, with 3 it's 8-misaligned... the alignment state keeps changing.
 
-That was fine through ch04. Why? **We never made a `call`.** Without `call`, the 16-aligned constraint on `%rsp` doesn't bite.
+Up to Chapter 4 this worked. Because **we made no calls**. As long as there are no calls, the 16-alignment constraint on `%rsp` isn't a problem.
 
-ch05 introduces `call`. Before every `call`, `%rsp` must be 16-aligned. **We can't tell in advance when a call will appear** (mid-declaration, inside nested ifs, during recursion, etc.). The lazy scheme is out.
+Chapter 5 brings in calls. `%rsp` must always be 16-aligned before a call. **You can't know in advance when a call will come** (in the middle of variable declarations, inside a nested if, in the middle of recursion, all sorts of places). So the lazy approach won't do.
 
-## 5.3.2 The fix — pre-pass allocation
+## 5.3.2 The solution — reserving in advance
 
-Survey the whole function: count **how many locals and parameters it has**, and allocate the total once with `subq`.
+We look over the whole function, count **how many local variables and parameters there are**, and reserve their total with a single `subq`.
 
 ```
-Prologue:
+prologue:
   pushq %rbp
   movq %rsp, %rbp
-  subq $aligned_frame_size, %rsp     # ← multiple of 16!
+  subq $aligned_frame_size, %rsp     # ← a multiple of 16!
 ```
 
-`aligned_frame_size` is the total variable size rounded up to a multiple of 16. With this:
+`aligned_frame_size` is the total size of the variables rounded up to a multiple of 16. With this:
 
 - After `pushq %rbp`: 16-aligned
-- After `subq $aligned_frame_size, %rsp`: 16-aligned (we subtracted a multiple of 16)
-- Right after entering the body: 16-aligned ✓
+- After `subq $aligned_frame_size, %rsp`: 16-aligned (the amount subtracted is also a multiple of 16)
+- Right after entering the function body: 16-aligned ✓
 
-Each `var_decl` **no longer emits a `subq`** — the location is already allocated. It just evaluates the initializer and writes the value into the variable's slot via `movl` (e.g., `int x = 5;` becomes `movl $5, %eax; movl %eax, -8(%rbp)`).
+Each `var_decl` **doesn't need to emit a `subq`** ── the place is already reserved. All it does is evaluate the initializer and write the value into the variable's slot with `movl` (for example, `int x = 5;` is just `movl $5, %eax; movl %eax, -8(%rbp)`).
 
-## 5.3.3 Two-phase codegen — use a pre-pass to learn the structure
+## 5.3.3 Two-phase codegen — understanding the structure in a pre-pass
 
-To pre-allocate, we need to know "how many variables" before entering the body. We can find out by **walking the AST once**.
+To reserve in advance, we need to know "how many variables there are" before entering the function body. We can find this out by **walking the AST once**.
 
-In implementation, we split it into two phases.
+The implementation splits this into two stages.
 
 > **Alice**: We read the function twice? What a pain.
 >
-> **Bob**: The first pass counts the variables, the second emits the code. You read a recipe once before cooking to see how many pots you'll need, right?
+> **Bob**: The first time counts the variables, the second time emits the code. With a recipe, you read it through once before cooking to see how many pots you'll need, right?
 >
-> **Alice**: I never read recipes to the end. That's why my cooking always fails.
+> **Alice**: I never read a recipe to the end before I start cooking. Which is why it always goes wrong.
 
-### Phase 1: collect names (`collect_locals`)
+### Phase 1: Collecting the names (collect_locals)
 
-Register the function's parameters and every `var_decl` in the body in the symbol table. **Emit no code.** Just assign each variable an offset.
+We register the function's parameters and the names of all `var_decl`s in the body in the symbol table. It **outputs no code at all**. It just assigns an offset to each variable.
 
 ```c
 static void collect_locals(Node *node) {
     if (!node) return;
     switch (node->kind) {
     case NODE_VAR_DECL:
-        add_local(node->name);    /* register in the symbol table, assign offset */
+        add_local(node->name);    /* register in the symbol table, assign an offset */
         break;
     case NODE_BLOCK:
         for (NodeList *l = node->stmts; l; l = l->next)
@@ -73,18 +73,18 @@ static void collect_locals(Node *node) {
         collect_locals(node->body);
         break;
     default:
-        break;     /* expressions etc. don't contain local declarations */
+        break;     /* expressions and others contain no local declarations */
     }
 }
 ```
 
-We recurse into the children of `NODE_BLOCK`, `NODE_IF`, and `NODE_WHILE`. Every `var_decl` in the function — **wherever it sits** — gets collected.
+It walks recursively, including the children of `NODE_BLOCK`, `NODE_IF`, and `NODE_WHILE`. It collects every `var_decl` in the same function, **no matter where it is**.
 
-`add_local` itself is the ch03 function: append an entry to the symbol-table linked list. As it does so, it **bumps the global `frame_size` by 8**, so by the end of the walk `frame_size` is the total local-region size for this function.
+`add_local` itself, as in Chapter 3, adds an entry to the symbol table (a linked list). At the same time it **increases the global variable `frame_size` by 8**, so by the time the walk finishes, `frame_size` shows the total size of this function's local area.
 
-### Phase 2: emit code (`gen_func`)
+### Phase 2: Emitting the code (gen_func)
 
-With the symbol table and frame size ready, emit the prologue and the body.
+Once the symbol table and the frame size are ready, we emit the prologue and generate the body.
 
 ```c
 static void gen_func(Node *fn) {
@@ -107,7 +107,7 @@ static void gen_func(Node *fn) {
     if (aligned > 0)
         fprintf(out, "  subq $%d, %%rsp\n", aligned);
 
-    /* spill parameters into stack slots */
+    /* spill parameters into their stack slots */
     int i = 0;
     for (NodeList *l = fn->params; l; l = l->next) {
         int off = find_local(l->node->name);
@@ -118,68 +118,68 @@ static void gen_func(Node *fn) {
     /* Phase 3: body */
     gen_stmt(fn->body);
 
-    /* implicit return 0 (in case of fall-through) */
+    /* implicit return 0 (guards against falling off the end) */
     fprintf(out, "  movl $0, %%eax\n");
     fprintf(out, "  leave\n");
     fprintf(out, "  ret\n");
 }
 ```
 
-The rounding expression `(frame_size + 15) & ~15` is the standard trick for rounding to a multiple of 16. `& ~15` zeros the low 4 bits.
+The round-up expression `(frame_size + 15) & ~15` is a common technique for rounding `frame_size` to a multiple of 16. `& ~15` sets the lower 4 bits to 0.
 
 Notes:
 
-- `arg_regs32` is an array of the 32-bit argument-passing registers: `{"%edi", "%esi", "%edx", "%ecx", "%r8d", "%r9d"}` (definition in the full `codegen.c` shown in `05_build.md`). For the i-th argument, look it up as `arg_regs32[i]`.
-- The symbol-table linked list `locals` is never explicitly freed. The `locals = NULL` at the top of `gen_func` simply drops the reference to the previous function's table; the underlying nodes are reclaimed by the OS at process exit. The stack region the generated code uses is automatically freed by `leave` in the epilogue.
+- `arg_regs32` is an array listing the 32-bit versions of the argument-passing registers, `{"%edi", "%esi", "%edx", "%ecx", "%r8d", "%r9d"}` (its definition is in the whole codegen.c in Section 5.5). The `i`-th argument is taken out with `arg_regs32[i]`.
+- The symbol table's linked list `locals` is not freed explicitly. `locals = NULL` at the top of `gen_func` drops the reference to the previous function's table, and the nodes themselves are reclaimed by the OS when the process exits. The stack area on the generated code's side is freed automatically by the epilogue's `leave`.
 
 ### Codegen for NODE_VAR_DECL
 
-With pre-pass allocation, the `var_decl` handler **only writes the value**. No `subq`.
+Thanks to reserving in advance, handling a var_decl becomes **just writing the value**. No `subq` is emitted.
 
 ```c
 case NODE_VAR_DECL: {
-    int off = find_local(node->name);   /* changed: ch03 used add_local + subq $8 */
+    int off = find_local(node->name);   /* changed: Chapter 3 had add_local + subq $8 */
     gen_expr(node->expr);
     fprintf(out, "  movl %%eax, -%d(%%rbp)\n", off);
     return;
 }
 ```
 
-We use `find_local`, not `add_local`. Phase 1 already registered every variable, so **redeclaration can't happen by accident**, and the local region was **already allocated** by the prologue's `subq`.
+We use `find_local`, not `add_local`. All variables were registered in Phase 1, so it is **designed so that duplicate names don't occur**, and the local area has **already been reserved** by the `subq` in the prologue.
 
-## 5.3.4 Parameter spill
+## 5.3.4 Spilling parameters
 
-Argument-passing registers carry the values **`%rdi, %rsi, ...`** the instant the function body begins. But these are caller-saved — calling another function inside the body **destroys** them.
+Arguments passed in registers sit in **`%rdi, %rsi, ...`** the moment we enter the function body. But these are caller-saved registers ── if the function body calls another function, they **get clobbered**.
 
-So, at the start of the function, we **copy parameter values into stack slots**. This is called **spilling**.
+So at the start of the function, we **copy the parameter values into stack slots**. This is called **spilling**.
 
 ```
-movl %edi, -8(%rbp)      # save the 1st argument into the slot at -8(%rbp)
-movl %esi, -16(%rbp)     # save the 2nd into -16(%rbp)
+movl %edi, -8(%rbp)      # save the 1st argument in the -8(%rbp) slot
+movl %esi, -16(%rbp)     # the 2nd argument to -16(%rbp)
 ...
 ```
 
-From there on, the function body accesses parameters **just like local variables** — from `-8(%rbp)`, etc. We never worry about `%edi` and friends. Even if a recursive call clobbers them, our slot copies are safe.
+From then on, the function body accesses arguments **just like local variables**, from `-8(%rbp)` and so on. You don't need to worry about registers like `%edi` themselves. Even if a recursive call overwrites them, these slots are safe.
 
-In the symbol table, parameters are registered as ordinary `LVar`s. At codegen time, seeing `IDENT a` triggers `find_local("a")` → offset (say `8`) → `movl -8(%rbp), %eax` — exactly the same as any local variable.
+In the symbol table, parameters are also registered as ordinary `LVar`s. When code generation sees `IDENT a`, it gets the offset (say, `8`) with `find_local("a")` and loads it like `movl -8(%rbp), %eax` ── exactly the same treatment as an ordinary local variable.
 
 ## 5.3.5 Frame layout
 
-The frame layout for a function like `int fact(int n) { ... uses other variables and calls ... }`:
+The frame layout of a function `int fact(int n) { ... other variables and calls inside ... }` looks like this.
 
-![Frame with the parameter spill and padding](../../images/diagrams/en/fig-5-1.svg)
+![A frame including the parameter spill and padding](../../images/diagrams/en/fig-5-1.svg)
 
-`fact`'s frame has just `n`, 8 bytes; we round up to a multiple of 16 (one slot stays unused for alignment) and allocate 16 bytes.
+The frame size of `fact` is 8 bytes for the single `n`, but it is rounded up to a multiple of 16 (for alignment; one slot goes unused) and 16 bytes are reserved.
 
-A function with zero locals and zero parameters (e.g. `int main() { return fact(5); }`) has `frame_size = 0` and `aligned = 0`, i.e., **no `subq` emitted at all**. The prologue is just `pushq %rbp; movq %rsp, %rbp`.
+For a function with 0 local variables and 0 parameters (`int main() { return fact(5); }`), `frame_size = 0` and `aligned = 0`, meaning **no** `subq` is emitted. The prologue is just `pushq %rbp; movq %rsp, %rbp`.
 
-## 5.3.6 The limits of "don't reuse variables"
+## 5.3.6 The limit of "not reusing variables"
 
-This pre-allocation scheme still uses ch03's flat symbol table, so at ch05, redeclaring `int y = ...;` in a different block is an error. **ch07 introduces block scope**, where the same name can be declared in different blocks (we save `locals`' head on scope entry and roll it back on exit; sibling blocks reuse stack slots because `frame_size` is also saved/restored).
+This reserve-in-advance approach sticks with a flat symbol table, as in Chapter 3, so as of Chapter 5, redeclaring a same-named `int y = ...;` in a different block is an error. **When block scope is introduced in Chapter 7**, same-named declarations in different blocks become allowed (the approach saves the head of the `locals` linked list on entering a scope and rolls it back on leaving. In sibling blocks, slots are reused by also saving and restoring `frame_size`).
 
 ## Next
 
-In the next section (`04_call.md`) we look at the **caller's** codegen. Set up arguments, keep alignment, `call` — introducing the alignment-tracking variable `stack_offset`.
+In the next Section 5.4, we look at codegen on the **calling side**. Set up the arguments, keep the alignment, and `call` ── we introduce an alignment-tracking variable called `stack_offset`.
 
 ---
 
