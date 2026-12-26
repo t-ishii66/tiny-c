@@ -1,27 +1,27 @@
-# 03 — Global variables and string literals
+# 6.3 Global variables and string literals
 
 ![](../../images/play-ch06-03-water-play.png)
 
-Through ch05, all data lived **on the stack**: local variables in a function's frame, push/pop intermediates. ch06 is the first time we put data **off the stack** — globals in `.bss` and string literals in `.rodata`.
+Up to Chapter 5, all data was **on the stack**: local variables inside a function's frame, and temporary values from push/pop. In Chapter 6, for the first time, we put data **outside the stack** — global variables in `.bss`, and string literals in `.rodata`.
 
-## 1. A few ELF sections
+## 6.3.1 A few ELF sections
 
-An x86-64 Linux executable (ELF) is divided into **sections**. The ones the tiny-c output uses:
+An executable on x86-64 Linux (ELF format) is divided into several **sections**. The ones used in the assembly that tiny-c outputs are the following:
 
 | Section | Use | Properties |
 |----------|------|------|
 | `.text`     | function bodies (executable code) | readable + executable |
-| `.bss`      | zero-initialized data | readable/writable; no bytes stored in the file (the loader zeros it) |
-| `.rodata`   | read-only data (constants) | read-only, not executable |
-| `.data`     | initialized data | readable/writable (tiny-c doesn't use this) |
+| `.bss`      | zero-initialized data | readable and writable, no bytes are written to the file (filled with zeros at load time)|
+| `.rodata`   | read-only data (constants) | read only, not executable |
+| `.data`     | initialized data | readable and writable (not used in tiny-c)|
 
-So far we've only used `.text`. ch06 brings in the other two.
+Until now there was only `.text`. In Chapter 6 the remaining two appear as well.
 
-## 2. Global variables: `.bss`
+## 6.3.2 Global variables: `.bss`
 
-Globals like `int g;` come **without an initializer** in tiny-c — they're zero-initialized, exactly what `.bss` is for.
+In tiny-c, global variables such as `int g;` have **no initializer** — they are zero-initialized. That is exactly what `.bss` is for.
 
-Sample assembly:
+Example assembly output:
 
 ```asm
   .bss
@@ -34,27 +34,27 @@ arr:
   .zero 40
 ```
 
-- `.bss` switches sections.
-- `.globl g` exposes the name to the linker.
-- `g:` is a **label** (a name at that location).
-- `.zero 4` reserves 4 bytes of zero (in the ELF file, only the size is recorded, not the actual bytes).
+- `.bss` switches the section.
+- `.globl g` makes it externally visible (visible to the linker).
+- `g:` is a **label** (it gives a name to that position).
+- `.zero 4` reserves a 4-byte zero area (in the ELF, what is recorded is not an actual byte sequence but "just the size").
 
-`int g;` is 4 bytes; `int arr[10];` is 40; `char *gp;` is 8 — the `.zero` argument follows the type's size.
+`int g;` is 4 bytes, `int arr[10];` is 40 bytes, `char *gp;` is 8 bytes — the `.zero` argument changes with the size of the type.
 
-## 3. Accessing globals: `name(%rip)`
+## 6.3.3 Accessing globals: `name(%rip)`
 
-Locals used `-off(%rbp)`. Globals use **PC-relative addressing**:
+Local variables were referenced with `-off(%rbp)`. Globals are referenced with **PC-relative addressing**:
 
 ```asm
   leaq g(%rip), %rax       # %rax = address of g
-  movl (%rax), %eax        # read g's value
+  movl (%rax), %eax        # read the value of g
 
-  movl %eax, g(%rip)       # write to g (the direct form also works)
+  movl %eax, g(%rip)       # write to g (the direct form works too)
 ```
 
-`g(%rip)` means "the offset from `%rip` (the instruction pointer) to `g`," resolved by the linker. This works regardless of where the executable is loaded (**position-independent code**, PIC).
+`g(%rip)` is a mechanism in which the linker resolves "the relative offset from `%rip` (the instruction pointer) to `g`". It works correctly even when the executable is loaded at an arbitrary address (**position-independent code**, PIC).
 
-`gen_addr(IDENT g)` in tiny-c checks whether the variable is global or local and emits the right instruction:
+tiny-c's `gen_addr(IDENT g)` determines whether the variable is global or local and emits the appropriate instruction:
 
 ```c
 if (v->is_global)
@@ -63,43 +63,43 @@ else
     fprintf(out, "  leaq -%d(%%rbp), %%rax\n", v->offset);
 ```
 
-Since `gen_addr` absorbs the global/local distinction, `gen_expr` and `NODE_ASSIGN` need no changes. Another benefit of the lvalue abstraction.
+Because `gen_addr` absorbs the difference between global and local, nothing in `gen_expr` or `NODE_ASSIGN` needs to change. This too is an effect of the lvalue abstraction.
 
-## 4. Symbol table extension
+## 6.3.4 Extending the symbol table
 
-We keep two symbol tables — locals and globals:
+We keep two symbol tables, one for locals and one for globals:
 
 ```c
 static LVar *locals;     /* per-function */
 static LVar *globals;    /* program-wide */
 ```
 
-Add `is_global` and `Type *type` to the `LVar` struct:
+Add an `is_global` flag and a `Type *type` to the `LVar` struct:
 
 ```c
 struct LVar {
     char *name;
     int offset;        /* for locals: -offset(%rbp) */
     Type *type;
-    int is_global;     /* 1 ⇒ use %rip-relative; offset unused */
+    int is_global;     /* 1 means %rip-relative; offset is not used */
     LVar *next;
 };
 ```
 
-"With two separate lists, isn't `is_global` redundant?" you might ask. The reason: `find_var` searches both lists and returns a **unified `LVar*`**. The caller (e.g., `gen_addr`) holds just one `LVar*`, so the LVar itself needs to record which list it came from.
+You might think: if the two lists are kept separately, isn't `is_global` unnecessary? The reason is that `find_var` searches across both lists and returns **a unified `LVar*`** — the receiving side (`gen_addr` and so on) holds only that one `LVar*`, so the LVar itself needs to carry "which list it came from".
 
-`find_var(name)` checks locals first, then globals. A local with the same name takes precedence — **shadowing between locals and globals** matches C. ch06 doesn't do block scope; within a function, the symbol table is flat (so redeclaring a name in another block is an error). Block scope arrives in ch07.
+`find_var(name)` searches locals → globals in that order. If there is a local with the same name, it takes priority — **shadowing between local and global** matches C. Note that Chapter 6 does not handle block scope; inside a function there is one flat table (declaring a local of the same name in another block is a redeclaration error). This is introduced in Chapter 7.
 
-At the codegen entry point:
+At the entry to codegen:
 
-1. Walk the whole program once and register every `NODE_GLOBAL_VAR_DECL` in the `globals` table.
-2. Then process each function with `gen_func`. Each function resets `locals`; globals stay visible.
+1. Go around the whole program once, and register every `NODE_GLOBAL_VAR_DECL` in the `globals` table.
+2. After that, `gen_func` the functions in order. Each function resets `locals`, while globals remain accessible.
 
-This lets a function body write `g = 42` to a global.
+Now, from inside a function body, you can write to a global as in `g = 42`.
 
-## 5. String literals: `.rodata`
+## 6.3.5 String literals: `.rodata`
 
-A string literal `"hello"` is **read-only data**. It goes in `.rodata`. Each literal gets a unique label `.LSn`, and the code references that address.
+A string literal `"hello"` is **read-only data**. We put it in `.rodata`. Each literal gets a unique label `.LSn`, and the code refers to its address.
 
 ```asm
   .section .rodata
@@ -107,27 +107,27 @@ A string literal `"hello"` is **read-only data**. It goes in `.rodata`. Each lit
   .byte 104, 101, 108, 108, 111, 0
 ```
 
-The `.byte` directive places the listed byte values. `104, 101, ...` are the ASCII codes for `'h'`, `'e'`, ... The final `0` is the C string's null terminator `'\0'`.
+The `.byte` directive puts a byte sequence of the given values at that position. `104, 101, ...` are the ASCII of `'h'`, `'e'`, .... The final `0` is the C string terminator `'\0'`.
 
-There's a convenient `.string "hello"` directive too, but tiny-c writes the bytes directly (to avoid differences in escape-sequence handling).
+There is also a handy directive, `.string "hello"`, but tiny-c writes the bytes directly (to avoid differences in how escape sequences are interpreted).
 
-The **value** of a string literal is "the address of those bytes":
+The **value** of a string is "the starting address of that data":
 
 ```asm
   leaq .LS0(%rip), %rax      # %rax = address of "hello"
 ```
 
-This is what gets assigned to `char *s` or passed as a `printf` argument.
+This is what gets assigned to `char *s` or passed as an argument to `printf`.
 
-## 6. Managing string literals
+## 6.3.6 Managing string literals
 
-To distinguish multiple literals, we accumulate them in a **string literal table** during codegen and dump them all in `.rodata` at the end:
+To distinguish multiple string literals, during code generation we keep adding them to a **string literal table**, and at the end output them all together to `.rodata`:
 
 ```c
 typedef struct StrLit {
     char *str;
     int len;
-    int label;        /* the .LS0, .LS1, ... number */
+    int label;        /* number for .LS0, .LS1, ... */
     StrLit *next;
 } StrLit;
 
@@ -145,7 +145,7 @@ static int add_string(char *str, int len) {
 }
 ```
 
-In `gen_expr(NODE_STRING_LIT)` we call `add_string` for a label number and emit `leaq .LSn(%rip), %rax`.
+`gen_expr(NODE_STRING_LIT)` calls `add_string` to get a label number, and emits `leaq .LSn(%rip), %rax`.
 
 ```c
 case NODE_STRING_LIT: {
@@ -155,11 +155,13 @@ case NODE_STRING_LIT: {
 }
 ```
 
-At the end of `codegen()`, we switch to `.rodata` and emit all the literals as `.LS0`, `.LS1`, ...
+Finally, at the end of `codegen()`, we switch to `.rodata` and line up all the literals in the form `.LS0`, `.LS1`, ....
 
-## 7. Handling char values
+The correspondence between the `strs` chain and `.rodata` is shown with a figure in B.6 in [Appendix B](../appendix/b_symtab.md).
 
-A character literal `'a'` is just an `int` value (97). In the AST it's `NODE_CHAR_LIT(int_val=97)`. Codegen emits `movl $97, %eax` — same as `INT_LIT`.
+## 6.3.7 Handling char values
+
+A character literal `'a'` is treated as an `int` value (97). In the AST it is `NODE_CHAR_LIT(int_val=97)`. codegen just emits `movl $97, %eax` — it can be treated the same as `INT_LIT`.
 
 ```c
 case NODE_CHAR_LIT:
@@ -168,17 +170,17 @@ case NODE_CHAR_LIT:
 ```
 
 For `char c = 'A';`:
-- The right side `'A'` becomes `movl $65, %eax` (a 4-byte value)
-- The left `c` is `char` type → `movb %al, (%rcx)` for a 1-byte store
-- `%al` is the low 1 byte of `%eax`, so 65 (the value of `'A'`) is what gets written
+- The right side `'A'` is `movl $65, %eax` (a 4-byte value)
+- The left side `c` is of type `char` → a 1-byte store with `movb %al, (%rcx)`
+- `%al` is the lowest 1 byte of `%eax`, so the value 65 of `'A'` is written as is
 
 For `return c;`:
-- Read `c`: `movsbl -off(%rbp), %eax` (sign-extend 1 byte to 4)
-- Return 65 via `%eax`
+- Read `c`: `movsbl -off(%rbp), %eax` (sign-extend 1 byte to 4 bytes)
+- Return the 65 in `%eax` as the return value
 
-## 8. Size-aware parameter spill
+## 6.3.8 Size-specific spill of function arguments
 
-In ch05 every parameter spill was `movl %edi, -off(%rbp)` (4 bytes). ch06 introduces 8-byte arguments (like `char *s`), so we branch:
+In Chapter 5, argument spill was `movl %edi, -off(%rbp)` (4 bytes), period. In Chapter 6, a pointer argument such as `char *s` is passed as 8 bytes, so we need a branch:
 
 ```c
 int sz = t->is_pointer ? 8 : 4;
@@ -188,9 +190,9 @@ else
     fprintf(out, "  movl %s, -%d(%%rbp)\n", arg_regs32[i], v->offset);
 ```
 
-In `int strlen(char *s)`, `s` is `char *` (a pointer), so `movq %rdi, -8(%rbp)`. In `int set(int v)`, `v` is `int`, so `movl %edi, -8(%rbp)`.
+The `s` in `int strlen(char *s)` is a `char *` (pointer), so `movq %rdi, -8(%rbp)`. The `v` in `int set(int v)` is an `int`, so `movl %edi, -8(%rbp)`.
 
-## 9. Tying it together: Hello, world
+## 6.3.9 It all connects: Hello, world
 
 ```c
 int main() {
@@ -200,38 +202,46 @@ int main() {
 }
 ```
 
-1. Parser: receives `STRING_LIT "hello"` and stores it in the node.
-2. Codegen begins: `.text` section, `main:` label, prologue.
+1. Parser: receives `STRING_LIT "hello"` and stores it in a node.
+2. Start of codegen: the `.text` section, the `main:` label, the prologue.
 3. `char *s = "hello";`:
-   - `gen_addr(s)` → `leaq -8(%rbp), %rax`; `pushq %rax` saves it.
-   - `gen_expr(STRING_LIT "hello")` → `add_string` returns label 0; `leaq .LS0(%rip), %rax` (`%rax` = address of `"hello"`).
+   - `gen_addr(s)` → `leaq -8(%rbp), %rax`, saved with `pushq %rax`.
+   - `gen_expr(STRING_LIT "hello")` → gets label 0 with `add_string`, `leaq .LS0(%rip), %rax` (`%rax` = address of `"hello"`).
    - `popq %rcx` (`%rcx` = address of `s`'s slot).
-   - `movq %rax, (%rcx)` to store — the address of `"hello"` lands in `s`'s slot.
+   - store with `movq %rax, (%rcx)` — the address of `"hello"` is written into `s`'s slot.
 4. `printf("%s\n", s);`:
-   - `push_args` **pushes arguments in reverse** (so the first argument ends up on top of the stack).
-   - First push arg 2 = `s`: `gen_expr(s)` → `leaq -8(%rbp), %rax; movq (%rax), %rax`; push.
-   - Then push arg 1 = `"%s\n"`: `gen_expr(STRING_LIT "%s\n")` → `add_string` returns label 1; `leaq .LS1(%rip), %rax`; push.
-   - pop `%rdi` ← top of stack = address of `"%s\n"` (= arg 1); pop `%rsi` ← below it = `s`'s value (= address of `"hello"`, arg 2).
+   - push_args **pushes the arguments in reverse order** (so that the first argument is pushed last and ends up at the top of the stack).
+   - First push arg 2 = `s`: `gen_expr(s)` → `leaq -8(%rbp), %rax; movq (%rax), %rax`, push.
+   - Next push arg 1 = `"%s\n"`: `gen_expr(STRING_LIT "%s\n")` → label 1 with `add_string`, `leaq .LS1(%rip), %rax`, push.
+   - pop `%rdi` ← top of the stack = address of `"%s\n"` (= arg 1), pop `%rsi` ← the one below = value of s (= address of `"hello"`, arg 2).
    - `movl $0, %eax; call printf`.
 5. `return 0;` → `movl $0, %eax; leave; ret`.
 6. End of codegen:
-   - `.bss` section (empty in this program).
-   - Switch to `.section .rodata`, emit `.LS0: .byte 104, 101, 108, 108, 111, 0` and `.LS1: .byte 37, 115, 10, 0`.
+   - The `.bss` section (empty in this program).
+   - Switch to `.section .rodata` and emit `.LS0: .byte 104, 101, 108, 108, 111, 0` and `.LS1: .byte 37, 115, 10, 0`.
 
-Linked and run, it prints `hello`. The moment tiny-c becomes a language that "**can call printf**."
+The whole generated assembly is shown in [6.4.7](04_build.md).
 
-## 10. Summary
+Link it, run it, and `hello` is printed. The moment tiny-c became a language that "**can call printf**".
 
-- Globals go to `.bss` as `name: .zero N`, accessed via `leaq name(%rip), %rax`.
-- `gen_addr` absorbs the global/local difference.
-- String literals go to `.rodata` with a unique label `.LSn:`; access them with `leaq .LSn(%rip), %rax` to get the value (the address).
-- A char literal `'a'` is just an integer value. A store to a `char` variable uses `movb`; a load uses `movsbl`.
-- Pointer-argument spill uses `movq` (8 bytes).
+> **Alice**: Hello, world came out! Took six whole chapters, though.
+>
+> **Bob**: One line to use it, six chapters to build it.
+>
+> **Alice**: So we've finally caught up with page one of a beginner's book.
+
+## Summary
+
+- Global variables are allocated in the `.bss` section with `name: .zero N`, and referenced with `leaq name(%rip), %rax`.
+- The difference between global / local is absorbed by `gen_addr`.
+- String literals go in `.rodata` with a unique label `.LSn:`, and their value (an address) is taken with `leaq .LSn(%rip), %rax`.
+- A character literal `'a'` is just an integer value. Stores into a `char` variable use `movb`, loads use `movsbl`.
+- Spill of pointer arguments uses `movq` (8 bytes).
 
 ## Next
 
-In the next section (`04_build.md`) we lay out the complete files and run through the Hello, world demo.
+In the next section, 6.4, we line up the complete form of all the files and go all the way through the Hello, world demo.
 
 ---
 
-**Next:** [04 — Complete files and build](04_build.md)
+**Next:** [6.4 Complete form and build](04_build.md)

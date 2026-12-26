@@ -1,22 +1,22 @@
-# 02 — The System V AMD64 ABI
+# 5.2 System V AMD64 ABI
 
 ![](../../images/play-ch05-02-drawing.png)
 
-The agreement around calling a function — where to put arguments, where to read the return value, which registers may be clobbered — is called the **calling convention** or **ABI**. On x86-64 Linux, the one in use is the **System V AMD64 ABI**.
+The agreement for calling a function ── where to put the arguments, where to take the return value from, and which registers may be clobbered across a call ── is called the **calling convention**, or **ABI**. The one used on x86-64 Linux is the **System V AMD64 ABI**.
 
 > **"Aren't arguments passed on the stack?"**
 >
-> The 32-bit x86 convention (**cdecl**) had the caller `pushl` all arguments onto the stack — many readers will remember that. But x86-64 (AMD64) changed things: the number of general-purpose registers went from 8 to 16, and the design choice was made to **pass the first few arguments in registers — it's faster**. The System V AMD64 ABI is built on that principle.
+> Under the custom of the 32-bit x86 era (**cdecl**), the caller passed every argument by `pushl`ing it onto the stack ── many people remember it that way. But with x86-64 (AMD64), things changed: the general-purpose registers went from 8 to 16, and the design decision was made that the first few arguments are **faster to pass in registers**. The System V AMD64 ABI is built on this policy.
 >
-> tiny-c targets x86-64 Linux, so we follow this ABI. All libc functions, including `printf`, are exposed via the System V ABI, so **using our own scheme would mean we couldn't call libc**. Register-passing instead of stack-passing isn't a choice; it's the default.
+> tiny-c targets x86-64 Linux, so it has to follow this convention. `printf` and all the other libc functions are exposed with the System V ABI, so **adopting a different scheme of our own would make libc impossible to call**. Passing in registers instead of on the stack is not a choice; it's a given.
 
-## 1. The core of the ABI — register assignment
+## 5.2.1 The core of the ABI — register assignment
 
 ### Integer arguments
 
-The first **six** integer (or integer-compatible, including pointer) arguments go into these registers, in order:
+The first **6** integer arguments (or integer-compatible values, including pointers) are placed in the following registers, in order:
 
-| Arg # | 64-bit | 32-bit |
+| Argument number | 64-bit | 32-bit |
 |---------|---------|---------|
 | 1 | `%rdi` | `%edi` |
 | 2 | `%rsi` | `%esi` |
@@ -25,9 +25,9 @@ The first **six** integer (or integer-compatible, including pointer) arguments g
 | 5 | `%r8`  | `%r8d` |
 | 6 | `%r9`  | `%r9d` |
 
-The 7th argument onward goes on the stack. In tiny-c we cap at **6 arguments**, so stack-passing never comes up.
+The 7th and later are pushed on the stack. tiny-c limits it to **at most 6**, so stack passing is not handled.
 
-Calling `add(3, 4)`:
+The side calling `add(3, 4)` does this:
 
 ```
 movl $3, %edi           # arg 1 = 3
@@ -35,127 +35,133 @@ movl $4, %esi           # arg 2 = 4
 call add
 ```
 
-The callee reads `%edi` and `%esi` to get the arguments.
+The called side gets its arguments by reading `%edi` and `%esi`.
+
+> **Alice**: `%rdi` `%rsi` `%rdx` `%rcx` `%r8` `%r9`... does this order mean anything?
+>
+> **Bob**: No reason worth memorizing. But every Linux compiler sticks to this order. It's the same as "red means stop" from Chapter 1.
+>
+> **Alice**: We've got way too many traffic lights.
 
 ### Return value
 
-Integer return values go in **`%rax`** (or `%eax` for 32-bit values).
+An integer return value goes in **`%rax`** (the lower `%eax` for 32 bits).
 
-Our codegen contract "the expression's value is in `%eax`" was designed **to match this ABI**. For `return expr;`, after `gen_expr(expr)` we just emit `leave; ret`, and the value naturally ends up in the right place (`%eax`).
+Our codegen's convention, "the value of an expression is in `%eax`", was designed **to match this ABI**. With `return expr;`, just doing `leave; ret` after `gen_expr(expr)` naturally leaves the value in the right place, `%eax`.
 
-## 2. caller-saved vs. callee-saved
+## 5.2.2 caller-saved and callee-saved
 
-Registers fall into two categories based on who is responsible for preserving them.
+Registers are split into two kinds depending on whether the "caller" or the "callee" is responsible for preserving them.
 
-### caller-saved (volatile, saved by the caller)
-The callee may **freely clobber** these registers. The caller, if it needs a value preserved, must stash it before `call`.
+### caller-saved (volatile)
+Registers the callee **may freely overwrite**. The caller has to save, by itself, any "values it can't afford to lose" before the call.
 
 - `%rax`, `%rcx`, `%rdx`, `%rsi`, `%rdi`, `%r8`, `%r9`, `%r10`, `%r11`
 
-It makes sense that the argument-passing registers (`%rdi` through `%r9`) are all caller-saved — arguments are consumed once, so the callee can trash them.
+It makes sense that the argument-passing registers (`%rdi` to `%r9`) are all caller-saved ── arguments are throwaway, so it's no problem for the callee to trash them.
 
-### callee-saved (non-volatile, saved by the callee)
-If the callee uses these, it's responsible for **saving them and restoring them on return**.
+### callee-saved (non-volatile)
+If the callee uses these, it is responsible for **saving them and restoring the same values when it returns**.
 
 - `%rbx`, `%rbp`, `%rsp`, `%r12`, `%r13`, `%r14`, `%r15`
 
-`%rbp` being callee-saved is important. That's why the **first line** of a function's prologue is `pushq %rbp` — we always save the caller's `%rbp` and restore it with `leave`. Without that, the caller's local-variable access would break.
+It's important that `%rbp` is callee-saved. That's why the **first line** of a function's prologue is `pushq %rbp` ── it always saves the caller's `%rbp` and restores it with `leave`. Without this, all of the caller's local variable accesses would break.
 
-`%rsp` is callee-saved too (though more "naturally restored" than "explicitly saved/restored"). What the prologue subtracted with `subq` gets undone by the epilogue's `leave` (= `movq %rbp, %rsp; popq %rbp`).
+`%rsp` is also callee-saved (though rather than "save and restore" in the usual sense, it comes back naturally). What was `subq`'d in the prologue is restored by the epilogue's `leave` (= `movq %rbp, %rsp; popq %rbp`).
 
 ### What tiny-c uses
 
-- Arguments: `%rdi` through `%r9` (caller-saved, per spec).
-- Return value: `%rax` (caller-saved, per spec).
-- Scratch: only `%rax` and `%rcx` (both caller-saved).
-- Frame pointer: `%rbp` (callee-saved; saved in prologue).
+- Passing arguments: uses `%rdi` to `%r9` (caller-saved, per the convention).
+- Return value: `%rax` (caller-saved, per the convention).
+- Temporary values: only `%rax` and `%rcx` (both caller-saved).
+- Frame pointer: `%rbp` (callee-saved, saved in the prologue).
 
-We **don't use** callee-saved registers (`%rbx`, `%r12`–`%r15`). Using them could optimize codegen (fewer push/pop on the stack), but callee-saved registers require save-and-restore, adding complexity. tiny-c is teaching code; simplicity first.
+The callee-saved registers (`%rbx`, `%r12` to `%r15`) are **not used**. Using them could optimize code generation (fewer stack pushes/pops), but callee-saved registers need saving, which makes things complicated. tiny-c is for education, so simplicity comes first.
 
-## 3. The 16-byte stack alignment
+## 5.2.3 16-byte stack alignment
 
-This is the ABI rule that demands the most care.
+This is the rule in the ABI that needs the most care.
 
-> **Immediately before a `call` instruction, `%rsp` must be 16-byte aligned.**
+> **Right before a `call` instruction, `%rsp` must be aligned to a 16-byte boundary**.
 
-Why the alignment? After a function's prologue (after `pushq %rbp` but before any `subq`), the callee assumes **`%rsp` is a multiple of 16**. x86-64 has **instructions that assume memory addresses are 16-byte aligned**, and running them on a misaligned stack causes a segmentation fault. The standard library, including `printf`, uses such instructions internally, so violating alignment makes even simple calls crash.
+Why is alignment needed? The callee assumes that after the function prologue (after `pushq %rbp` and before the `subq`), **`%rsp` is a multiple of 16**. x86-64 has **instructions that operate on the assumption that "the memory address is a multiple of 16"**, and if one of them runs while the alignment is off, it causes a segmentation fault. They are also used inside standard libraries such as `printf`, so if you don't keep the alignment, even a seemingly simple call crashes.
 
-The division of responsibility:
-
-```
-Caller's job: before call, align %rsp to a 16-byte boundary
-              (the call instruction pushes an 8-byte return address, so the callee enters offset by 8)
-Callee opens: pushq %rbp adds another 8 bytes → back to 16-byte alignment
-Callee subq:  subtract a multiple of 16 → local area stays 16-aligned
-```
-
-Break this, and function calls fail somewhere down the line (even if things seem to work superficially).
-
-## 4. Prologue and epilogue, revisited
-
-The prologue/epilogue we've been writing since ch01 is a literal implementation of the ABI's requirements.
+To sort out the roles:
 
 ```
-Prologue:
+caller's duty: align %rsp to 16 before the call
+              (the call instruction pushes an 8-byte return address, so at the callee's entry it is off by 8 for a moment)
+callee first:  pushq %rbp pushes another 8 bytes → back to 16-aligned
+callee's subq: subq only a multiple of 16 → 16-aligned inside the local area too
+```
+
+Unless you keep to this, function calls will break somewhere (even if they seem to work).
+
+## 5.2.4 The prologue and epilogue, once more
+
+The prologue and epilogue we've been writing since Chapter 1 are, in truth, a direct implementation of what the ABI requires.
+
+```
+prologue:
   pushq %rbp           # save the callee-saved %rbp
   movq %rsp, %rbp      # new frame base
-  subq $N, %rsp        # allocate locals (N must be a multiple of 16)
+  subq $N, %rsp        # reserve the local area (N is a multiple of 16)
 
-Epilogue:
+epilogue:
   leave                # = movq %rbp, %rsp; popq %rbp
-  ret                  # jump to the return address on top of the stack
+  ret                  # jump to the return address at the top of the stack
 ```
 
-`pushq %rbp` honors the ABI (saving callee-saved). The `subq` amount honors the ABI constraint (multiple of 16). `leave; ret` is the matching inverse.
+`pushq %rbp` is mandated by the ABI (preserving a callee-saved register). The amount of `subq` is an ABI constraint (a multiple of 16). `leave; ret` is the corresponding reverse operation.
 
-Through ch04, tiny-c grew the stack one variable at a time with `subq $8, %rsp`. Eight bytes per variable means alignment depended on the variable count — sometimes 16-aligned, sometimes not — i.e., **alignment was not guaranteed**. That still worked through ch04, **because we never made a `call`**. Without a `call`, broken alignment doesn't cause a segfault.
+tiny-c up to Chapter 4 grew the stack one at a time with `subq $8, %rsp` for each variable. Since it went by 8, it was 16-aligned or not depending on the number of local variables ── in other words, **alignment was not guaranteed**. Up to Chapter 4 it still worked ── **because there were no calls**. As long as there are no calls, a broken alignment doesn't cause a segmentation fault.
 
-The moment ch05 introduces function calls, **16-alignment suddenly becomes mandatory**. The lazy scheme through ch04 won't do. In the next section (`03_frame.md`) we redesign how we build the frame.
+Once function calls arrive in Chapter 5, **16-alignment suddenly becomes mandatory**. The lazy approach up to Chapter 4 won't do. In the next Section 5.3, we redesign how the frame is built.
 
-## 5. Variadic functions and `%al`
+## 5.2.5 Variadic functions and `%al`
 
 When calling a variadic function like `printf("%d %d", a, b)`, the ABI imposes an extra rule:
 
-> When calling a function that uses variadic arguments, set `%al` (= the low 8 bits of `%rax`) to **the number of floating-point arguments passed in XMM registers**.
+> When calling a function that takes variable arguments, put "**the number of floating-point arguments passed in XMM registers**" in `%al` (= the lower 8 bits of `%rax`).
 
-The ABI can't tell at the call site how many of `printf`'s `...` arguments are float/double, so the caller hints at it via `%al`. If we only pass integers, `%al = 0`.
+A function like `printf` has no way, at the ABI level, of knowing how many floats/doubles are in the `...`, so a hint is passed in `%al`. If you pass only integers, `%al = 0`.
 
-tiny-c doesn't deal with floats, so we **always emit `movl $0, %eax`** right before `call`. That sets `%al = 0`. For non-variadic functions, `%al = 0` is harmless.
+tiny-c doesn't handle floating point, so it **always emits `movl $0, %eax`** right before a `call`. This makes `%al = 0`. Even for a function that isn't variadic, `%al = 0` is harmless.
 
 ```
 movl $0, %eax        # %al = 0  (XMM regs used = 0)
 call printf
 ```
 
-That makes `printf` safe to call (we actually run it when string literals appear in ch06). We emit this single line before every tiny-c call — no need to distinguish variadic from non-variadic, which keeps the code simple.
+With this, `printf` can be called safely (we'll actually run it in Chapter 6, when string literals become available). tiny-c always emits this one line for ordinary function calls too ── there's no need to tell whether a function is variadic, so the code stays simple.
 
-## 6. The big picture of a function call
+## 5.2.6 The whole picture of a function call
 
-Translating "follow the ABI" into a recipe:
+Turning "follow the ABI" into an implementation gives the following steps.
 
 ```
-[Caller]
-  1. Put arguments in %rdi, %rsi, %rdx, %rcx, %r8, %r9
-  2. Check that %rsp is 16-aligned (pad if misaligned)
-  3. movl $0, %eax  (variadic-ABI insurance)
+[caller]
+  1. load the arguments into %rdi, %rsi, %rdx, %rcx, %r8, %r9
+  2. make sure %rsp is 16-aligned (pad if it is off)
+  3. movl $0, %eax  (insurance for the variadic ABI)
   4. call name
-  5. The return value is in %rax
+  5. the return value is in %rax
 
-[Callee]
-  1. pushq %rbp; movq %rsp, %rbp  (establish frame)
-  2. subq $N, %rsp  (N a multiple of 16)
-  3. Copy %edi, %esi, ... into the corresponding stack slots
-  4. Execute the body
-  5. Place the return value in %eax
+[callee]
+  1. pushq %rbp; movq %rsp, %rbp  (set up the frame)
+  2. subq $N, %rsp  (N = a multiple of 16)
+  3. copy %edi, %esi, ... into their corresponding stack slots
+  4. run the function body
+  5. put the return value in %eax
   6. leave; ret
 ```
 
-That's everything. The next two sections turn each side into implementation.
+That's all of it. In Sections 5.3 and 5.4, we turn each of these into an implementation.
 
 ## Next
 
-In the next section (`03_frame.md`) we replace ch04's lazy frame allocation with **pre-pass allocation**, and guarantee 16-alignment.
+In the next Section 5.3, we replace the lazy frame allocation used up to Chapter 4 with **reserving in advance (pre-pass)**, and guarantee 16-alignment.
 
 ---
 
-**Next:** [03 — Redesigning the stack frame](03_frame.md)
+**Next:** [5.3 Redesigning the stack frame](03_frame.md)

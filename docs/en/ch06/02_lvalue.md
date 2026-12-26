@@ -1,101 +1,117 @@
-# 02 — lvalue and rvalue — the world of `gen_addr`
+# 6.2 lvalue and rvalue — the world of `gen_addr`
 
 ![](../../images/play-ch06-02-toy-tea.png)
 
-The left and right sides of `x = 5`, the left and right of `*p = 10`, and `a[i]` — what lets us treat all of these uniformly is the **lvalue / rvalue** distinction. ch06's codegen computes these two with separate functions.
+The left and right sides of `x = 5`, the left and right sides of `*p = 10`, `a[i]` — the viewpoint that lets us handle all of these uniformly is **lvalue / rvalue**. Chapter 6's codegen computes these two in separate functions.
 
-## 1. Recap: rvalue was the world through ch05
+## 6.2.1 Review: rvalues are the world up to Chapter 5
 
-As introduced in ch06/00, the essence of the distinction is **"does it have an address?"**:
+As introduced on the Chapter 6 cover, the essence of the distinction is **"whether it has an address"**:
 
-- **rvalue** — just a value with no address (`42`, `x + 1`, `f(2)`, ...)
-- **lvalue** — a location that has an address (`x`, `*p`, `a[i]`, ...)
+- **rvalue** — just a value, with no address (`42`, `x + 1`, `f(2)`, and so on)
+- **lvalue** — a place that has an address (`x`, `*p`, `a[i]`, and so on)
 
-Through ch05, `gen_expr`'s contract was "place **the expression's value** in `%eax` (or `%rax`)." Whether it was `x + 1`, `f(2)`, or `42`, the value was sitting in `%eax` afterward — that's the rvalue (just a value, no address involvement).
+Up to Chapter 5, the promise of `gen_expr` was "put **the value of the expression** in `%eax` (or `%rax`)". Whether it is `x + 1`, `f(2)`, or `42`, when it finishes the value is held in `%eax` — this is an rvalue (the address doesn't matter, only the value).
 
-ch03 had one lvalue-flavored move: in `NODE_ASSIGN` for `IDENT`, look up the offset with `find_local(name)` and write with `movl %eax, -off(%rbp)`. That was a special case **specific to "lvalues that are variables."**
+In Chapter 3 there was exactly one lvalue-like operation: in `NODE_ASSIGN`, when the left side is an `IDENT`, find the offset with `find_local(name)` and write with `movl %eax, -off(%rbp)`. This was special handling **"limited to the lvalue called a variable"**.
 
-In ch06, **places that have addresses** (= lvalues) multiply:
+In Chapter 6, the **places that have an address** (= lvalues) increase:
 
-- `x` (the address of a variable's slot, since ch03)
+- `x` (the address of the variable's slot, since Chapter 3)
 - `*p` (the memory p points to, new)
-- `a[i]` (the address of the i-th array element, new)
+- `a[i]` (the address of the i-th element of an array, new)
 
-We want to handle all of these with **"a function that computes an address."** That's **`gen_addr`**.
+We want to handle all of these with "**a function that computes an address**". That is **`gen_addr`**.
 
-## 2. When is an lvalue needed — only 2 places in tiny-c
+## 6.2.2 Where an lvalue is needed — only two places in tiny-c
 
-ch06's codegen is made of two functions:
+Chapter 6's codegen consists of the following two functions:
 
 ```c
-/* gen_expr: place the expression's VALUE in %eax/%rax (rvalue) */
+/* gen_expr: puts the expression's VALUE in %eax/%rax (rvalue) */
 static void gen_expr(Node *node);
 
-/* gen_addr: place the lvalue's ADDRESS in %rax */
+/* gen_addr: puts the lvalue's ADDRESS in %rax */
 static void gen_addr(Node *node);
 ```
 
-**"Address required" happens in tiny-c only in these 2 places** (i.e., contexts that demand an lvalue):
+**In tiny-c, "an address is needed" in only the following 2 places** (= the places that require an lvalue):
 
-1. **The left side of `NODE_ASSIGN`** — we need the address of the destination.
-2. **The operand of `&`** — we want the address itself as the value.
+1. **The left side of `NODE_ASSIGN`** — we need the address to write to
+2. **The operand of the `&` operator** — we want to return the address itself as a value
 
-Everywhere else (`return x;`, `y = x + 1;`, `x` inside `f(x)`, ...) is an rvalue context — only the value matters; we don't care where the address is.
+In every other context (`return x;`, `y = x + 1;`, the `x` inside `f(x)`, and so on), the expression is used **as a value**. The `x` placed there is still an lvalue; it's just that what the user side asks for is a value, not a place. The value is prepared by `gen_expr`. Inside, it gets the address with `gen_addr` and then loads from there (6.2.6).
 
-`gen_stmt` always calls `gen_expr`; it never calls `gen_addr` directly.
+What `gen_stmt` calls is always `gen_expr`; `gen_addr` is never called directly.
 
-## 3. lvalue / rvalue table — note the difference between `int x` and `char *p`
+## 6.2.3 The lvalue / rvalue correspondence table — note the difference between `int x` and `char *p`
 
-When pointers and arrays enter, **the number of "places with addresses" goes up**. Compare a type like `int x` (one location) with a type like `char *p` (two locations: the pointer variable itself, and the place it points to). The difference shows up as more lvalue/rvalue combinations.
+Once pointers and arrays come in, there are **multiple places that have an address**. The difference between a type with only one place, like `int x`, and a type with two places, like `char *p` (the pointer variable itself, and what it points to), changes the number of lvalue / rvalue combinations.
 
-### For `int x;` — one place with an address
+### The case of `int x;` — one place with an address
 
-| Expression | lvalue (address) | rvalue (value) |
+| Notation | lvalue (address) | rvalue (value) |
 |------|------------------|-------------|
-| `x` | `&x` (address of x's slot) | the int loaded from x's slot |
+| `x` | `&x` (the address of the x variable's slot) | the int loaded from x's slot |
 
-### For `char *p;` — two places with addresses
+### The case of `char *p;` — two places with an address
 
-A pointer variable `p` involves **two locations with addresses**:
-- **`p`'s own slot** — the 8-byte region allocated for the pointer variable. Its address is `&p`.
-- **The place `p` points to** — wherever the address stored in `p` points. Its address *is* `p`'s value.
+**Two places that have an address** are involved with the pointer variable `p`:
+- **`p`'s own slot** — the 8-byte area allocated as the pointer variable. Its address is `&p`
+- **What `p` points to** — the memory indicated by the contents of `p` (= the address of another place). Its address is the value of `p` itself
 
-Each has its own lvalue / rvalue:
+Each has an lvalue / rvalue:
 
-| Expression | lvalue (address) | rvalue (value) | Examples |
+| Notation | lvalue (address) | rvalue (value) | Example |
 |------|------------------|-------------|----|
-| `p` | `&p` (address of p's slot) | the address value loaded from p's slot | lvalue: `p = some_addr;` / rvalue: `q = p;` |
-| `*p` | `p`'s rvalue itself (= the pointee address) | the char loaded from that address | lvalue: `*p = 'x';` / rvalue: `c = *p;` |
+| `p` | `&p` (the address of the p variable's slot) | the address value loaded from p's slot | lvalue: `p = some_addr;` / rvalue: `q = p;` |
+| `*p` | the rvalue of `p` itself (= the address it points to)| the char loaded from that address | lvalue: `*p = 'x';` / rvalue: `c = *p;` |
 
-Key insight: **`*p`'s lvalue equals `p`'s rvalue**. That's the meat of "`&` and `*` are symmetric" — `*` adds one load; `&` removes one.
+The point to notice: **the lvalue of `*p` matches the rvalue of `p`**. With `char c = 'x'; char *p = &c;`, let's line up the values we put in `%rax`.
 
-### For `int a[5];` — the special rule for arrays (decay)
+![The values put in %rax for char c = 'x'; char *p = &c;: the address of p's slot (the rvalue of &p, and also the lvalue of p), the address of c (p; the rvalue of p, and also the lvalue of *p), and 'x' (the rvalue of *p) are connected from left to right by one load each. From p, * moves one step right (*p) and & moves one step left (&p)](../../images/diagrams/en/fig-6-1.svg)
 
-> **decay (the implicit array → pointer conversion)**: when you use an array name in an expression **without a subscript**, C automatically treats it as "the address of the first element" (= a pointer value). For `int a[5]; int *p = a;`, the `a` becomes `&a[0]` and is assigned to `p`. An array itself has no "value as an rvalue"; in rvalue context, it morphs into an address — that's what decay is.
+Each load, going from left to right, gives the value one step to the right. The lvalue (place) of an expression sits one step to the left of that expression's rvalue (value). The rvalue of `p` is the address of `c` in the middle, which is one step to the left of `'x'`, the value of `*p` — in other words, it is also the lvalue of `*p`.
 
-| Expression | lvalue (address) | rvalue (value) |
+`*` moves one step to the right (adds one load), and `&` moves back one step to the left (removes one load). Only the direction is reversed, so we say "`&` and `*` are symmetric".
+
+> **Alice**: No matter how many times I read about pointers, my head gets all tangled up...
+>
+> **Bob**: `*` just follows one step, and `&` just goes back one step. That's why `&*p` comes back to `p`.
+>
+> **Alice**: So `&*&*&*p` is `p` too?
+>
+> **Bob**: Yes. But write code like that and people will hate you.
+>
+> **Alice**: Heh heh.
+
+### The case of `int a[5];` — the array-specific rule (decay)
+
+> **decay (implicit array → pointer conversion)**: a rule of the C language spec that when you **use an array name as a value** in an expression, it is automatically treated as "the address of the first element" (= a pointer value). In `int a[5]; int *p = a;`, the `a` is converted to `&a[0]` and assigned to `p`. The array itself has no "value as an rvalue"; in an rvalue context it turns into an address — that is what decay is.
+
+| Notation | lvalue (address) | rvalue (value) |
 |------|------------------|-------------|
-| `a` | `&a` = address of the array's start | the rvalue **decays into the same address** (= equal to the lvalue) |
-| `a[i]` | base + i × elem_size | the value loaded from that address |
+| `a` | `&a` = the array's starting address | the rvalue **decays to an address** (= same as the lvalue)|
+| `a[i]` | the array's starting address + `i` × element size | the value loaded from that address |
 
-### Rule summary
+### Summary of the rules
 
-- **`gen_addr` handles the address computation**, and **`gen_expr` is "gen_addr plus a load."**
-- A pointer variable involves **two layers** — `p` and `*p`.
-- An array name's rvalue is identical to its lvalue (decay) — that's C's quirk.
+- **`gen_addr` takes care of everything up to computing the address**, and **`gen_expr` is that with a load stacked on top**
+- With a pointer variable, you need to keep in mind the **2 levels** `p` and `*p`
+- The rvalue of an array name becomes the same as its lvalue through decay — this is a peculiarity of C
 
-In the remaining sections we first look at the **lvalue side** (how to get the address of each form, section 4), then the **users of lvalues** (section 5), and finally the **rvalue side** (section 6).
+In the following items, we first look at getting the address of each notation on the **lvalue side** (6.2.4), then **the side that uses lvalues** (6.2.5), and finally the **rvalue side** (6.2.6).
 
-## 4. The lvalue side — getting an address (`gen_addr`)
+## 6.2.4 The lvalue side — getting the address (`gen_addr`)
 
-`gen_addr`'s contract: **place the lvalue's address in `%rax`**. Three cases — `IDENT`, `*`, `a[i]` — all honor that contract and return.
+The promise of `gen_addr`: **put the address of the target (lvalue) in `%rax`**. All three cases — `IDENT`, `*`, `a[i]` — keep this promise when they return.
 
 ```c
 static void gen_addr(Node *node) {
     switch (node->kind) {
-    case NODE_IDENT: { ... }                  /* 4.1 */
-    case NODE_UNARY: if (node->op == '*') ... /* 4.2 */
-    case NODE_INDEX: { ... }                  /* 4.3 */
+    case NODE_IDENT: { ... }                  /* 6.2.4.1 */
+    case NODE_UNARY: if (node->op == '*') ... /* 6.2.4.2 */
+    case NODE_INDEX: { ... }                  /* 6.2.4.3 */
     default:
         fprintf(stderr, "not an lvalue\n");
         exit(1);
@@ -103,153 +119,136 @@ static void gen_addr(Node *node) {
 }
 ```
 
-Falling into `default` means "tried to take the address of a non-lvalue node" — error.
+Reaching the `default` case is the error "tried to take the address of a node that is not an lvalue".
 
-### 4.1 Address of `IDENT` (variables like `x`, `p`, `a`)
+### 6.2.4.1 The address of an `IDENT` (variables such as `x`, `p`, `a`)
 
 ```c
-/* inside gen_addr's switch — lvalue side, address into %rax */
+/* inside gen_addr's switch — lvalue side, puts the address in %rax */
 case NODE_IDENT: {
     LVar *v = find_var(node->name);
     if (v->is_global)
-        fprintf(out, "  leaq %s(%%rip), %%rax\n", v->name);    /* %rax = global address */
+        fprintf(out, "  leaq %s(%%rip), %%rax\n", v->name);    /* %rax = address of the global variable */
     else
-        fprintf(out, "  leaq -%d(%%rbp), %%rax\n", v->offset); /* %rax = local address */
+        fprintf(out, "  leaq -%d(%%rbp), %%rax\n", v->offset); /* %rax = address of the local variable */
     return;
 }
 ```
 
-`int x`, `int *p`, and `int a[5]` are all handled as IDENT with **the same single instruction**.
+`int x`, `int *p`, and `int a[5]` are all handled with **the same single instruction** as an IDENT.
 
-Note that tiny-c **allocates every variable in 8-byte units on the stack** (to keep offset math simple; `add_local` rounds up via `round_up_8`). If the type size isn't a multiple of 8, padding extends it:
+Note that in tiny-c **every variable is allocated on the stack in 8-byte units** (to keep the offset calculation simple, `add_local` does `round_up_8` inside). When the type size is not a multiple of 8, it is extended by that much padding:
 
-| Declaration | Type size | Extended to 8-byte units | Result of `gen_addr(IDENT)` (`%rax`) |
+| Declaration | Type size | After extending to 8-byte units | Result of `gen_addr(IDENT)` (`%rax`) |
 |------|----------|--------------------|----------------------------------|
-| `int x` | 4 | 8 | start address of x's slot |
-| `int *p` | 8 | 8 | start address of p's slot (where the pointer itself lives) |
-| `int a[5]` | 20 | 24 | the first byte of the array (= `&a[0]`) |
+| `int x` | 4 | 8 | the starting address of `x`'s slot |
+| `int *p` | 8 | 8 | `&p` (`p`'s own slot, not what it points to. The address of what it points to is 6.2.4.2) |
+| `int a[5]` | 20 | 24 | the address of the array's first byte (= `&a[0]`)|
 
-Locals use `-off(%rbp)`; globals use `name(%rip)` (PC-relative addressing).
+Local variables are taken with `-off(%rbp)`, and global variables with `name(%rip)` (a PC-relative reference).
 
-**The trick for arrays**: `int a[5]` has type size 20, extended to 24 bytes. At registration time, `add_local` bumps `frame_size` by 24 and sets `v->offset` to "the distance between the array's first byte and `%rbp`." So `leaq -off(%rbp), %rax` alone gives `&a[0]`. No `a + i * elem_size` math here — that's `NODE_INDEX`'s job for `a[i]` (section 4.3).
+**The trick for arrays**: `int a[5]` has a type size of 20 bytes, and extended to 8-byte units it occupies 24 bytes. `add_local` at variable registration time increases `frame_size` by 24 bytes and sets `v->offset` to "the difference between the array's first byte and %rbp". So `leaq -off(%rbp), %rax` alone gives `&a[0]`. A subscript calculation like `a + i * element size` does not appear here — that is the job of `NODE_INDEX`, which handles `a[i]` (6.2.4.3).
 
-### 4.2 Address of `*p`
+### 6.2.4.2 The address of `*p`
+
+The address of `*p` is the address that `p` points to, that is, the **value** of `p` (in the figure in 6.2.3, the rvalue of `p` was the lvalue of `*p`). So `gen_addr` only has to call `gen_expr` on `p` to get its value.
 
 ```c
-/* inside gen_addr's switch — lvalue side, *p's address into %rax */
+/* inside gen_addr's switch — lvalue side, puts the address of *p in %rax */
 case NODE_UNARY:
     if (node->op == '*') {
-        /* *p's address is "p's value (the address it points to)" itself.
-           Call gen_expr(p) and %rax holds p's value, which is exactly *p's address.
-           This makes `*p = 10;`'s left-side evaluation and `&(*p)` go through the same path. */
+        /* address of *p = value of p. Both the left side of `*p = 10;` and `&(*p)` go through here */
         gen_expr(node->operand);
         return;
     }
     break;
 ```
 
-If you want the **address** of `*p`, just take the **value** of `p` — because the value of `p` *is* that address (the section-3 table noted "`*p`'s lvalue equals `p`'s rvalue").
+When `p` is at `-8(%rbp)`, `gen_expr(p)` emits the following 2 instructions. It gets `&p` with the same `leaq` as in 6.2.4.1, and loads once to get the value of `p`.
 
-### 4.3 Address of `a[i]` (the `[]` form — works for arrays and pointers)
+```asm
+  leaq -8(%rbp), %rax     # &p (p's own slot)
+  movq (%rax), %rax       # load: value of p = address of *p
+```
 
-What we handle here is the AST's `NODE_INDEX`, i.e., when the **`[]` form** is used. Whether `lhs` is the **array name `a`** or the **pointer `p`**, the AST node is the same `NODE_INDEX`, and it lands in this 4.3:
+### 6.2.4.3 The address of `a[i]` (the `[]` syntax — for arrays and pointers alike)
 
-- `a[i]` → `NODE_INDEX(a, i)` → 4.3
-- `p[i]` → `NODE_INDEX(p, i)` → 4.3 (lhs-is-pointer branch)
-- `*(p + i)` → `NODE_UNARY * → NODE_BINARY +` → **doesn't come here** (covered below)
+What we handle here is `NODE_INDEX` in the AST, that is, when **the `[]` syntax** is used. Whether the lhs is **an array name `a`** or **a pointer `p`**, it becomes the same `NODE_INDEX` node and comes to this 6.2.4.3:
 
-The `if/else` in the code below splits on "is the lhs an array or a pointer." For an array name, `gen_addr` gives the array's address; for a pointer, `gen_expr` gives the pointer's value (= the pointee address). Either way, we end up with a "base address."
+- `a[i]` → `NODE_INDEX(a, i)` → 6.2.4.3
+- `p[i]` → `NODE_INDEX(p, i)` → 6.2.4.3
+- `*(p + i)` → `NODE_UNARY * → NODE_BINARY +` → **does not come to 6.2.4.3**. In tiny-c it is a compile error (described below)
+
+The address of `a[i]` is found by adding `i` × element size to the base address. This calculation is done inside `gen_addr`, but the base address is found by calling `gen_expr`, not `gen_addr`, on the lhs. That's because the base address is the **value** of the lhs. The value of an array `a` becomes the address of its first element, `&a[0]`, through decay (6.2.6.1), and the value of a pointer `p` is the address it points to itself. If we called `gen_addr`, for `p` we would get back the address of `p`'s own slot, `&p`.
 
 ```c
-/* inside gen_addr's switch — lvalue side, a[i]'s address into %rax */
+/* inside gen_addr's switch — lvalue side, puts the address of a[i] in %rax */
 case NODE_INDEX: {
     Type *t = expr_type(node->lhs);
     int es = t->base_size;                     /* element size */
-    /* get the base address */
-    if (lhs is array IDENT)
-        gen_addr(node->lhs);                   /* array: its address */
-    else
-        gen_expr(node->lhs);                   /* pointer: its value (the address) */
+    gen_expr(node->lhs);                       /* base = value of lhs (&a[0] by decay for an array, the value itself for a pointer) */
     emit_push();                               /* save the base */
     gen_expr(node->rhs);                       /* %eax = i */
-    fprintf(out, "  movslq %%eax, %%rax\n");   /* sign-extend to 64-bit */
-    fprintf(out, "  imulq $%d, %%rax\n", es);  /* %rax = i * elem_size */
+    fprintf(out, "  movslq %%eax, %%rax\n");   /* sign-extend to 64 bits */
+    if (es != 1)
+        fprintf(out, "  imulq $%d, %%rax\n", es);  /* %rax = i * element size (no multiply needed for char) */
     emit_pop("%rcx");                          /* %rcx = base */
-    fprintf(out, "  addq %%rcx, %%rax\n");     /* %rax = base + i*elem */
+    fprintf(out, "  addq %%rcx, %%rax\n");     /* %rax = base + i * element size = &a[i] */
     return;
 }
 ```
 
-Here `i` is **any expression** — integer literal (`a[5]`), variable (`a[n]`), an expression (`a[j+1]`), a function call (`a[f()]`), anything. `gen_expr(node->rhs)` evaluates `i` at runtime into `%eax`, so the compiler doesn't need to know `i` at compile time.
+For the **subscript `i`** of `a[i]` or `p[i]` (the `rhs` of `NODE_INDEX`), you can write **any expression** — an integer literal (`a[5]`), a variable (`a[n]`), a calculation (`a[j+1]`), or a function call (`a[f()]`). `gen_expr(node->rhs)` computes the value of the subscript into `%eax` at run time, so it works even if the subscript is not determined at compile time.
 
-`lhs` may be **an array name or a pointer**. The `Type` struct (in `ast.h`) has a `base_size` field that holds either "the size of the type a pointer points to" or "the array element size," so we use the same `t->base_size` for both:
+The element size can also be obtained with the same expression for arrays and pointers. The `base_size` field of the `Type` struct (`ast.h`) holds "the size of what the pointer points to" or "the element size of the array", so `t->base_size` gives the correct element size:
 
-- Array name `a` (type `int[5]`) — `base_size` = 4 (the `int` element size). The base is `&a[0]`, obtained via `gen_addr`.
-- Pointer `p` (type `int *`) — `base_size` = 4 (the pointee `int` size). The base is `p`'s value, obtained via `gen_expr`.
+- Array name `a` (type `int[5]`) — `base_size` = 4 (the size of the array element `int`). The base is `&a[0]`, which `gen_expr(a)` returns through decay.
+- Pointer `p` (type `int *`) — `base_size` = 4 (the size of the pointed-to `int`). The base is the value of `p`, which `gen_expr(p)` returns.
 
-Then we compute `(base) + i × elem_size` and place the result in `%rax`.
+On top of that, it computes base + `i` × element size and puts the address in `%rax`.
 
-### How we reach 4.3 — `a[i]` and `*(p+i)` go different ways
+Examples with concrete values:
+- The address of `a[2]` with `int a[5]`: `&a[0] + 2 × 4 = &a[0] + 8` bytes
+- The address of `s[3]` with `char *s`: `s + 3 × 1 = s + 3` bytes
 
-`gen_expr` is the entry point throughout ch06/02 (see section 2). The path into `case NODE_INDEX` (this 4.3) is taken **only via the `a[i]` form (i.e., `[]`)**. `*(p+i)` has a different surface syntax, takes a different case, and doesn't end up at 4.3.
+These are not compile-time calculations; the generated assembly evaluates the same expression at run time. Even when the index is a constant, as in `a[2]`, tiny-c deliberately does not fold it and emits `imulq $4, %rax` (optimization is introduced in Chapter 7).
 
-**`a[i] = X;`** (lvalue path, on the left of ASSIGN):
+### The path to 6.2.4.3
 
-```
-gen_stmt(EXPR_STMT)
-└─ gen_expr(NODE_ASSIGN)        ← entry
-    ├─ gen_addr(node->lhs)       ← lhs = NODE_INDEX(a, i)
-    │  └─ case NODE_INDEX        ← ★ arrives at 4.3
-    │     ├─ gen_addr(IDENT a)   ← 4.1 (the array's base address)
-    │     ├─ gen_expr(IDENT i)
-    │     ├─ imulq $4, %rax     ← scaling!
-    │     └─ addq → %rax = &a[i]
-    └─ ... store
-```
+That `gen_expr` is the entry point is a premise of all of Section 6.2 (see 6.2.2). For `a[i] = X;`, we come to `case NODE_INDEX` as the left side of ASSIGN by the following path:
 
-**`*(p+i) = X;`** (lvalue path on the same kind of ASSIGN):
+![The call path of codegen for a[i] = ...: case NODE_INDEX finds the base with gen_expr(IDENT a) (it is an array, so it decays to &a[0])](../../images/diagrams/en/fig-6-2.svg)
 
-```
-gen_stmt(EXPR_STMT)
-└─ gen_expr(NODE_ASSIGN)        ← entry
-    ├─ gen_addr(node->lhs)       ← lhs = NODE_UNARY '*'
-    │  └─ case NODE_UNARY '*'    ← arrives at 4.2 (not 4.3!)
-    │     └─ gen_expr(operand)   ← operand = NODE_BINARY '+'
-    │        └─ case NODE_BINARY ← not 4.3 or 4.2, just an addl
-    │           ├─ gen_expr(rhs = i)
-    │           ├─ gen_expr(lhs = p)
-    │           └─ addl %ecx, %eax  ← no scaling!
-    └─ ... store
+### `*(p + i)` is made a compile error
+
+In C, `*(p + i)` also points to the same element as `p[i]`. But the Chapter 6 tiny-c does not handle using `+` / `-` on pointers (**pointer arithmetic**). If either side of `+` / `-` is a pointer or an array, it stops with a compile error. `*(a + i)` and the difference between pointers `p - q` also give the same error.
+
+```c
+/* inside gen_expr's switch — + / - on pointers is an error */
+case NODE_BINARY:
+    if ((op is '+' or '-') && (lhs or rhs is a pointer/array)) {
+        fprintf(stderr, "pointer arithmetic is not supported (use a[i])\n");
+        exit(1);
+    }
+    ...                     /* int with int stays the addl / subl from Chapter 2 */
 ```
 
-The decisive difference is in **`NODE_BINARY '+'`'s codegen** (`case NODE_BINARY` in `steps/ch06/src/codegen.c`) — tiny-c emits a plain `addl` here without looking at types. So `*(p+i)` becomes "p bytes + i" and doesn't advance by element size. `a[i]`, by contrast, reaches 4.3 via `NODE_INDEX`, where `imulq $elem_size` does the scaling.
+For accessing elements, writing `a[i]` / `p[i]` is enough. Pointer arithmetic is covered in Chapter 8 (Section 8.1).
 
-### Contrast with the C standard
+## 6.2.5 The side that uses lvalues — `NODE_ASSIGN` and `&`
 
-In standard C, `+` on a pointer scales by the type, so `a[i] ≡ *(a + i) ≡ *(p + i)`. tiny-c only implements scaling in `NODE_INDEX` (the `[]` form), so `*(a + i)` and `*(p + i)` — anything that goes through `+` — are byte-level additions and differ from the standard. For element access, use the `a[i]` / `p[i]` form.
+What actually uses the "address" obtained in 6.2.4 is ASSIGN and `&`.
 
-> **Reader's exercise**: to implement scaling for `+`, just look at `lhs`/`rhs` types in `case NODE_BINARY '+'` and insert `imulq $base_size` on the pointer side.
+### 6.2.5.1 `NODE_ASSIGN`
 
-Concrete examples:
-- `int a[5]`, address of `a[2]`: `&a[0] + 2 × 4 = &a[0] + 8` bytes
-- `char *s`, address of `s[3]`: `s + 3 × 1 = s + 3` bytes
-
-These aren't computed at compile time — the generated assembly evaluates the same expressions at runtime. Even with a constant index like `a[2]`, tiny-c doesn't fold it; it emits `imulq $4, %rax` (optimization comes in ch07).
-
-## 5. Users of lvalues — `NODE_ASSIGN` and `&`
-
-ASSIGN and `&` are the consumers of the "addresses" produced in section 4.
-
-### 5.1 `NODE_ASSIGN`
-
-**ASSIGN always needs an lvalue on its left** — writing a value into that location is what assignment does. Whatever the left's form (`x` / `*p` / `a[i]`), we first call `gen_addr(node->lhs)` for the lvalue's address, push it, then compute the right-hand side.
+**ASSIGN always needs the address of the left side** — because writing a value there is the job of assignment. Whatever the form of the left side (`x` / `*p` / `a[i]`), it first calls `gen_addr(node->lhs)` to get the lvalue's address, saves it, and then computes the right side.
 
 ```c
 /* inside gen_expr's switch — uses an lvalue internally to write */
 case NODE_ASSIGN: {
-    gen_addr(node->lhs);    /* compute lhs's address (section 4) */
-    emit_push();            /* save it */
-    gen_expr(node->rhs);    /* %eax = rhs's value (section 6) */
+    gen_addr(node->lhs);    /* compute the address of lhs (6.2.4) */
+    emit_push();            /* save it on the stack */
+    gen_expr(node->rhs);    /* value of rhs into %eax (6.2.6) */
     emit_pop("%rcx");       /* %rcx = lhs address */
     Type *t = expr_type(node->lhs);
     int sz = t->is_pointer ? 8 : t->base_size;
@@ -258,43 +257,37 @@ case NODE_ASSIGN: {
 }
 ```
 
-`x = 5;`, `p = some_addr;`, `*p = 10;`, `a[i] = 7;` — all the same pattern. **Whether something is an lvalue funnels into `gen_addr`'s "not an lvalue" error.**
+`x = 5;`, `p = some_addr;`, `*p = 10;`, `a[i] = 7;` — all the same pattern. **Whether it is an lvalue or not is concentrated into `gen_addr` emitting a "not an lvalue" error**.
 
-### 5.2 The `&` operator
+### 6.2.5.2 The `&` operator
 
-`&x`'s value is "x's address." It's literally `gen_addr(x)`:
+The value of `&x` is "the address of `x`". This is `gen_addr(x)` itself:
 
 ```c
-/* inside gen_expr's switch — return &x's rvalue (the address) */
+/* inside gen_expr's switch — returns the rvalue of &x (an address value) */
 case NODE_UNARY:
     if (node->op == '&') {
-        gen_addr(node->operand);    /* %rax = x's address */
+        gen_addr(node->operand);    /* %rax = address of x */
         return;
     }
     ...
 ```
 
-Just call `gen_addr` from inside `gen_expr`. The ordinary identifier read (`gen_expr(x)`, section 6.1) follows up with a load from that address (= dereference `%rax`, fetch the memory contents, overwrite `%rax`). With `&x`, we skip that load. As a result, **`%rax` retains the address as-is, untouched by the data at that address.**
+It just calls `gen_addr` inside `gen_expr`. An ordinary identifier read (`gen_expr(x)`, 6.2.6.1) would go on to load the value from the address obtained with `gen_addr` (= refer to the address in `%rax`, read the contents of the memory that address points to, and overwrite `%rax` with it), but `&x` skips that load. As a result, **the address stays in `%rax` as is, and the data that address points to is not touched**.
 
-## 6. The rvalue side — getting the value (`gen_expr`)
+## 6.2.6 The rvalue side — getting the value (`gen_expr`)
 
-This is the side that puts the **value** of each form (`x` / `*p` / `a[i]`) into `%eax` / `%rax`. The basic pattern is "get the address with `gen_addr`, then load."
+The side that puts the **value** of each notation (`x` / `*p` / `a[i]`) in `%eax` / `%rax`. The basic pattern is "get the address with `gen_addr`, then load from there".
 
-### 6.1 Reading an `IDENT` as a value (including array decay)
+### 6.2.6.1 Reading an `IDENT` as a value (array decay too)
 
-What we handle here is **a bare identifier in an expression** — `x`, `p`, `a` with no subscript or operator attached. A subscripted form like `a[i]` is built as `NODE_INDEX` by the parser, so it doesn't come into this `case NODE_IDENT` (it's section 6.3's job).
+What we handle here is `case NODE_IDENT` in `gen_expr`'s `switch` — the place that reads a single identifier, like `x`, `p`, or `a`, as a value. In Chapter 3, `movl -off(%rbp), %eax` alone was enough. In Chapter 6 we look at the variable's type, and it splits two ways.
 
-| Source form | AST built by the parser | Case |
-|-----------|------------------|----------|
-| Bare `a` | `NODE_IDENT("a")` | This 6.1 |
-| `a[i]` | `NODE_INDEX(a, i)` | Section 6.3 |
-
-In other words, the "with vs. without subscript" distinction is **already settled at AST construction**, so each codegen case can focus on its own form.
-
-In ch03, `gen_expr(IDENT x)` was simply `movl -off(%rbp), %eax`. In ch06 we branch on type:
+- **Scalars and pointers** (`int x`, `int *p`): find the variable's address with `gen_addr`, and load from there.
+- **Arrays** (`int a[5]`): find the array's address with `gen_addr`, and **return without loading**.
 
 ```c
-/* inside gen_expr's switch — rvalue side, place the identifier's value in %eax/%rax */
+/* inside gen_expr's switch — rvalue side, puts the identifier's value in %eax/%rax */
 case NODE_IDENT: {
     LVar *v = find_var(node->name);
     if (v->type->is_array) {
@@ -309,63 +302,82 @@ case NODE_IDENT: {
 }
 ```
 
-This is where C's **array-to-pointer decay** appears: an array name **used in an expression without a subscript** (`int *p = a;`, `foo(a)`, etc.) automatically becomes "the address of the first element."
+The array branch is C's **array → pointer decay** (6.2.3) itself. When you use an array name as a value, it becomes the address of the first element. Because the "value" and the "address" of an array are the same, the table in 6.2.3 described the rvalue of `a` as "decays to an address".
 
-```c
-int a[5];
-int *p = a;       /* a decays to &a[0] */
-strlen(s);        /* if s is char*, s itself is an address */
+The result of `gen_addr` is the address of the first element as it is, because an array is its elements lined up with no gaps. Looking at `int a[3];`, the start of array `a` is also, as it is, the start of `a[0]`.
+
+![The layout of int a[3] on the stack: a[0], a[1], a[2] are lined up 4 bytes each. &a and &a[0] are both -16(%rbp). The contents of a are 12 bytes and do not fit whole into %rax](../../images/diagrams/en/fig-6-3.svg)
+
+The `&a` that `gen_addr(IDENT a)` finds (`leaq -16(%rbp), %rax`) is, as in the figure, the same value as `&a[0]`. On the other hand, an array has no value that can be read into `%rax`. The contents of `a` are 12 bytes, and they don't fit whole into `%rax` (8 bytes). Even if we loaded, we would just read the 8 bytes of `a[0]` and `a[1]` joined together as a single number.
+
+#### Why it can stop at just the address
+
+`gen_expr`, which is supposed to find a value, returns the address as is without loading. The reason this adds up is that the one calling `gen_expr(IDENT a)` is always the **parent node** above it in the tree, and the parent **uses that value as an address**. Let's look at `return a[1];`.
+
+![The tree for return a[1];: the parent INDEX calls gen_expr on the child IDENT a, and &a[0] comes back (IDENT a returns with only gen_addr and does not load). INDEX adds 1 × 4 to it and loads, finding a[1]. The rhs is INT_LIT 1](../../images/diagrams/en/fig-6-4.svg)
+
+```asm
+  leaq -16(%rbp), %rax    # gen_expr(IDENT a): %rax = &a[0] by decay. No load
+  pushq %rax              # INDEX: save the base
+  movl $1, %eax           #   subscript 1
+  movslq %eax, %rax
+  imulq $4, %rax          #   1 × 4
+  popq %rcx
+  addq %rcx, %rax         #   %rax = &a[1]
+  movl (%rax), %eax       # read just once, at the INDEX stage (6.2.6.3)
 ```
 
-Implementation-wise, **`gen_expr(IDENT array)` short-circuits to `gen_addr(IDENT array)`**. An array's "value" and its "address" are identified — that's why section 3's table said `a`'s rvalue "decays into the address."
+The `IDENT a` stage is only the `leaq` on the first line, and it does not read. Reading happens at the stage of the parent `INDEX`, where the element's address has been determined.
 
-The subscripted use `a[i]` is on a different path (section 6.3) via `NODE_INDEX`.
+Other parents are the same: for `int *p = a;` it is stored into `p`, and for `foo(a)` it is passed as a pointer argument. In every case, the value received is used as an address.
 
-### 6.2 Reading `*p` as a value
+When the contents of an element are needed, they are read at the parent's stage. So `gen_expr(IDENT a)` may finish its job as soon as it returns the address.
 
-`*p`'s value is "the value read from the address stored in p."
+### 6.2.6.2 Reading `*p` as a value
+
+The value of `*p` is "the value read from the address stored in p".
 
 ```c
-/* inside gen_expr's switch — rvalue side, place *p's value in %eax/%rax */
+/* inside gen_expr's switch — rvalue side, puts the value of *p in %eax/%rax */
 case NODE_UNARY:
     if (node->op == '*') {
-        gen_expr(node->operand);    /* %rax = p's value (= pointee address) */
+        gen_expr(node->operand);    /* %rax = value of p (= the address it points to) */
         Type *t = expr_type(node->operand);
-        emit_load(t->base_size);    /* load from that address */
+        emit_load(t->base_size);    /* read from that address */
         return;
     }
     ...
 ```
 
-The size for `emit_load` is "the size of what p points to." 4 bytes for `int *p`; 1 byte for `char *s`.
+The size for `emit_load` is "the element size of what p points to". 4 bytes for `int *p`, 1 byte for `char *s`.
 
-Compared to `gen_addr(*p)` in section 4.2, the only difference is whether we add a load on top. That's what "`*` adds a load" means.
+Compared with `gen_addr(*p)` seen in 6.2.4.2, the only difference is "whether or not a load is put on top". This is what "`*` adds a load" means.
 
-### 6.3 Reading `a[i]` as a value
+### 6.2.6.3 Reading `a[i]` as a value
 
 ```c
-/* inside gen_expr's switch — rvalue side, place a[i]'s value in %eax/%rax */
+/* inside gen_expr's switch — rvalue side, puts the value of a[i] in %eax/%rax */
 case NODE_INDEX: {
-    /* place the element address in %rax via gen_addr, then load from it */
-    gen_addr(node);                            /* %rax = &a[i] (section 4.3) */
+    /* put the element address in %rax with gen_addr, then load from there */
+    gen_addr(node);                            /* %rax = &a[i] (6.2.4.3) */
     Type *t = expr_type(node->lhs);
-    emit_load(t->base_size);                   /* %rax = a[i]'s value */
+    emit_load(t->base_size);                   /* %rax = value of a[i] */
     return;
 }
 ```
 
-One load on top of section 4.3's `gen_addr`.
+It just puts one level of load on top of the `gen_addr` seen in 6.2.4.3.
 
-### Same `a[2]`, rvalue vs. lvalue
+### Contrasting the same `a[2]` as rvalue / lvalue
 
-| Source | Path | Final `%rax` | Follow-up |
+| Source | Path | Final value of `%rax` | What follows |
 |--------|------|--------------|---------|
-| `int b = a[2];` (right side, rvalue) | `gen_expr(NODE_INDEX)` → internally `gen_addr` → then load | the **value** of `a[2]` | store into `b`'s slot |
-| `a[2] = 3;` (left side, lvalue) | ASSIGN calls `gen_addr(NODE_INDEX)` directly | the **address** of `a[2]` | compute right side `3` and store at that address |
+| `int b = a[2];` (right side, rvalue) | `gen_expr(NODE_INDEX)` → `gen_addr` internally → then load | the **value** of `a[2]` | store into `b`'s slot |
+| `a[2] = 3;` (left side, lvalue) | ASSIGN calls `gen_addr(NODE_INDEX)` directly | the **address** of `a[2]` | compute the right side `3` and store to that address |
 
-**The address computation is identical**; the only difference is whether we follow it with a load (to read) or a store (to write). The lvalue/rvalue symmetry makes `gen_addr` stand out as a shared component.
+**Up to the address calculation, they are exactly the same**. The only difference is "after the address calculation, does a load follow to read the value / does a store follow to write". The symmetry of lvalue / rvalue makes `gen_addr` stand out as a shared part.
 
-## 7. Size-aware load / store
+## 6.2.7 Size-specific load / store
 
 ### `emit_load`
 
@@ -377,7 +389,7 @@ static void emit_load(int sz) {
 }
 ```
 
-`movsbl` (move-sign-extend-byte-to-long) sign-extends a 1-byte value to 4 bytes (`%eax`). char values get signed extension, which is fine for tiny-c's string handling (we only deal with values in the ASCII range).
+`movsbl` (move-sign-extend-byte-to-long) sign-extends 1 byte and puts it into the 4-byte `%eax`. The char value gets signed extension, but for tiny-c's string processing this choice is no problem (it only handles values in the ASCII range).
 
 ### `emit_store`
 
@@ -393,22 +405,28 @@ static void emit_store(int sz) {
 - `movl`: 4-byte store (int)
 - `movq`: 8-byte store (pointer)
 
-`%al` is the low 1 byte of `%rax`, `%eax` the low 4 bytes, `%rax` the full 8. We use different views of the same register depending on the store size.
+`%al` is the lowest 1 byte of `%rax`, `%eax` is the lower 4 bytes, and `%rax` as a whole is 8 bytes. We use different parts of the same register to write with the appropriate size.
 
-## 8. Summary
+> **Alice**: `%al`, `%eax`, and `%rax` — three whole names, and it's the same box?
+>
+> **Bob**: They're nested. The lower half of `%rax` is `%eax`, and the very bottom byte of that is `%al`.
+>
+> **Alice**: Like Russian nesting dolls!
 
-- An lvalue is required only at **the left of `NODE_ASSIGN`** and **the operand of `&`** — everywhere else is rvalue context.
-- `gen_expr` computes the **rvalue (value)**; `gen_addr` computes the **lvalue (address)** — both leave the result in `%rax` (or `%eax`).
-- A pointer variable `p` involves **two locations** (`p` itself, and the place `*p` points to). Unlike a single-location type such as `int x`, both `p` and `*p` have lvalue and rvalue forms.
-- An array name **decays** in rvalue context (becomes the first element's address) — `gen_expr(IDENT array)` short-circuits to `gen_addr`.
-- ASSIGN absorbs the various lhs forms (`x` / `*p` / `a[i]`) via `gen_addr(lhs)`. The lhs case analysis disappears.
-- Load/store sizes (`movb`/`movl`/`movq`, plus `movsbl` for sign-extended loads) come from the type.
-- **In a sentence**: rvalue = lvalue + load. `&` removes a load; `*` adds one.
+## Summary
+
+- An lvalue is required in only 2 places: **the left side of `NODE_ASSIGN`** and **the operand of `&`**. Everything else is an rvalue context.
+- `gen_expr` computes the **rvalue (value)**, and `gen_addr` computes the **lvalue (address)** — both put the result in `%rax` (or `%eax`).
+- A pointer variable `p` has **2 places** (`p` itself and what `*p` points to). Unlike a type with only a single place such as `int x`, `p` and `*p` each have an lvalue / rvalue.
+- An array name **decays** in an rvalue context (becomes the address of the first element) — `gen_expr(IDENT array)` is a shortcut to `gen_addr`.
+- ASSIGN absorbs the form of the left side (`x` / `*p` / `a[i]`) with `gen_addr(lhs)`. The case analysis on the lhs disappears.
+- The size of load/store (`movb`/`movl`/`movq`, with `movsbl` sign-extending on load) is determined by the type.
+- **In a word**: rvalue = lvalue + load. `&` removes a load, `*` adds a load.
 
 ## Next
 
-In the next section (`03_globals_strings.md`) we look at global variables (`.bss`) and string literals (`.rodata`) — data that lives **outside the stack**.
+In the next section, 6.3, we look at how to handle global variables (`.bss`) and string literals (`.rodata`) — that is, data that lives **outside the stack**.
 
 ---
 
-**Next:** [03 — Global variables and string literals](03_globals_strings.md)
+**Next:** [6.3 Global variables and string literals](03_globals_strings.md)

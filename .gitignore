@@ -1,11 +1,17 @@
 build/
 tinyc
 /tmp/
+# Internal scripts that regenerate the doc figures (not for readers)
+/tools/
 .DS_Store
 
 # Local-only review reports (never commit)
 PROBLEMS.md
 *PROBLEMS*.md
+PLAN.md
+
+# Drafts not yet in the main docs (local only)
+/drafts/
 
 # Secrets
 .env

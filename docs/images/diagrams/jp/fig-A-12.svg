@@ -1,0 +1,89 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 706 348" width="706" height="348" font-family="'Hiragino Sans','Hiragino Kaku Gothic ProN','Noto Sans JP','Yu Gothic',Meiryo,sans-serif" font-size="13" fill="#1a202c">
+  <style>
+    .code { font-family: SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace; font-size: 12px; }
+    .b { font-weight: bold; }
+    .sm { font-size: 10px; fill: #4a5568; }
+    .src { font-size: 13px; }
+    .val { fill: #b86b14; }
+    .dim { fill: #a0aec0; }
+    .cap { font-size: 12px; fill: #2d3748; }
+    .note { font-size: 11px; fill: #718096; }
+    .ln { stroke: #4a5568; stroke-width: 1.3; fill: none; }
+  </style>
+  <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#4a5568"/></marker></defs>
+  <rect width="706" height="348" fill="#ffffff"/>
+  <text class="code src" x="79.6" y="34" xml:space="preserve">if (x) return 1;</text>
+  <rect x="77.4" y="56" width="131.2" height="82" rx="4" fill="#fff" stroke="#4a6fa5" stroke-width="1.5"/>
+  <path d="M77.4,78 V60 a4,4 0 0 1 4,-4 H204.6 a4,4 0 0 1 4,4 V78 Z" fill="#eef3fb" stroke="#4a6fa5" stroke-width="1.5"/>
+  <text class="code b" x="143.0" y="71" text-anchor="middle">NODE_IF</text>
+  <text class="code" x="85.4" y="92">cond</text>
+  <circle cx="77.4" cy="88.0" r="3.5" fill="#4a5568"/>
+  <rect x="20.0" y="182" width="112.0" height="42" rx="4" fill="#fff" stroke="#718096" stroke-width="1.5"/>
+  <path d="M20.0,204 V186 a4,4 0 0 1 4,-4 H128.0 a4,4 0 0 1 4,4 V204 Z" fill="#f4f6f8" stroke="#718096" stroke-width="1.5"/>
+  <text class="code b" x="76.0" y="197" text-anchor="middle">NODE_IDENT</text>
+  <text class="code" x="28.0" y="218">name</text>
+  <text class="code val" x="124.0" y="218" text-anchor="end">"x"</text>
+  <line x1="77.4" y1="98" x2="208.6" y2="98" stroke="#e2e8f0"/>
+  <text class="code" x="85.4" y="112">then_body</text>
+  <circle cx="208.6" cy="108.0" r="3.5" fill="#4a5568"/>
+  <rect x="154.0" y="182" width="112.0" height="42" rx="4" fill="#fff" stroke="#4a6fa5" stroke-width="1.5"/>
+  <path d="M154.0,204 V186 a4,4 0 0 1 4,-4 H262.0 a4,4 0 0 1 4,4 V204 Z" fill="#eef3fb" stroke="#4a6fa5" stroke-width="1.5"/>
+  <text class="code b" x="210.0" y="197" text-anchor="middle">NODE_RETURN</text>
+  <text class="code" x="162.0" y="218">expr</text>
+  <circle cx="154.0" cy="214.0" r="3.5" fill="#4a5568"/>
+  <rect x="154.0" y="268" width="112.0" height="42" rx="4" fill="#fff" stroke="#718096" stroke-width="1.5"/>
+  <path d="M154.0,290 V272 a4,4 0 0 1 4,-4 H262.0 a4,4 0 0 1 4,4 V290 Z" fill="#f4f6f8" stroke="#718096" stroke-width="1.5"/>
+  <text class="code b" x="210.0" y="283" text-anchor="middle">NODE_INT_LIT</text>
+  <text class="code" x="162.0" y="304">int_val</text>
+  <text class="code val" x="258.0" y="304" text-anchor="end">1</text>
+  <line x1="77.4" y1="118" x2="208.6" y2="118" stroke="#e2e8f0"/>
+  <text class="code" x="85.4" y="132">else_body</text>
+  <text class="code dim" x="200.6" y="132" text-anchor="end">NULL</text>
+  <line x1="286.0" y1="20" x2="286.0" y2="328" stroke="#e2e8f0" stroke-width="1"/>
+  <text class="code src" x="432.6" y="34" xml:space="preserve">if (x) return 1;</text>
+  <text class="code src" x="432.6" y="52" xml:space="preserve">else return 2;</text>
+  <rect x="440.0" y="74" width="112.0" height="82" rx="4" fill="#fff" stroke="#4a6fa5" stroke-width="1.5"/>
+  <path d="M440.0,96 V78 a4,4 0 0 1 4,-4 H548.0 a4,4 0 0 1 4,4 V96 Z" fill="#eef3fb" stroke="#4a6fa5" stroke-width="1.5"/>
+  <text class="code b" x="496.0" y="89" text-anchor="middle">NODE_IF</text>
+  <text class="code" x="448.0" y="110">cond</text>
+  <circle cx="440.0" cy="106.0" r="3.5" fill="#4a5568"/>
+  <rect x="306.0" y="200" width="112.0" height="42" rx="4" fill="#fff" stroke="#718096" stroke-width="1.5"/>
+  <path d="M306.0,222 V204 a4,4 0 0 1 4,-4 H414.0 a4,4 0 0 1 4,4 V222 Z" fill="#f4f6f8" stroke="#718096" stroke-width="1.5"/>
+  <text class="code b" x="362.0" y="215" text-anchor="middle">NODE_IDENT</text>
+  <text class="code" x="314.0" y="236">name</text>
+  <text class="code val" x="410.0" y="236" text-anchor="end">"x"</text>
+  <line x1="440.0" y1="116" x2="552.0" y2="116" stroke="#e2e8f0"/>
+  <text class="code" x="448.0" y="130">then_body</text>
+  <circle cx="440.0" cy="126.0" r="3.5" fill="#4a5568"/>
+  <rect x="440.0" y="200" width="112.0" height="42" rx="4" fill="#fff" stroke="#4a6fa5" stroke-width="1.5"/>
+  <path d="M440.0,222 V204 a4,4 0 0 1 4,-4 H548.0 a4,4 0 0 1 4,4 V222 Z" fill="#eef3fb" stroke="#4a6fa5" stroke-width="1.5"/>
+  <text class="code b" x="496.0" y="215" text-anchor="middle">NODE_RETURN</text>
+  <text class="code" x="448.0" y="236">expr</text>
+  <circle cx="440.0" cy="232.0" r="3.5" fill="#4a5568"/>
+  <rect x="440.0" y="286" width="112.0" height="42" rx="4" fill="#fff" stroke="#718096" stroke-width="1.5"/>
+  <path d="M440.0,308 V290 a4,4 0 0 1 4,-4 H548.0 a4,4 0 0 1 4,4 V308 Z" fill="#f4f6f8" stroke="#718096" stroke-width="1.5"/>
+  <text class="code b" x="496.0" y="301" text-anchor="middle">NODE_INT_LIT</text>
+  <text class="code" x="448.0" y="322">int_val</text>
+  <text class="code val" x="544.0" y="322" text-anchor="end">1</text>
+  <line x1="440.0" y1="136" x2="552.0" y2="136" stroke="#e2e8f0"/>
+  <text class="code" x="448.0" y="150">else_body</text>
+  <circle cx="552.0" cy="146.0" r="3.5" fill="#4a5568"/>
+  <rect x="574.0" y="200" width="112.0" height="42" rx="4" fill="#fff" stroke="#4a6fa5" stroke-width="1.5"/>
+  <path d="M574.0,222 V204 a4,4 0 0 1 4,-4 H682.0 a4,4 0 0 1 4,4 V222 Z" fill="#eef3fb" stroke="#4a6fa5" stroke-width="1.5"/>
+  <text class="code b" x="630.0" y="215" text-anchor="middle">NODE_RETURN</text>
+  <text class="code" x="582.0" y="236">expr</text>
+  <circle cx="574.0" cy="232.0" r="3.5" fill="#4a5568"/>
+  <rect x="574.0" y="286" width="112.0" height="42" rx="4" fill="#fff" stroke="#718096" stroke-width="1.5"/>
+  <path d="M574.0,308 V290 a4,4 0 0 1 4,-4 H682.0 a4,4 0 0 1 4,4 V308 Z" fill="#f4f6f8" stroke="#718096" stroke-width="1.5"/>
+  <text class="code b" x="630.0" y="301" text-anchor="middle">NODE_INT_LIT</text>
+  <text class="code" x="582.0" y="322">int_val</text>
+  <text class="code val" x="678.0" y="322" text-anchor="end">2</text>
+  <path d="M77.4,88.0 C47.4,88.0 76.0,146.0 76.0,181.0" class="ln" marker-end="url(#a)"/>
+  <path d="M208.6,108.0 C238.6,108.0 210.0,146.0 210.0,181.0" class="ln" marker-end="url(#a)"/>
+  <path d="M154.0,214.0 C124.0,214.0 172.0,232.0 172.0,267.0" class="ln" marker-end="url(#a)"/>
+  <path d="M440.0,106.0 C410.0,106.0 362.0,164.0 362.0,199.0" class="ln" marker-end="url(#a)"/>
+  <path d="M440.0,126.0 C410.0,126.0 458.0,164.0 458.0,199.0" class="ln" marker-end="url(#a)"/>
+  <path d="M440.0,232.0 C410.0,232.0 458.0,250.0 458.0,285.0" class="ln" marker-end="url(#a)"/>
+  <path d="M552.0,146.0 C582.0,146.0 630.0,164.0 630.0,199.0" class="ln" marker-end="url(#a)"/>
+  <path d="M574.0,232.0 C544.0,232.0 592.0,250.0 592.0,285.0" class="ln" marker-end="url(#a)"/>
+</svg>

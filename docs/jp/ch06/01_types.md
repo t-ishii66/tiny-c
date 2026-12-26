@@ -1,10 +1,10 @@
-# 01 — 型と文法の追加
+# 6.1 型と文法の追加
 
 ![](../../images/play-ch06-01-acorns.png)
 
-ch05 までの tiny-c は **暗黙に全部 int** だった。ch06 で初めて型を区別する: `int`、`char`、`int *`、`char *`、加えて配列 `int[N]` `char[N]`、関数戻り値専用の `void`。
+第5章までの tiny-c は **暗黙に全部 int** だった。第6章で初めて型を区別する: `int`、`char`、`int *`、`char *`、加えて配列 `int[N]` `char[N]`、関数戻り値専用の `void`。
 
-## 1. Type 構造体
+## 6.1.1 Type 構造体
 
 各変数・パラメータの型を表現する小さな構造体を導入する。tiny-c の型はかなり限られている（1 段ポインタのみ、1 次元配列のみ）ので、フラットな構造で十分:
 
@@ -32,11 +32,14 @@ typedef struct {
 ヘルパー関数:
 
 - `type_size(t)`: その変数が占めるバイト数（ptr=8、array=base_size×array_size、scalar=base_size）
-- `elem_size(t)`: 配列・ポインタの要素サイズ（base_size）
+
+配列・ポインタの要素サイズは `base_size` そのものなので、関数を通さず `t->base_size` を読む。
 
 `int *p` の **値そのもの** は 8 バイト（アドレス）だが、`*p` で読み出すのは 4 バイト（int）。`base_size` と「値そのもののサイズ」を区別する必要がある。
 
-## 2. 新しいトークン
+`Type` と、それを指す `LVar` の図は [付録B](../appendix/b_symtab.md) にある。
+
+## 6.1.2 新しいトークン
 
 ```flex
 "char"      { return CHAR; }
@@ -61,7 +64,7 @@ typedef struct {
 '\0'        →  値: 0  (ASCII で NUL)
 ```
 
-## 3. type 規則
+## 6.1.3 type 規則
 
 ```yacc
 type
@@ -75,9 +78,17 @@ type
 
 `INT '*'` のように `*` をトークンとして使っているのに注意。`*` は **二項演算子**（乗算）でもあるし **単項演算子**（間接参照）でもある。bison は文脈で区別する。
 
-## 4. グローバル変数: トップレベルの拡張
+> **Alice**: `int **pp` って書けないの？
+>
+> **Bob**: tiny-c のポインタは 1 段だけ。2 段にすると、こんがらがり方も 2 乗になるからね。
+>
+> **Alice**: こんがらがり方が 1 なら、2 乗しても 1 じゃない？
+>
+> **Bob**: へーりーくーつー。
 
-ch05 までは `program : func_defs` だった。ch06 で関数定義とグローバル宣言を並べられるよう、トップレベルを書き直す。
+## 6.1.4 グローバル変数: トップレベルの拡張
+
+第5章までは `program : func_defs` だった。第6章で関数定義とグローバル宣言を並べられるよう、トップレベルを書き直す。
 
 ```yacc
 program
@@ -98,9 +109,9 @@ top_level
 
 グローバル変数は tiny-c では **初期化子なし** ── `int g;` `int a[10];` の形だけ。コード生成時に `.bss` セクションへゼロ初期化で配置する。
 
-## 5. ローカル宣言の拡張: type を使う
+## 6.1.5 ローカル宣言の拡張: type を使う
 
-ch03 では `INT IDENT '=' expr ';'` だったが、ch06 では `type IDENT '=' expr ';'`。型情報が AST に乗る。
+第3章では `INT IDENT '=' expr ';'` だったが、第6章では `type IDENT '=' expr ';'`。型情報が AST に乗る。
 
 ```yacc
 stmt
@@ -111,9 +122,9 @@ stmt
     ;
 ```
 
-`int x = 5;` は `var_decl(name="x", type=int, init=5)`。`int a[5];` は `var_decl(name="a", type=int[5], init=NULL)`（配列は初期化子なし）。
+`int x = 5;` は、`new_var_decl` が `NODE_VAR_DECL` のノードにする。`name` が `"x"`、`type` が `int` の型、`expr` が初期化子の `5` だ。`int a[5];` も同じ `NODE_VAR_DECL` で、`type` が `int[5]` の型、`expr` が `NULL`（配列は初期化子なし）。
 
-## 6. パラメータも type を使う
+## 6.1.6 パラメータも type を使う
 
 ```yacc
 param
@@ -127,7 +138,7 @@ param
 
 これで `int x` も `char *s` も同じ枠組みで受け取れる。
 
-## 7. 添字 `a[i]`
+## 6.1.7 添字 `a[i]`
 
 新しいノード `NODE_INDEX`。AST 上は左辺（配列/ポインタ）と右辺（インデックス）を持つ。
 
@@ -143,7 +154,7 @@ primary
 
 `a[0]` も `a[i+1]` も同じ規則で扱える（インデックスは任意の式）。tiny-c では実用上 `IDENT '[' expr ']'` の形だけサポート（`(p+1)[i]` のような複雑な左辺は許さない）。
 
-## 8. 単項 `&` `*`
+## 6.1.8 単項 `&` `*`
 
 ```yacc
 unary
@@ -157,7 +168,7 @@ unary
 
 `*` は **二項** で `mul_expr '*' unary`、**単項** で `'*' unary` の両方に登場する。`a * b` は `mul_expr` で、`*p` は `unary` でマッチする。
 
-## 9. 文字 / 文字列リテラル
+## 6.1.9 文字 / 文字列リテラル
 
 ```yacc
 primary
@@ -171,7 +182,7 @@ primary
 - `CHAR_LIT` は単なる整数値（C では `'a'` の値は `int`）。
 - `STRING_LIT` は文字列の中身と長さを持つ。codegen 時に `.rodata` に配置し、その**アドレス** を式の値とする（`char *` 相当）。
 
-## 10. AST のフィールド追加
+## 6.1.10 AST のフィールド追加
 
 ```c
 struct Node {
@@ -184,7 +195,9 @@ struct Node {
 
 `type` は変数宣言とパラメータに付く。式ノード（`IDENT`、`INDEX` など）には付けず、コード生成時にシンボルテーブルから引く（または式構造から推論する）。
 
-## 11. AST の例
+これで `struct Node` のフィールドは出そろった（第7章・第8章では変わらない）。どの種類のノードがどのフィールドを使うかは、[付録A](../appendix/a_node.md) に図と一覧でまとめてある。
+
+## 6.1.11 AST の例
 
 ```c
 int main() {
@@ -209,10 +222,10 @@ PROGRAM
 
 `s` の型が `char*`、`STRING_LIT` で `"hello"` を保持、`s[0]` が `INDEX` ノード。codegen ではこの型情報を見て、char 単位で 1 バイトずつ読み出すコードを生成する（次の節）。
 
-## 12. 次へ
+## 次へ
 
-文法と AST に型が入った。次の節（`02_lvalue.md`）で、コード生成側の核心 ── **`gen_addr` 関数** と **lvalue / rvalue の対称性** ── を見る。`*` と `&` がコード生成の上でどう対応関係にあるか、配列名がなぜ自動的にアドレスになる（"decay"）か、すべて `gen_addr` と `gen_expr` の使い分けで説明できる。
+文法と AST に型が入った。次の 6.2 節で、コード生成側の核心 ── **`gen_addr` 関数** と **lvalue / rvalue の対称性** ── を見る。`*` と `&` がコード生成の上でどう対応関係にあるか、配列名がなぜ自動的にアドレスになる（"decay"）か、すべて `gen_addr` と `gen_expr` の使い分けで説明できる。
 
 ---
 
-**次へ:** [02 — lvalue と rvalue ── `gen_addr` の世界](02_lvalue.md)
+**次へ:** [6.2 lvalue と rvalue ── `gen_addr` の世界](02_lvalue.md)

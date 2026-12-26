@@ -1,45 +1,45 @@
-# 02 — Eliminating Phase 1 with backpatching
+# 7.2 Eliminating Phase 1 with backpatching
 
 ![](../../images/play-ch07-02-puzzle.png)
 
-The ch06 codegen was structured as **Phase 1 (collect) → Phase 2 (emit)**. The sole reason for splitting Phase 1 was that **`subq $N, %rsp` in the prologue couldn't be written without knowing `frame_size`** — since you can't know N until you've walked the function body, you needed a pre-walk to determine N before emitting the body.
+Chapter 6's codegen was two-phase: **Phase 1 (collect) → Phase 2 (generate)**. The only reason for separating out Phase 1 is that **the prologue's `subq $N, %rsp` can't be written unless `frame_size` is fixed** — since N isn't known until we've walked all the way through the function body, one pass over it is needed before generating the body. That is the constraint.
 
-ch07 removes that constraint with **backpatching**: "write a placeholder where N isn't known yet, then write back later." Codegen becomes **single-pass**.
+In Chapter 7 we remove this constraint with **backpatching**. "Write the parts where N isn't decided yet with a placeholder first, and write them back later" — with this, code generation becomes **single-pass**.
 
-Optimization (the AST folding in section 01; peephole in section 04) is a separate topic, but the **memory buffer** introduced in ch07 enables backpatching — well worth covering here.
+It's a separate topic from optimization (the AST folding in Section 7.1 and the peephole in Section 7.4), but the **memory buffer** introduced in Chapter 7 makes backpatching possible — a theme worth introducing.
 
-## 1. What was the problem
+## 7.2.1 What the problem was
 
-ch06's `gen_func` ran in this order:
+Chapter 6's `gen_func` ran in the following order:
 
 ```c
 gen_func(fn) {
-    /* Phase 1: walk every VAR_DECL and finalize frame_size */
+    /* Phase 1: walk all VAR_DECLs and fix frame_size */
     for params: add_local(...);
-    collect_locals(fn->body);    /* walk the AST only; emit no code */
+    collect_locals(fn->body);    /* only walks the AST (emits no code) */
 
-    /* Phase 2: now that frame_size is known, write the prologue */
+    /* Phase 2: now that frame_size is known, the prologue can be written */
     fprintf("subq $%d, %%rsp", aligned(frame_size));
-    /* body codegen (locals are already built by Phase 1) */
+    /* codegen for the body (locals already built in Phase 1) */
     gen_stmt(fn->body);
     ...
 }
 ```
 
-Two AST walks. The first calculates frame size only; the second actually emits assembly.
+It **walks the AST twice**. The first time is only for calculating the frame size, and the second time actually writes out the assembly.
 
-Why two? **Because we wrote with `fprintf` immediately.** Once `subq $N` was emitted with a value, there was no way to go back and rewrite it later. That made Phase 1 necessary.
+Why is it needed twice? **Because it writes out immediately with `fprintf`**. Even if N becomes known after writing the prologue's `subq $N`, there's no way to go back and rewrite it. That's why Phase 1, which fixes N first, was needed.
 
-## 2. With a memory buffer, we can rewrite
+## 7.2.2 With a memory buffer, we can rewrite
 
-In ch07 we accumulate assembly output in a **memory buffer** (`open_memstream`). This was introduced for peephole optimization (section 04), but a side effect is that **`ftell` and `fseek` work on the buffer** — we can return to a written position and overwrite it.
+In Chapter 7 we accumulate the assembly output in a **memory buffer** (`open_memstream`). This is a mechanism originally introduced for peephole optimization (Section 7.4), but as a by-product **`ftell` / `fseek` can be used on the buffer** — that is, we can go back to a position we've written and overwrite it.
 
 ```c
 /* main.c */
 char *buf = NULL;
 size_t len = 0;
 FILE *mem = open_memstream(&buf, &len);
-codegen(program, mem);     /* write into mem */
+codegen(program, mem);     /* write out to mem */
 fclose(mem);                /* at this point buf holds all the assembly */
 
 if (no_opt)
@@ -48,16 +48,16 @@ else
     peephole(buf, len, stdout);
 ```
 
-`mem` has the `FILE *` interface but is backed by memory. `ftell(mem)` returns the current write position (byte offset); `fseek(mem, pos, SEEK_SET)` jumps back. **`stdout` is not seekable**, but memstream is.
+`mem` has the `FILE *` interface, but its substance is memory. `ftell(mem)` gets the current write position (a byte offset), and `fseek(mem, pos, SEEK_SET)` lets us go back to a past position. **stdout is not seekable**, but a memstream is seekable.
 
-In ch07 we **use the buffer even with `--no-opt`** (we just `fputs` it). Backpatching is needed regardless of optimization, so the buffer itself is always required.
+In Chapter 7, **the buffer is used even with `--no-opt`** (it is just streamed out as is with `fputs`). Backpatching is required regardless of whether optimization is on, so the buffer itself is always needed.
 
-## 3. Backpatching the prologue
+## 7.2.3 Backpatching the prologue
 
-`gen_func` changes to:
+`gen_func` changes as follows:
 
 ```c
-#define SUBQ_FRAME_WIDTH 10   /* fixed digit count for the placeholder */
+#define SUBQ_FRAME_WIDTH 10   /* number of digits in the placeholder's numeric part (fixed) */
 
 static void gen_func(Node *fn) {
     locals = NULL; frame_size = 0;
@@ -67,19 +67,19 @@ static void gen_func(Node *fn) {
     fprintf(out, "  pushq %%rbp\n");
     fprintf(out, "  movq %%rsp, %%rbp\n");
 
-    /* ★ Write the prologue's subq as a placeholder; remember the position */
+    /* ★ write the prologue's subq with a placeholder, and remember the position */
     long subq_pos = ftell(out);
-    fprintf(out, "  subq $%-*d, %%rsp\n", SUBQ_FRAME_WIDTH, 0);   /* 0 is a placeholder */
+    fprintf(out, "  subq $%-*d, %%rsp\n", SUBQ_FRAME_WIDTH, 0);   /* 0 is a dummy */
 
-    /* params: add_local + spill */
-    for params: { LVar *v = add_local(...); /* emit the spill instruction */ }
+    /* add_local + spill the params */
+    for params: { LVar *v = add_local(...); /* emit spill instructions */ }
 
-    /* emit the body (frame_size grows here) */
+    /* generate the body (frame_size grows here) */
     gen_stmt(fn->body);
 
     fprintf(out, "  movl $0, %%eax\n  leave\n  ret\n");
 
-    /* ★ frame_size is now final. Seek back to the prologue and overwrite */
+    /* ★ frame_size is fixed now. Go back to the prologue and overwrite */
     int aligned_frame = (frame_size + 15) & ~15;
     long here = ftell(out);
     fseek(out, subq_pos, SEEK_SET);
@@ -88,19 +88,25 @@ static void gen_func(Node *fn) {
 }
 ```
 
-Key points:
+Points:
 
-- **The placeholder is fixed width.** The `*` in `%-*d` becomes `SUBQ_FRAME_WIDTH = 10`, giving "left-aligned, 10 digits, padded with spaces" — something like `subq $0         , %rsp` (number + space padding).
-- **The write-back uses the same fixed width.** If the byte length changed, we'd clobber the following code; **keeping the length constant is mandatory**. 10 digits can represent frame sizes up to ~10 GB, plenty for tiny-c.
-- Assemblers (`as` / GAS / LLVM as) accept **extra whitespace inside operands** like `subq $16        , %rsp` — the spaces before `,` are not part of the number; they're just whitespace and ignored.
+- **The placeholder is written with a fixed width**. The `*` in `%-*d` gets `SUBQ_FRAME_WIDTH = 10`, giving "left-aligned, 10 digits, the rest filled with spaces". A form like `subq $0         , %rsp` (the number + padding spaces).
+- **The write-back is also done with the same fixed width**. If the byte length changes, it would overwrite the code that follows, so **not changing the length** is an essential condition. 10 digits can express frame sizes up to 10 GB, which is plenty for tiny-c.
+- The assembler (`as` / GAS / LLVM as) tolerates **extra whitespace inside an operand**, as in `subq $16        , %rsp` — the spaces before `,` are not read as part of the number, and are ignored as whitespace.
 
-## 4. Codegen becomes single-pass
+> **Alice**: You don't know the frame size until the very end, but you write `subq` at the top? Can you see the future?
+>
+> **Bob**: We just write a placeholder value, then go back and rewrite it when we're done. Same as a book's table of contents.
+>
+> **Alice**: So tables of contents only pretend to see the future!
 
-With Phase 1 gone, `gen_func` allocates LVars during body generation. `NODE_VAR_DECL` handling:
+## 7.2.4 Codegen that now gets by with a single pass
+
+Once Phase 1 is gone, `gen_func` allocates LVars directly while generating the body. The handling of `NODE_VAR_DECL`:
 
 ```c
 case NODE_VAR_DECL: {
-    /* single pass: allocate the LVar here, making the name visible, then emit init code */
+    /* single pass: allocate the LVar on the spot, make the name visible, and emit the initialization code */
     LVar *v = add_local(node->name, node->type);
     if (!node->expr) return;
     fprintf(out, "  leaq -%d(%%rbp), %%rax\n", v->offset);
@@ -113,9 +119,9 @@ case NODE_VAR_DECL: {
 }
 ```
 
-In ch06, Phase 1 (`collect_locals`) walked every VAR_DECL and called `add_local` to build the locals table, then Phase 2 emitted the body. **In ch07, Phase 1 disappears** — we just call `add_local` the moment we encounter a VAR_DECL during body generation.
+In Chapter 6, Phase 1 (`collect_locals`) walked all the VAR_DECLs and called `add_local` to build the locals table, and then Phase 2 generated the body. **In Chapter 7, Phase 1 disappears** — it's enough to call `add_local` at the moment a VAR_DECL is encountered while generating the body.
 
-`NODE_BLOCK` needs no special handling — just emit the statements in order:
+`NODE_BLOCK` doesn't need any special handling either; it just generates the stmts in order:
 
 ```c
 case NODE_BLOCK:
@@ -124,19 +130,19 @@ case NODE_BLOCK:
     return;
 ```
 
-## 5. ch06 vs ch07
+## 7.2.5 Chapter 6 vs. Chapter 7 compared
 
-| Item | ch06 (two-phase) | ch07 (single-pass + backpatch) |
+| Item | Chapter 6 (two-phase) | Chapter 7 (single pass + backpatching) |
 |------|-----------|---------------------------|
-| AST walk count | 2 (collect_locals + gen_stmt) | **1** (gen_stmt only) |
-| Output destination | `stdout` directly | via `open_memstream` buffer |
-| Prologue's `subq $N` | finalize N first, then write | write a placeholder, fill in N later |
-| Where `add_local` is called | Phase 1 (inside `collect_locals`) | during body generation (inside `NODE_VAR_DECL`) |
+| Number of AST walks | 2 (collect_locals + gen_stmt)| **1** (gen_stmt only) |
+| Output destination | written directly to `stdout` | via an `open_memstream` buffer |
+| The prologue's `subq $N` | fix N first, then write it | write a placeholder first, fill in N later |
+| Where `add_local` is called | Phase 1 (inside collect_locals)| during body generation (inside NODE_VAR_DECL)|
 
-## 6. Next
+## Next
 
-In the next section (`03_scope.md`) we put **block scope** on top of the single-pass codegen. `{ int x=1; }{ int x=2; }` (same name in different blocks) becomes legal. The two-phase design would have made keeping scope state in sync between phases complex; with single-pass, scope just rides on the normal codegen flow.
+In the next section, 7.3, we put **block scope** on top of the single pass. Same-name redeclarations like `{ int x=1; }{ int x=2; }` will go through — with the two-phase design there was the complexity of keeping the scope state in sync across both phases, but with a single pass it simply fits naturally into the flow of codegen.
 
 ---
 
-**Next:** [03 — Block scope](03_scope.md)
+**Next:** [7.3 Block scope](03_scope.md)

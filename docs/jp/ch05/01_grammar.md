@@ -1,16 +1,16 @@
-# 01 — 文法と AST
+# 5.1 文法と AST
 
 ![](../../images/play-ch05-01-strawberries.png)
 
 プログラムを関数の列にし、関数が引数を取れるようにする。
 
-## 1. プログラムを関数の列に
+## 5.1.1 プログラムを関数の列に
 
-ch04 までの `program : func_def ;` を「関数の列」に変える。
+第4章までの `program : func_def ;` を「関数の列」に変える。
 
 ```yacc
 program
-    : func_defs                  { program = new_program($1); }   /* 変更: ch04 は : func_def */
+    : func_defs                  { program = new_program($1); }   /* 変更: 第4章は : func_def */
     ;
 
 func_defs                                                         /* 追加 */
@@ -23,7 +23,7 @@ func_defs                                                         /* 追加 */
 
 `Node *program` というグローバル変数は引き続き「パース結果のルート」だが、その中身が `NODE_FUNC_DEF` から `NODE_PROGRAM` に変わる。`NODE_PROGRAM.stmts` が関数定義のリスト。
 
-## 2. パラメータ付き関数定義
+## 5.1.2 パラメータ付き関数定義
 
 ```yacc
 func_def
@@ -48,13 +48,13 @@ param                                                               /* 追加 */
 
 `params` は「空 or 1つ以上のパラメータ」。`param_list` は右再帰でカンマ区切りの並びを `NodeList` にする。
 
-`param` は **`INT IDENT`** ── 型と変数名のペア。tiny-c の ch05 では型は `int` だけなので素直に書ける。ch06 で `char *` などが入ると `param : type IDENT` のように別規則を起こすが、今はリテラルに `INT` を書く。
+`param` は **`INT IDENT`** ── 型と変数名のペア。tiny-c の第5章では型は `int` だけなので素直に書ける。第6章で `char *` などが入ると `param : type IDENT` のように別規則を起こすが、今はリテラルに `INT` を書く。
 
 各 `param` は `new_ident(name)` で `NODE_IDENT` を作って返す。これでパラメータ名が AST に乗る（ノードの種類は単に「名前を持つ」という用途で `IDENT` を流用）。
 
 `new_func_def` のシグネチャはこれまでの `(name, body)` から **`(name, params, body)`** に変える。3引数に増える。
 
-## 3. 関数呼び出し式
+## 5.1.3 関数呼び出し式
 
 `primary` に1つ規則を加える。
 
@@ -86,7 +86,7 @@ arg_list                                                         /* 追加 */
 
 どちらか一意に決まるので、規則の競合は起きない。
 
-## 4. AST の新しいノード
+## 5.1.4 AST の新しいノード
 
 ```c
 NODE_PROGRAM,    /* トップレベル: stmts = list of func_defs */
@@ -103,7 +103,7 @@ struct Node {
 };
 ```
 
-コンストラクタを3つ追加:
+コンストラクタを2つ追加し、1つのシグネチャを変える:
 
 ```c
 Node *new_call(char *name, NodeList *args);                  /* 追加 */
@@ -113,23 +113,31 @@ Node *new_program(NodeList *funcs);                          /* 追加 */
 
 `new_func_def` は `params` を中で保持するように変更。
 
-## 5. 前方参照（forward reference）について
+## 5.1.5 前方参照（forward reference）について
 
 tiny-c は **prototype を要求しない**。フロントエンドで関数の存在チェックをせず、`call name` を吐くだけ。実体の解決は **リンカ任せ**。
 
 - 同じソース内で後ろに定義された関数も呼べる（forward reference）。
-- `printf` などの外部関数も同じように呼べる（libc から解決）。
+- `putchar` などの外部関数も同じように呼べる（libc から解決）。`printf` は書式の文字列を渡すので、文字列リテラルが入る第6章から使える。
 - 存在しない関数名はリンクエラーになる（コンパイル時には気付けない）。
 
 意味解析を省略しているおかげで、相互再帰や外部関数呼び出しがタダで手に入る。
 
-## 6. 引数の数チェック
+> **Alice**: 後ろで定義した関数を、先に呼んでいいの？
+>
+> **Bob**: tiny-c は `call 名前` と書くだけ。本人を探すのは、あとでリンカがやってくれる。
+>
+> **Alice**: tiny-c、面倒な仕事をリンカに丸投げしてない？
+>
+> **Bob**: 手抜き……いや、それも設計のうちだよ。
 
-文法レベルでは「最大6個」という制約は表現できない。codegen で実行時的にチェックする（ch05 の節 04 で見る）。`call` の前に「7個以上だったらエラー」。
+## 5.1.6 引数の数チェック
+
+文法レベルでは「最大6個」という制約は表現できない。codegen がコンパイル中にチェックする（5.4 節で見る）。`call` の前に「7個以上だったらエラー」。
 
 引数 0個の場合（`foo()`）は `args : /* empty */` で受け入れる。
 
-## 7. AST の例
+## 5.1.7 AST の例
 
 入力:
 
@@ -168,8 +176,8 @@ PROGRAM
 
 ## 次へ
 
-次の節 (`02_abi.md`) で、関数を呼ぶときのルール ── **System V AMD64 ABI** ── を見る。
+次の 5.2 節で、関数を呼ぶときのルール ── **System V AMD64 ABI** ── を見る。
 
 ---
 
-**次へ:** [02 — System V AMD64 ABI](02_abi.md)
+**次へ:** [5.2 System V AMD64 ABI](02_abi.md)

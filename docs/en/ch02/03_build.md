@@ -1,10 +1,10 @@
-# 03 — Complete files and build
+# 2.3 Complete Forms and Build
 
 ![](../../images/play-ch02-03-watering.png)
 
-Let's lay out the full ch02 source alongside its diff against ch01, then build, run, and trace the generated assembly.
+We lay out the whole Chapter 2 source along with its diff from Chapter 1. Then we build, run, and follow the generated assembly.
 
-## 1. lexer.l — 5 tokens added
+## 2.3.1 lexer.l — five tokens added
 
 ```flex
 %{
@@ -35,9 +35,9 @@ Let's lay out the full ch02 source alongside its diff against ch01, then build, 
 %%
 ```
 
-Just five lines different from ch01: tokens for `+ - * / %`.
+The diff from Chapter 1 is only five lines. The tokens `+ - * / %` are added.
 
-## 2. parser.y — introduce the expression hierarchy
+## 2.3.2 parser.y — introducing the expression hierarchy
 
 ```yacc
 %{
@@ -86,7 +86,7 @@ stmt
     ;
 
 expr
-    : add_expr          { $$ = $1; }                            /* changed: in ch01 this was : INT_LIT */
+    : add_expr          { $$ = $1; }                            /* changed: Chapter 1 had : INT_LIT */
     ;
 
 add_expr                                                        /* added */
@@ -115,9 +115,9 @@ primary                                                         /* added */
 %%
 ```
 
-In ch01 we had a single line `expr : INT_LIT`. In ch02 we expand it into five levels. We also add `add_expr mul_expr unary primary` to the `%type` declarations.
+In Chapter 1 there was only the one line `expr : INT_LIT`. In Chapter 2 we extend it to five layers. We also add `add_expr mul_expr unary primary` to the `%type` declaration.
 
-## 3. ast.h — 2 new node kinds
+## 2.3.3 ast.h — two node types added
 
 ```c
 #ifndef AST_H
@@ -168,9 +168,9 @@ void print_ast(Node *node, int indent);
 #endif
 ```
 
-Two new entries in `NodeKind`, four new fields, two new constructor declarations. Since the `Node` struct is just "all fields for all kinds laid out flat," we add a new kind by simply adding fields.
+Two in `NodeKind`, four fields, two constructor declarations. The `Node` struct is naively "all the fields of every kind lined up", so we just add the new node kinds.
 
-## 4. ast.c — two new constructors + print_ast extended
+## 2.3.4 ast.c — two constructors + print_ast extended
 
 ```c
 #include <stdio.h>
@@ -201,10 +201,10 @@ Node *new_unary(char op, Node *operand) {                        /* added */
     return n;                                                    /* added */
 }                                                                /* added */
 
-Node *new_return(Node *expr) { /* same as ch01 */ }
-Node *new_block(NodeList *stmts) { /* same as ch01 */ }
-Node *new_func_def(char *name, Node *body) { /* same as ch01 */ }
-NodeList *new_node_list(Node *node, NodeList *next) { /* same as ch01 */ }
+Node *new_return(Node *expr) { /* same as Chapter 1 */ }
+Node *new_block(NodeList *stmts) { /* same as Chapter 1 */ }
+Node *new_func_def(char *name, Node *body) { /* same as Chapter 1 */ }
+NodeList *new_node_list(Node *node, NodeList *next) { /* same as Chapter 1 */ }
 
 static void indent(int level) {
     for (int i = 0; i < level; i++) printf("  ");
@@ -243,11 +243,11 @@ void print_ast(Node *node, int level) {
 }
 ```
 
-The real source omits nothing (see `steps/ch02/src/ast.c`). Here, to make the diff stand out, the parts identical to ch01 are elided.
+The actual source omits nothing (see `steps/ch02/src/ast.c`). Here, so that the diff is visible, the parts that are the same as Chapter 1 are left out.
 
-## 5. codegen.c — 2 cases added to gen_expr
+## 2.3.5 codegen.c — two cases added to gen_expr
 
-`gen_stmt` and `codegen` are identical to ch01. Only `gen_expr` grows.
+`gen_stmt` and the `codegen` function are the same as in Chapter 1. Only `gen_expr` gets bigger.
 
 ```c
 #include <stdio.h>
@@ -293,15 +293,15 @@ static void gen_expr(Node *node) {
     }
 }
 
-static void gen_stmt(Node *node) { /* same as ch01 */ }
-void codegen(Node *prog, FILE *output) { /* same as ch01 */ }
+static void gen_stmt(Node *node) { /* same as Chapter 1 */ }
+void codegen(Node *prog, FILE *output) { /* same as Chapter 1 */ }
 ```
 
-## 6. main.c / Makefile / codegen.h — no changes
+## 2.3.6 main.c / Makefile / codegen.h — no change
 
-We use the ones from ch01 unchanged.
+We use the ones from Chapter 1 as they are.
 
-## 7. Build & run
+## 2.3.7 Build and run
 
 ```bash
 $ cd steps/ch02
@@ -317,7 +317,7 @@ gcc -Wall -g -Isrc -Ibuild -Wno-unused-function -c -o build/lex.yy.o build/lex.y
 gcc -o tinyc build/ast.o build/codegen.o build/main.o build/parser.tab.o build/lex.yy.o
 ```
 
-Built.
+The build completed without trouble.
 
 ```bash
 $ cat > test.c <<'EOF'
@@ -344,13 +344,13 @@ $ ./test ; echo $?
 
 It works. `return 2 + 3 * 4;` really does return `14`.
 
-Other examples to try:
+You can try other things too.
 
 ```bash
 $ echo 'int main() { return (10 - 3) * 2 + 100 / 4 % 7; }' > test.c
 $ ./tinyc test.c > test.s && gcc -o test test.s && ./test; echo $?
 18
-# Order of evaluation:
+# order of calculation:
 #   (10-3)        = 7
 #   7 * 2         = 14
 #   100 / 4       = 25
@@ -358,11 +358,17 @@ $ ./tinyc test.c > test.s && gcc -o test test.s && ./test; echo $?
 #   14 + 4        = 18
 ```
 
-Checked with `--dump-ast`, you'll see a `*` clump on the left of `+` and a `%` clump on the right, each standing on its own. The grammar's layering shows up directly in the shape of the AST.
+Check it with `--dump-ast`, and you'll see the `*` chunk sitting on the left of `+` and the `%` chunk on the right, each on its own. The hierarchy of the grammar shows up as is in the shape of the AST.
 
-## 8. Tracing the generated assembly
+> **Alice**: 18? That's not what I got in my head...
+>
+> **Bob**: `100 / 4 % 7` goes from the left. It's `(100 / 4) % 7`, so that part is 4.
+>
+> **Alice**: I lost to a calculator I built myself...
 
-Read the assembly emitted for `return 2 + 3 * 4;` from top to bottom.
+## 2.3.8 Following the generated assembly
+
+Let's read the generated assembly for `return 2 + 3 * 4;` from the top.
 
 ```
   .text
@@ -373,43 +379,31 @@ main:
   movl $4, %eax        # ── expression evaluation starts here ──
   pushq %rax           # save 4 on the stack (rhs of BINARY *)
   movl $3, %eax        # eax = 3 (lhs of BINARY *)
-  popq %rcx            # ecx = 4 (the rhs we saved)
+  popq %rcx            # ecx = 4 (the saved rhs)
   imull %ecx, %eax     # eax = 3 * 4 = 12   ← result of BINARY *
   pushq %rax           # save 12 on the stack (rhs of BINARY +)
   movl $2, %eax        # eax = 2 (lhs of BINARY +)
-  popq %rcx            # ecx = 12 (the rhs we saved)
+  popq %rcx            # ecx = 12 (the saved rhs)
   addl %ecx, %eax      # eax = 2 + 12 = 14  ← result of BINARY +
   leave                # epilogue
-  ret                  # the 14 in eax becomes main's return value
+  ret                  # the 14 in eax is main's return value
 ```
 
-The stack moves like this (left = older, right = newer):
+The stack changes like this (left is older, right is newer).
 
-```
-time 0: []
-time 1: pushq %rax (=4)         → [4]
-time 2: popq  %rcx               → []         (rcx=4, used in the computation)
-time 3: pushq %rax (=12)         → [12]
-time 4: popq  %rcx               → []         (rcx=12)
-```
+![How the stack changes during evaluation](../../images/diagrams/en/fig-2-3.svg)
 
-Every pair balances perfectly. By the time `leave` runs, the stack is back to where it was right after `pushq %rbp`.
+Each pair balances perfectly. By the time of `leave`, the stack is back to its state right after `pushq %rbp`.
 
-The AST-to-assembly correspondence is also clean:
+You can also look at the correspondence between the AST and the generated assembly.
 
-```
-BINARY +                       <-- the final addl
-├─ INT_LIT 2                   <-- "movl $2, %eax"   (second one)
-└─ BINARY *                    <-- the inner imull
-   ├─ INT_LIT 3                <-- "movl $3, %eax"
-   └─ INT_LIT 4                <-- "movl $4, %eax"   (first one)
-```
+![Correspondence between the AST and the generated assembly](../../images/diagrams/en/fig-2-4.svg)
 
-Leaves (`INT_LIT`) become `movl $N, %eax`; inner nodes (`BINARY`) become their operation instructions. The instructions come out in **postorder** traversal.
+Leaves (`INT_LIT`) become `movl $N, %eax`, and internal nodes (`BINARY`) become their operation instruction. The instructions line up in the tree's **postorder**.
 
-## 9. Next
+## Next
 
-Chapter 3 adds **variables**. Expressions like `int x = 1; int y = 2; return x + y;` start working. We make room for variables on the stack frame and put in the machinery to turn names into addresses.
+In Chapter 3, **variables** are added. You'll be able to write code like `int x = 1; int y = 2; return x + y;`. A mechanism comes in that takes places for variables on the stack frame and converts names into addresses.
 
 ---
 

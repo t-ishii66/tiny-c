@@ -7,7 +7,7 @@ SRCS    = $(SRCDIR)/ast.c $(SRCDIR)/codegen.c $(SRCDIR)/optimize.c $(SRCDIR)/mai
 OBJS    = $(BUILD)/ast.o $(BUILD)/codegen.o $(BUILD)/optimize.o $(BUILD)/main.o \
           $(BUILD)/parser.tab.o $(BUILD)/lex.yy.o
 
-.PHONY: all clean test
+.PHONY: all clean test test-ch08
 
 all: tinyc
 
@@ -34,6 +34,11 @@ $(BUILD):
 
 test: tinyc
 	@bash test/test.sh
+
+# Chapter 8 (pointer arithmetic) is built on top of chapter 7 separately.
+test-ch08:
+	$(MAKE) -C steps/ch08
+	@TINYC=$(CURDIR)/steps/ch08/tinyc CHAPTER=8 bash test/test.sh
 
 clean:
 	rm -rf $(BUILD) tinyc

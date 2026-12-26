@@ -1,40 +1,35 @@
 ![](../../images/img-6.png)
 
-# Chapter 7 — Optimization and backpatching
+# Chapter 7 — Optimization, backpatching, scope
 
-## 0. Introduction
+## Introduction
 
-The assembly produced through ch01–ch06 has plenty of waste.
+The assembly from Chapter 1 through Chapter 6 has a lot of waste.
 
-On top of that, the ch06 codegen was a **two-phase** structure (collect_locals → gen_stmt). The prologue's `subq $N, %rsp` couldn't be written until N (the frame size) was known, so we had to walk the AST once to determine N before emitting the body.
+In addition, codegen up to Chapter 6 was **two-phase** (collect_locals → gen_stmt). The `subq $N, %rsp` in the prologue can't be written until N (the frame size) is determined, so the procedure was to walk the AST once first to fix N, and then output the body.
 
-Chapter 7 tackles both of these "issues" together. The key is **buffering the assembly output in memory**. From that one move:
+In Chapter 7, we solve these 2 "problems" together. The key is to **accumulate the assembly output in a memory buffer**. With just this:
 
 | Theme | Contents | Relation to the buffer |
 |------|------|----------------|
-| **AST optimization** (section 01) | Constant folding + algebraic simplification | None directly (lives on the AST) |
-| **Backpatching** (section 02, required) | Patch the prologue's `subq $N` afterwards → codegen becomes single-pass | `ftell` / `fseek` on the buffer |
-| **Block scope** (section 03) | A by-product of single-pass codegen: `{ int x=1; }{ int x=2; }` works | None directly (rides on codegen's flow) |
-| **Peephole optimization** (section 04) | Look at the emitted asm and rewrite adjacent instructions | Read the buffer and re-emit |
+| **AST optimization** (Section 7.1)| constant folding + algebraic simplification | not used directly (completes on the AST) |
+| **Backpatching** (Section 7.2, required)| fill in the prologue's `subq $N` afterward → codegen becomes single-pass | `ftell` / `fseek` on the buffer |
+| **Block scope** (Section 7.3)| as a by-product of going single-pass, `{ int x=1; }{ int x=2; }` now goes through | not used directly (rides on the flow of codegen) |
+| **Peephole optimization** (Section 7.4)| look over the generated asm and rewrite adjacent instructions | reads the buffer's contents and re-outputs |
 
-Backpatching and optimization are **different things**. Backpatching is structural plumbing for codegen — it doesn't change what the code does. Optimization actually shortens the code. `--no-opt` disables AST optimization and peephole only; **backpatching is always on**. Block scope is a language-feature addition.
+Backpatching and optimization are **different things**. Backpatching is a device to simplify the structure of codegen, and the contents of the output code do not change. Optimization actually makes the code shorter. What `--no-opt` can turn off is only the AST optimization and the peephole; **backpatching is always on**. Block scope is an addition of a language feature.
 
-Where chapters 1–6 built "the compiler's body (lexer → parser → AST → codegen)," chapter 7 adds:
+In Chapter 1 through Chapter 6 we built "the insides of a compiler (lexer → parser → AST → codegen)" all the way through, but in Chapter 7:
 
-```
-source → lex → parse → AST → [AST opt] → codegen → asm → [peephole] → output asm
-                              ↑                ↑                ↑
-                              ch07 adds       single-pass        ch07 adds
-                                              (backpatch)
-```
+![The Chapter 7 pipeline](../../images/diagrams/en/fig-7-1.svg)
 
-The asm is written to an in-memory buffer, polished by the peephole, and then flows to stdout. Backpatching happens on the same buffer.
+The asm is written to a memory buffer, cleaned up by the peephole, and then flows out to stdout. Backpatching is also done on the same buffer.
 
-## 1. The effect, sampled
+## A sample of the effect
 
-Compiling `return 2 + 3 * 4;`:
+The compiled result of `return 2 + 3 * 4;`:
 
-**Without optimization** (11 instruction lines)
+**Without optimization** (13 lines)
 
 ```asm
 main:
@@ -53,7 +48,7 @@ main:
   ret
 ```
 
-**With optimization** (5 instruction lines)
+**With optimization** (5 lines)
 
 ```asm
 main:
@@ -64,51 +59,50 @@ main:
   ret
 ```
 
-`2 + 3 * 4` is **folded to 14 at compile time**, and the dead code after the implicit `return` is eliminated. The instruction count drops too.
+This is the result of `2 + 3 * 4` being **folded to 14 at compile time**, and on top of that the dead code of the implicit `return` at the end being removed. The number of instructions executed goes down too.
 
-`printf("hello\n")` also benefits:
+`printf("hello\n")` as well:
 
 **Without optimization**: `pushq %rax; popq %rdi` remains.
-**With optimization**: replaced with a single `movq %rax, %rdi`, and trailing dead code is gone.
+**With optimization**: it is replaced by the single instruction `movq %rax, %rdi`, and the dead code at the end disappears too.
 
-## 2. Diff against ch06
+## Differences from Chapter 6
 
 | File | Change |
 |---------|------|
 | `lexer.l` / `parser.y` / `ast.h` / `ast.c` | **No change** |
-| `codegen.c` | **Two-phase → single-pass** (`collect_locals` removed); backpatch the prologue with `ftell`/`fseek`; add block scope (`enter_scope` / `exit_scope`) |
-| `optimize.h` / `optimize.c` | **New** — two functions, `optimize_ast` and `peephole` |
-| `main.c` | Always use `open_memstream`; `--no-opt` support; route through peephole |
-| `Makefile` | Add `optimize.c` to the build |
+| `codegen.c` | **Two-phase → single-pass** (`collect_locals` removed), backpatch the prologue with `ftell`/`fseek`, block scope added (`enter_scope` / `exit_scope`)|
+| `optimize.h` / `optimize.c` | **New** — the 2 functions `optimize_ast` and `peephole` |
+| `main.c` | Always uses `open_memstream`, supports `--no-opt`, passes through the peephole |
+| `Makefile` | Adds `optimize.c` to the build |
 
-Optimization (AST + peephole) is **a completely separate pass** flanking codegen. Backpatching is an **internal improvement** to codegen — from the outside, it just turned two phases into one; the emitted code is the same as ch06. Block scope is **a language-feature addition** that drops in naturally now that codegen is single-pass.
+Optimization (AST + peephole) is inserted before and after codegen as **completely separate passes**. Backpatching is an **improvement of codegen's internal structure**; seen from outside, two phases have just become one — the output code is the same as Chapter 6. Block scope is **an addition of a language feature**, and it rides on naturally because backpatching made things single-pass.
 
-## 3. Usage
+## Usage
 
 ```bash
-$ ./tinyc test.c              # optimized (default)
-$ ./tinyc --no-opt test.c     # unoptimized (for comparison)
-$ ./tinyc --dump-ast test.c   # print the AST (post-optimization)
-$ ./tinyc --no-opt --dump-ast test.c  # print the AST (pre-optimization)
+$ ./tinyc test.c              # with optimization (default)
+$ ./tinyc --no-opt test.c     # without optimization (for comparison)
+$ ./tinyc --dump-ast test.c   # show the AST after optimization
+$ ./tinyc --no-opt --dump-ast test.c  # show the AST before optimization
 ```
 
-`--no-opt` lets us directly compare before/after, which is how we demo things in ch07.
+Because there is a `--no-opt` option, you can compare before and after directly. The Chapter 7 docs show the demos in this form.
 
-## 4. Section layout
+## Sections in this chapter
 
 | Section | Contents |
 |--------|------|
-| 00 (this file) | Map of the chapter |
-| 01 | AST-level optimization — constant folding + algebraic simplification |
-| 02 | Eliminating Phase 1 with backpatching — patch the prologue's `subq $N` and make codegen single-pass |
-| 03 | Block scope — drops in naturally on the single-pass codegen; `locals` head save/restore (with slot reuse) |
-| 04 | Peephole optimization — look at emitted asm and rewrite |
-| 05 | The complete diffs, build, and before/after comparisons |
+| [7.1](01_const_fold.md) | AST-level optimization — constant folding + algebraic simplification |
+| [7.2](02_backpatch.md) | Eliminating Phase 1 with backpatching — fill in the prologue's `subq $N` afterward and make codegen single-pass |
+| [7.3](03_scope.md) | Block scope — rides on naturally thanks to going single-pass; rolling back the head of the locals linked list (with slot reuse) |
+| [7.4](04_peephole.md) | Peephole optimization — look over the generated asm and rewrite it |
+| [7.5](05_build.md) | Diffs of all files, build, comparison before and after optimization |
 
-## 5. Next
+## Next
 
-In section 01 (`01_const_fold.md`) we look at the inside of AST optimization. Why does `2 + 3 * 4` become `14` before reaching codegen? Why does `x + 0` become just `x`? The mechanism is one small recursive function.
+In Section 7.1, we look at the contents of AST optimization. Why `2 + 3 * 4` becomes `14` before it is passed to codegen, and why `x + 0` turns into just `x` — the mechanism is a single small recursive function.
 
 ---
 
-**Next:** [01 — AST-level optimization (constant folding + algebraic simplification)](01_const_fold.md)
+**Next:** [7.1 AST-level optimization (constant folding + algebraic simplification)](01_const_fold.md)

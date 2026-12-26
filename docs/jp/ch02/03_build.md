@@ -1,10 +1,10 @@
-# 03 — 完全形とビルド
+# 2.3 完全形とビルド
 
 ![](../../images/play-ch02-03-watering.png)
 
-ch02 のソース全体を ch01 との差分とともに並べる。ビルドして動かし、生成アセンブリを追う。
+第2章のソース全体を第1章との差分とともに並べる。ビルドして動かし、生成アセンブリを追う。
 
-## 1. lexer.l — トークン5つ追加
+## 2.3.1 lexer.l — トークン5つ追加
 
 ```flex
 %{
@@ -35,9 +35,9 @@ ch02 のソース全体を ch01 との差分とともに並べる。ビルドし
 %%
 ```
 
-ch01 との差分は5行だけ。`+ - * / %` のトークンを追加。
+第1章との差分は5行だけ。`+ - * / %` のトークンを追加。
 
-## 2. parser.y — 式の階層を導入
+## 2.3.2 parser.y — 式の階層を導入
 
 ```yacc
 %{
@@ -86,7 +86,7 @@ stmt
     ;
 
 expr
-    : add_expr          { $$ = $1; }                            /* 変更: ch01 は : INT_LIT */
+    : add_expr          { $$ = $1; }                            /* 変更: 第1章は : INT_LIT */
     ;
 
 add_expr                                                        /* 追加 */
@@ -115,9 +115,9 @@ primary                                                         /* 追加 */
 %%
 ```
 
-ch01 では `expr : INT_LIT` の1行だけだった。ch02 ではここを5階層に拡張。`%type` 宣言にも `add_expr mul_expr unary primary` を加える。
+第1章では `expr : INT_LIT` の1行だけだった。第2章ではここを5階層に拡張。`%type` 宣言にも `add_expr mul_expr unary primary` を加える。
 
-## 3. ast.h — ノード型2つ追加
+## 2.3.3 ast.h — ノード型2つ追加
 
 ```c
 #ifndef AST_H
@@ -170,7 +170,7 @@ void print_ast(Node *node, int indent);
 
 `NodeKind` に2つ、フィールドに4つ、コンストラクタ宣言に2つ。`Node` 構造体は素朴に「全種類のフィールドを並べたもの」なので、新しいノード種別を増やすだけ。
 
-## 4. ast.c — コンストラクタ2つ + print_ast 拡張
+## 2.3.4 ast.c — コンストラクタ2つ + print_ast 拡張
 
 ```c
 #include <stdio.h>
@@ -201,10 +201,10 @@ Node *new_unary(char op, Node *operand) {                        /* 追加 */
     return n;                                                    /* 追加 */
 }                                                                /* 追加 */
 
-Node *new_return(Node *expr) { /* ch01 と同じ */ }
-Node *new_block(NodeList *stmts) { /* ch01 と同じ */ }
-Node *new_func_def(char *name, Node *body) { /* ch01 と同じ */ }
-NodeList *new_node_list(Node *node, NodeList *next) { /* ch01 と同じ */ }
+Node *new_return(Node *expr) { /* 第1章と同じ */ }
+Node *new_block(NodeList *stmts) { /* 第1章と同じ */ }
+Node *new_func_def(char *name, Node *body) { /* 第1章と同じ */ }
+NodeList *new_node_list(Node *node, NodeList *next) { /* 第1章と同じ */ }
 
 static void indent(int level) {
     for (int i = 0; i < level; i++) printf("  ");
@@ -243,11 +243,11 @@ void print_ast(Node *node, int level) {
 }
 ```
 
-実際のソースは省略していない（`steps/ch02/src/ast.c` を参照）。ここでは差分が見えるよう、ch01 と同じ部分は省いた。
+実際のソースは省略していない（`steps/ch02/src/ast.c` を参照）。ここでは差分が見えるよう、第1章と同じ部分は省いた。
 
-## 5. codegen.c — gen_expr に2ケース追加
+## 2.3.5 codegen.c — gen_expr に2ケース追加
 
-`gen_stmt` と `codegen` 関数は ch01 と同じ。`gen_expr` だけが太る。
+`gen_stmt` と `codegen` 関数は第1章と同じ。`gen_expr` だけが太る。
 
 ```c
 #include <stdio.h>
@@ -293,15 +293,15 @@ static void gen_expr(Node *node) {
     }
 }
 
-static void gen_stmt(Node *node) { /* ch01 と同じ */ }
-void codegen(Node *prog, FILE *output) { /* ch01 と同じ */ }
+static void gen_stmt(Node *node) { /* 第1章と同じ */ }
+void codegen(Node *prog, FILE *output) { /* 第1章と同じ */ }
 ```
 
-## 6. main.c / Makefile / codegen.h — 変更なし
+## 2.3.6 main.c / Makefile / codegen.h — 変更なし
 
-ch01 のものをそのまま使う。
+第1章のものをそのまま使う。
 
-## 7. ビルドして動かす
+## 2.3.7 ビルドして動かす
 
 ```bash
 $ cd steps/ch02
@@ -360,7 +360,13 @@ $ ./tinyc test.c > test.s && gcc -o test test.s && ./test; echo $?
 
 `--dump-ast` で確かめると、`+` の左に `*` の塊が、右に `%` の塊が、それぞれ独立して座っている。文法の階層がそのまま AST の形に出る。
 
-## 8. 生成アセンブリを追う
+> **Alice**: 18？ 私の暗算と違う……。
+>
+> **Bob**: `100 / 4 % 7` は左から。`(100 / 4) % 7` だから 4 になる。
+>
+> **Alice**: 自分で作った電卓に負けた……。
+
+## 2.3.8 生成アセンブリを追う
 
 `return 2 + 3 * 4;` の生成アセンブリを上から読む。
 
@@ -385,29 +391,17 @@ main:
 
 スタックの動きはこう変わる（左が古い、右が新しい）。
 
-```
-時刻 0: []
-時刻 1: pushq %rax (=4)         → [4]
-時刻 2: popq  %rcx               → []         (rcx=4, 内部計算で使う)
-時刻 3: pushq %rax (=12)         → [12]
-時刻 4: popq  %rcx               → []         (rcx=12)
-```
+![評価中のスタックの変化](../../images/diagrams/jp/fig-2-3.svg)
 
 各ペアが完璧に釣り合っている。`leave` する時点でスタックは `pushq %rbp` 直後の状態に戻っている。
 
 AST と生成アセンブリの対応を見てもいい。
 
-```
-BINARY +                       <-- 一番最後の addl に対応
-├─ INT_LIT 2                   <-- "movl $2, %eax"   (2回目)
-└─ BINARY *                    <-- 内側の imull
-   ├─ INT_LIT 3                <-- "movl $3, %eax"
-   └─ INT_LIT 4                <-- "movl $4, %eax"   (1回目)
-```
+![AST と生成アセンブリの対応](../../images/diagrams/jp/fig-2-4.svg)
 
 葉 (`INT_LIT`) は `movl $N, %eax`、内部ノード (`BINARY`) はそのオペレーション命令。木の **後行順** (postorder) で命令が並ぶ。
 
-## 9. 次へ
+## 次へ
 
 第3章では **変数** が加わる。`int x = 1; int y = 2; return x + y;` のような式が書けるようになる。スタックフレーム上に変数の場所を取り、名前をアドレスに変換する仕組みが入る。
 

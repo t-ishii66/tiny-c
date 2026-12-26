@@ -1,0 +1,82 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 352 656" width="352" height="656" font-family="'Hiragino Sans','Hiragino Kaku Gothic ProN','Noto Sans JP','Yu Gothic',Meiryo,sans-serif" font-size="13" fill="#1a202c">
+  <style>
+    .code { font-family: SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace; font-size: 12px; }
+    .b { font-weight: bold; }
+    .sm { font-size: 10px; fill: #4a5568; }
+    .src { font-size: 13px; }
+    .val { fill: #b86b14; }
+    .dim { fill: #a0aec0; }
+    .cap { font-size: 12px; fill: #2d3748; }
+    .note { font-size: 11px; fill: #718096; }
+    .ln { stroke: #4a5568; stroke-width: 1.3; fill: none; }
+  </style>
+  <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#4a5568"/></marker></defs>
+  <rect width="352" height="656" fill="#ffffff"/>
+  <text class="code src" x="80.6" y="34" xml:space="preserve">int g;</text>
+  <text class="code src" x="80.6" y="52" xml:space="preserve">int main() { return g; }</text>
+  <rect x="119.8" y="74" width="112.0" height="42" rx="4" fill="#fff" stroke="#4a6fa5" stroke-width="1.5"/>
+  <path d="M119.8,96 V78 a4,4 0 0 1 4,-4 H227.8 a4,4 0 0 1 4,4 V96 Z" fill="#eef3fb" stroke="#4a6fa5" stroke-width="1.5"/>
+  <text class="code b" x="175.8" y="89" text-anchor="middle">NODE_PROGRAM</text>
+  <text class="code" x="127.8" y="110">stmts</text>
+  <circle cx="119.8" cy="106.0" r="3.5" fill="#4a5568"/>
+  <rect x="63.2" y="160" width="84" height="24" fill="#e3f4e8" stroke="#38a169" stroke-width="1.2"/>
+  <line x1="105.2" y1="160" x2="105.2" y2="184" stroke="#38a169" stroke-width="1.2"/>
+  <text class="code sm" x="68.2" y="176">node</text>
+  <text class="code sm" x="110.2" y="176">next</text>
+  <circle cx="97.2" cy="172.0" r="3.5" fill="#4a5568"/>
+  <circle cx="139.2" cy="172.0" r="3.5" fill="#4a5568"/>
+  <rect x="20.0" y="228" width="170.4" height="62" rx="4" fill="#fff" stroke="#4a6fa5" stroke-width="1.5"/>
+  <path d="M20.0,250 V232 a4,4 0 0 1 4,-4 H186.4 a4,4 0 0 1 4,4 V250 Z" fill="#eef3fb" stroke="#4a6fa5" stroke-width="1.5"/>
+  <text class="code b" x="105.2" y="243" text-anchor="middle">NODE_GLOBAL_VAR_DECL</text>
+  <text class="code" x="28.0" y="264">name</text>
+  <text class="code val" x="182.4" y="264" text-anchor="end">"g"</text>
+  <line x1="20.0" y1="270" x2="190.4" y2="270" stroke="#e2e8f0"/>
+  <text class="code" x="28.0" y="284">type</text>
+  <text class="code val" x="182.4" y="284" text-anchor="end">int</text>
+  <rect x="230.0" y="160" width="84" height="24" fill="#e3f4e8" stroke="#38a169" stroke-width="1.2"/>
+  <line x1="272.0" y1="160" x2="272.0" y2="184" stroke="#38a169" stroke-width="1.2"/>
+  <text class="code sm" x="235.0" y="176">node</text>
+  <text class="code sm" x="277.0" y="176">next</text>
+  <circle cx="264.0" cy="172.0" r="3.5" fill="#4a5568"/>
+  <line x1="302.0" y1="180" x2="312.0" y2="164" stroke="#a0aec0" stroke-width="1.2"/>
+  <rect x="212.4" y="228" width="119.2" height="82" rx="4" fill="#fff" stroke="#4a6fa5" stroke-width="1.5"/>
+  <path d="M212.4,250 V232 a4,4 0 0 1 4,-4 H327.6 a4,4 0 0 1 4,4 V250 Z" fill="#eef3fb" stroke="#4a6fa5" stroke-width="1.5"/>
+  <text class="code b" x="272.0" y="243" text-anchor="middle">NODE_FUNC_DEF</text>
+  <text class="code" x="220.4" y="264">name</text>
+  <text class="code val" x="323.6" y="264" text-anchor="end">"main"</text>
+  <line x1="212.4" y1="270" x2="331.6" y2="270" stroke="#e2e8f0"/>
+  <text class="code" x="220.4" y="284">params</text>
+  <text class="code dim" x="323.6" y="284" text-anchor="end">NULL</text>
+  <line x1="212.4" y1="290" x2="331.6" y2="290" stroke="#e2e8f0"/>
+  <text class="code" x="220.4" y="304">body</text>
+  <circle cx="212.4" cy="300.0" r="3.5" fill="#4a5568"/>
+  <rect x="216.0" y="354" width="112.0" height="42" rx="4" fill="#fff" stroke="#4a6fa5" stroke-width="1.5"/>
+  <path d="M216.0,376 V358 a4,4 0 0 1 4,-4 H324.0 a4,4 0 0 1 4,4 V376 Z" fill="#eef3fb" stroke="#4a6fa5" stroke-width="1.5"/>
+  <text class="code b" x="272.0" y="369" text-anchor="middle">NODE_BLOCK</text>
+  <text class="code" x="224.0" y="390">stmts</text>
+  <circle cx="216.0" cy="386.0" r="3.5" fill="#4a5568"/>
+  <rect x="230.0" y="440" width="84" height="24" fill="#e3f4e8" stroke="#38a169" stroke-width="1.2"/>
+  <line x1="272.0" y1="440" x2="272.0" y2="464" stroke="#38a169" stroke-width="1.2"/>
+  <text class="code sm" x="235.0" y="456">node</text>
+  <text class="code sm" x="277.0" y="456">next</text>
+  <circle cx="264.0" cy="452.0" r="3.5" fill="#4a5568"/>
+  <line x1="302.0" y1="460" x2="312.0" y2="444" stroke="#a0aec0" stroke-width="1.2"/>
+  <rect x="216.0" y="508" width="112.0" height="42" rx="4" fill="#fff" stroke="#4a6fa5" stroke-width="1.5"/>
+  <path d="M216.0,530 V512 a4,4 0 0 1 4,-4 H324.0 a4,4 0 0 1 4,4 V530 Z" fill="#eef3fb" stroke="#4a6fa5" stroke-width="1.5"/>
+  <text class="code b" x="272.0" y="523" text-anchor="middle">NODE_RETURN</text>
+  <text class="code" x="224.0" y="544">expr</text>
+  <circle cx="216.0" cy="540.0" r="3.5" fill="#4a5568"/>
+  <rect x="216.0" y="594" width="112.0" height="42" rx="4" fill="#fff" stroke="#718096" stroke-width="1.5"/>
+  <path d="M216.0,616 V598 a4,4 0 0 1 4,-4 H324.0 a4,4 0 0 1 4,4 V616 Z" fill="#f4f6f8" stroke="#718096" stroke-width="1.5"/>
+  <text class="code b" x="272.0" y="609" text-anchor="middle">NODE_IDENT</text>
+  <text class="code" x="224.0" y="630">name</text>
+  <text class="code val" x="320.0" y="630" text-anchor="end">"g"</text>
+  <path d="M119.8,106.0 C89.8,106.0 105.2,124.0 105.2,159.0" class="ln" marker-end="url(#a)"/>
+  <path d="M97.2,172.0 C97.2,172.0 105.2,192.0 105.2,227.0" class="ln" marker-end="url(#a)"/>
+  <path d="M139.2,172.0 L229.0,172.0" class="ln" marker-end="url(#a)"/>
+  <path d="M264.0,172.0 C264.0,172.0 272.0,192.0 272.0,227.0" class="ln" marker-end="url(#a)"/>
+  <path d="M212.4,300.0 C182.4,300.0 234.0,318.0 234.0,353.0" class="ln" marker-end="url(#a)"/>
+  <path d="M216.0,386.0 C186.0,386.0 242.0,404.0 242.0,439.0" class="ln" marker-end="url(#a)"/>
+  <path d="M264.0,452.0 C264.0,452.0 272.0,472.0 272.0,507.0" class="ln" marker-end="url(#a)"/>
+  <path d="M216.0,540.0 C186.0,540.0 234.0,558.0 234.0,593.0" class="ln" marker-end="url(#a)"/>
+</svg>

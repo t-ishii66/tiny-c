@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 838 263" width="838" height="263" font-family="'Hiragino Sans','Hiragino Kaku Gothic ProN','Noto Sans JP','Yu Gothic',Meiryo,sans-serif" font-size="13" fill="#1a202c">
+  <style>
+    .code { font-family: SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace; font-size: 12px; }
+    .b { font-weight: bold; }
+    .src { font-size: 13px; }
+    .val { fill: #b86b14; }
+    .dim { fill: #a0aec0; }
+    .cap { font-size: 12px; fill: #2d3748; }
+    .sm { font-size: 10px; fill: #4a5568; }
+    .note { font-size: 11px; fill: #718096; }
+    .off { font-size: 12px; fill: #4a6fa5; }
+    .ptrt { font-size: 12px; fill: #b86b14; font-weight: bold; }
+    .ln { stroke: #4a5568; stroke-width: 1.3; fill: none; }
+    .ptr { stroke: #dd8a2a; stroke-width: 1.5; fill: none; }
+    .dash { stroke: #dd8a2a; stroke-width: 1.3; fill: none; stroke-dasharray: 4 3; }
+  </style>
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#4a5568"/></marker>
+    <marker id="o" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#dd8a2a"/></marker>
+  </defs>
+  <rect width="838" height="263" fill="#ffffff"/>
+  <text class="cap" x="310.0" y="32.0" text-anchor="start" xml:space="preserve">YYSTYPE (16 bytes)</text>
+  <text class="note" x="310.0" y="50.0" text-anchor="middle" xml:space="preserve">0</text>
+  <text class="note" x="390.0" y="50.0" text-anchor="middle" xml:space="preserve">4</text>
+  <text class="note" x="470.0" y="50.0" text-anchor="middle" xml:space="preserve">8</text>
+  <text class="note" x="550.0" y="50.0" text-anchor="middle" xml:space="preserve">12</text>
+  <text class="note" x="630.0" y="50.0" text-anchor="middle" xml:space="preserve">16</text>
+  <text class="cap code" x="20.0" y="77.0" text-anchor="start" xml:space="preserve">int_val</text>
+  <text class="note code" x="84.0" y="77.0" text-anchor="start" xml:space="preserve">int</text>
+  <rect x="310" y="60" width="80" height="24" fill="#fffbea" stroke="#b7791f" stroke-width="1.2"/>
+  <text class="cap code" x="20.0" y="109.0" text-anchor="start" xml:space="preserve">name</text>
+  <text class="note code" x="84.0" y="109.0" text-anchor="start" xml:space="preserve">char *</text>
+  <rect x="310" y="92" width="160" height="24" fill="#fffbea" stroke="#b7791f" stroke-width="1.2"/>
+  <text class="cap code" x="20.0" y="141.0" text-anchor="start" xml:space="preserve">str</text>
+  <text class="note code" x="84.0" y="141.0" text-anchor="start" xml:space="preserve">struct { char *s; int n; }</text>
+  <rect x="310" y="124" width="160" height="24" fill="#fffbea" stroke="#b7791f" stroke-width="1.2"/>
+  <text class="cap code" x="390.0" y="140.0" text-anchor="middle" xml:space="preserve">s</text>
+  <rect x="470" y="124" width="80" height="24" fill="#fffbea" stroke="#b7791f" stroke-width="1.2"/>
+  <text class="cap code" x="510.0" y="140.0" text-anchor="middle" xml:space="preserve">n</text>
+  <rect x="550" y="124" width="80" height="24" fill="#fff" stroke="#cbd5e0" stroke-width="1.2" stroke-dasharray="4 3"/>
+  <text class="cap code" x="20.0" y="173.0" text-anchor="start" xml:space="preserve">node</text>
+  <text class="note code" x="84.0" y="173.0" text-anchor="start" xml:space="preserve">Node *</text>
+  <rect x="310" y="156" width="160" height="24" fill="#fffbea" stroke="#b7791f" stroke-width="1.2"/>
+  <text class="cap code" x="20.0" y="205.0" text-anchor="start" xml:space="preserve">list</text>
+  <text class="note code" x="84.0" y="205.0" text-anchor="start" xml:space="preserve">NodeList *</text>
+  <rect x="310" y="188" width="160" height="24" fill="#fffbea" stroke="#b7791f" stroke-width="1.2"/>
+  <text class="cap code" x="20.0" y="237.0" text-anchor="start" xml:space="preserve">type</text>
+  <text class="note code" x="84.0" y="237.0" text-anchor="start" xml:space="preserve">Type *</text>
+  <rect x="310" y="220" width="160" height="24" fill="#fffbea" stroke="#b7791f" stroke-width="1.2"/>
+  <line x1="310" y1="56" x2="310" y2="252" stroke="#4a5568" stroke-width="1.2"/>
+  <text class="note" x="644.0" y="140.0" text-anchor="start" xml:space="preserve">All start at byte 0.</text>
+  <text class="note" x="644.0" y="157.0" text-anchor="start" xml:space="preserve">Holds one value at a time</text>
+</svg>

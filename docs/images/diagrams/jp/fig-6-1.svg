@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 240" width="760" height="240" font-family="'Hiragino Sans','Hiragino Kaku Gothic ProN','Noto Sans JP','Yu Gothic',Meiryo,sans-serif" font-size="14" fill="#1a202c">
+  <style>
+    .mem  { fill: #eef3fb; stroke: #4a6fa5; stroke-width: 1.5; }
+    .code { font-family: SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace; font-size: 13px; }
+    .note { font-size: 13px; fill: #2d3748; }
+    .dim  { font-size: 12px; fill: #718096; }
+    .hot  { fill: #b86b14; font-weight: bold; }
+    .load { stroke: #4a5568; stroke-width: 1.5; fill: none; }
+    .star { stroke: #dd8a2a; stroke-width: 2.5; fill: none; }
+    .amp  { stroke: #4a6fa5; stroke-width: 2.5; fill: none; }
+  </style>
+  <defs>
+    <marker id="g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#4a5568"/>
+    </marker>
+    <marker id="o" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#dd8a2a"/>
+    </marker>
+    <marker id="b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#4a6fa5"/>
+    </marker>
+  </defs>
+  <rect width="760" height="240" fill="#ffffff"/>
+
+  <text class="code" x="20" y="26">char c = 'x';   char *p = &amp;c;</text>
+  <text class="dim" x="20" y="54">%rax に置く値。左から右へ、1 回ずつ load するとたどれる</text>
+
+  <!-- the three values -->
+  <rect class="mem" x="30" y="66" width="180" height="46"/>
+  <text class="note" x="120" y="94" text-anchor="middle">p のスロットのアドレス</text>
+  <rect class="mem" x="290" y="66" width="180" height="46"/>
+  <text class="note" x="380" y="94" text-anchor="middle">c のアドレス</text>
+  <rect class="mem" x="550" y="66" width="180" height="46"/>
+  <text class="code" x="640" y="94" text-anchor="middle">'x'</text>
+
+  <line class="load" x1="214" y1="89" x2="284" y2="89" marker-end="url(#g)"/>
+  <text class="dim" x="249" y="81" text-anchor="middle">load</text>
+  <line class="load" x1="474" y1="89" x2="544" y2="89" marker-end="url(#g)"/>
+  <text class="dim" x="509" y="81" text-anchor="middle">load</text>
+
+  <!-- what each value is -->
+  <text class="code" x="120" y="136" text-anchor="middle">&amp;p</text>
+  <text class="note" x="120" y="158" text-anchor="middle">&amp;p の rvalue</text>
+  <text class="hot" x="120" y="178" text-anchor="middle" font-size="13">＝ p の lvalue</text>
+
+  <text class="code" x="380" y="136" text-anchor="middle">p</text>
+  <text class="note" x="380" y="158" text-anchor="middle">p の rvalue</text>
+  <text class="hot" x="380" y="178" text-anchor="middle" font-size="13">＝ *p の lvalue</text>
+
+  <text class="code" x="640" y="136" text-anchor="middle">*p</text>
+  <text class="note" x="640" y="158" text-anchor="middle">*p の rvalue</text>
+
+  <!-- what * and & do, starting from p -->
+  <line class="amp" x1="350" y1="222" x2="130" y2="222" marker-end="url(#b)"/>
+  <text class="note" x="240" y="212" text-anchor="middle"><tspan class="code">&amp;</tspan> で 1 つ左へ（load を 1 回取る）</text>
+  <line class="star" x1="410" y1="222" x2="630" y2="222" marker-end="url(#o)"/>
+  <text class="note" x="520" y="212" text-anchor="middle"><tspan class="code">*</tspan> で 1 つ右へ（load を 1 回足す）</text>
+</svg>

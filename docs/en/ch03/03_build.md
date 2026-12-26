@@ -1,10 +1,10 @@
-# 03 — Complete files and build
+# 3.3 Complete form and build
 
 ![](../../images/play-ch03-03-autumn-leaves.png)
 
-We lay out the complete ch03 files with their diffs against ch02, then build and run.
+Keeping the differences from Chapter 2 in mind, we lay out the complete form of each file in Chapter 3. At the end we actually build and run it.
 
-## 1. lexer.l — one line added for `=`
+## 3.3.1 lexer.l — add one line for `=`
 
 ```flex
 %{
@@ -36,7 +36,7 @@ We lay out the complete ch03 files with their diffs against ch02, then build and
 %%
 ```
 
-## 2. parser.y — statements, assignment, identifiers
+## 3.3.2 parser.y — statements, assignment, identifiers
 
 ```yacc
 %{
@@ -87,7 +87,7 @@ stmt
     ;
 
 expr
-    : assign                       { $$ = $1; }                /* level added */
+    : assign                       { $$ = $1; }                /* new level */
     ;
 
 assign                                                         /* added */
@@ -122,7 +122,7 @@ primary
 %%
 ```
 
-## 3. ast.h — four new node kinds
+## 3.3.3 ast.h — add four node kinds
 
 ```c
 #ifndef AST_H
@@ -181,9 +181,9 @@ void print_ast(Node *node, int indent);
 #endif
 ```
 
-## 4. ast.c — four new constructors + print_ast extended
+## 3.3.4 ast.c — four constructors + extending print_ast
 
-The new constructors follow the same plain pattern as before: `calloc(1, sizeof(Node))` and fill in the fields.
+The new constructors follow the same plain pattern as up to Chapter 2. Just `calloc(1, sizeof(Node))` and fill in the fields.
 
 ```c
 Node *new_ident(char *name) {
@@ -217,7 +217,7 @@ Node *new_expr_stmt(Node *expr) {
 }
 ```
 
-Add four `switch` cases to `print_ast` too — same shape as the others: print the name and recurse into children.
+We also add these four cases to the switch in `print_ast`. The format is the same as the others ── print the name, then print the children recursively.
 
 ```c
 case NODE_IDENT:
@@ -238,13 +238,13 @@ case NODE_EXPR_STMT:
     break;
 ```
 
-The full version lives in `steps/ch03/src/ast.c`.
+The complete version is in `steps/ch03/src/ast.c`.
 
-## 5. codegen.c — symbol table and four new node cases
+## 3.3.5 codegen.c — the symbol table and four new nodes
 
-To ch02 we add the symbol table (`LVar`, `add_local`, `find_local`), `NODE_IDENT` and `NODE_ASSIGN` in `gen_expr`, and `NODE_VAR_DECL` and `NODE_EXPR_STMT` in `gen_stmt`.
+We add the symbol table (`LVar`, `add_local`, `find_local`) to Chapter 2's version, add `NODE_IDENT` and `NODE_ASSIGN` to `gen_expr`, and add `NODE_VAR_DECL` and `NODE_EXPR_STMT` to `gen_stmt`.
 
-Additions at the top of the file:
+The additions at the top of the file.
 
 ```c
 #include <string.h>
@@ -283,7 +283,7 @@ static int find_local(char *name) {
 }
 ```
 
-The `codegen` function resets the table to accumulate variables freshly:
+The body of the `codegen` function resets the table so variables can accumulate.
 
 ```c
 void codegen(Node *prog, FILE *output) {
@@ -300,7 +300,7 @@ void codegen(Node *prog, FILE *output) {
 }
 ```
 
-Additions to `gen_expr`:
+The additions to `gen_expr`.
 
 ```c
 case NODE_IDENT: {
@@ -320,7 +320,7 @@ case NODE_ASSIGN: {
 }
 ```
 
-Additions to `gen_stmt`:
+The additions to `gen_stmt`.
 
 ```c
 case NODE_VAR_DECL: {
@@ -335,13 +335,13 @@ case NODE_EXPR_STMT:
     return;
 ```
 
-The full file is at `steps/ch03/src/codegen.c`.
+The complete version is in `steps/ch03/src/codegen.c`.
 
-## 6. main.c / Makefile / codegen.h — no changes
+## 3.3.6 main.c / Makefile / codegen.h — no changes
 
-Same as ch02.
+Same as Chapter 2.
 
-## 7. Build & run
+## 3.3.7 Build and run
 
 ```bash
 $ cd steps/ch03
@@ -357,7 +357,7 @@ gcc -Wall -g -Isrc -Ibuild -Wno-unused-function -c -o build/lex.yy.o build/lex.y
 gcc -o tinyc build/ast.o build/codegen.o build/main.o build/parser.tab.o build/lex.yy.o
 ```
 
-bison reports no conflicts.
+bison gives no conflict warnings.
 
 ```bash
 $ cat > test.c <<'EOF'
@@ -374,7 +374,7 @@ $ ./tinyc test.c > test.s && gcc -o test test.s && ./test; echo $?
 
 `x + y = 1 + 2 = 3`. As expected.
 
-Try assignment too:
+Let's try assignment too.
 
 ```bash
 $ cat > test.c <<'EOF'
@@ -389,7 +389,7 @@ $ ./tinyc test.c > test.s && gcc -o test test.s && ./test; echo $?
 15
 ```
 
-Chained assignment:
+Chained assignment too.
 
 ```bash
 $ cat > test.c <<'EOF'
@@ -405,14 +405,14 @@ $ ./tinyc test.c > test.s && gcc -o test test.s && ./test; echo $?
 14
 ```
 
-Using an undeclared variable is an error:
+Using an undeclared variable is an error.
 
 ```bash
 $ echo 'int main() { return z; }' | ./tinyc /dev/stdin > /dev/null
 undeclared variable: z
 ```
 
-So is redeclaring one:
+A duplicate declaration is also an error.
 
 ```bash
 $ cat > test.c <<'EOF'
@@ -426,7 +426,7 @@ $ ./tinyc test.c > /dev/null
 redeclared variable: x
 ```
 
-## 8. Tracing the generated assembly
+## 3.3.8 Following the generated assembly
 
 Input:
 
@@ -438,7 +438,7 @@ int main() {
 }
 ```
 
-Output:
+Output assembly:
 
 ```
   .text
@@ -448,12 +448,12 @@ main:
   movq %rsp, %rbp
   subq $8, %rsp        # ─── int x = 1; ───
   movl $1, %eax
-  movl %eax, -8(%rbp)  #   store 1 into x's slot (-8)
+  movl %eax, -8(%rbp)  #   store 1 in x's slot (-8)
   subq $8, %rsp        # ─── int y = 2; ───
   movl $2, %eax
-  movl %eax, -16(%rbp) #   store 2 into y's slot (-16)
+  movl %eax, -16(%rbp) #   store 2 in y's slot (-16)
   movl -16(%rbp), %eax # ─── return x + y; ───
-                       #   read rhs (= y) first
+                       #   read the rhs (= y) first
   pushq %rax           #   save y's value
   movl -8(%rbp), %eax  #   read x
   popq %rcx            #   ecx = y, eax = x
@@ -462,27 +462,27 @@ main:
   ret
 ```
 
-## 9. AST ↔ assembly correspondence
+## 3.3.9 Mapping between the AST and the generated assembly
 
 ```
 FUNC_DEF main                       <-- main: label + prologue + epilogue
-  BLOCK                              <-- emit each contained statement in order
+  BLOCK                              <-- generate each statement inside in order
     VAR_DECL x                       <-- subq $8, %rsp + movl ...
       INT_LIT 1
     VAR_DECL y                       <-- subq $8, %rsp + movl ...
       INT_LIT 2
     RETURN                           <-- gen_expr + leave + ret
-      BINARY +                       <-- stack-based binary op
+      BINARY +                       <-- stack-based binary operation
         IDENT x                      <-- movl -8(%rbp), %eax
         IDENT y                      <-- movl -16(%rbp), %eax
 ```
 
-Compared to ch02, the only difference is that leaves can be `IDENT` instead of `INT_LIT`. From `gen_expr`'s perspective, `INT_LIT` becomes `movl $constant, %eax` and `IDENT` becomes `movl address, %eax`. Both honor the same contract: "leave the value in `%eax`."
+Compared with Chapter 2, the only difference is that a leaf may now be an `IDENT` instead of an `INT_LIT`. From `gen_expr`'s point of view, `INT_LIT` is `movl $constant, %eax`, and `IDENT` is `movl address, %eax`. Both keep the same promise: "put the value in `%eax`".
 
-## 10. Next
+## Next
 
-Chapter 4 adds **branches (`if`/`else`)** and **loops (`while`)**, the comparison operators (`< <= > >= == !=`), and logical negation `!`. The new codegen tools are **labels** and **conditional jumps**.
+In Chapter 4 we add **branches (if/else)** and **loops (while)**, comparison operators (`< <= > >= == !=`), and logical negation `!`. The new tools in codegen are **labels** and **conditional jumps**.
 
 ---
 
-**Next:** [Chapter 4 — Branches and loops](../ch04/00_overview.md)
+**Next:** [Chapter 4 — Branches and Loops](../ch04/00_overview.md)

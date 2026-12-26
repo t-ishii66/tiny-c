@@ -1,12 +1,12 @@
-# 04 — Complete files and build
+# 4.4 Complete form and build
 
 ![](../../images/play-ch04-04-badminton.png)
 
-We lay out the complete ch04 files with their diffs against ch03, then build and run factorial and branching examples.
+We lay out the complete form of each file in Chapter 4, along with the differences from Chapter 3. At the end we actually build it and run the factorial and the branches.
 
-## 1. lexer.l — new keywords and operators
+## 4.4.1 lexer.l — new keywords and operators
 
-Add three keywords (`if`/`else`/`while`), four multi-character operators, and three single-character symbols to the ch03 lexer.
+To Chapter 3's version, we add three keywords `if`/`else`/`while`, four multi-character operators, and three single-character symbols.
 
 ```flex
 %{
@@ -48,9 +48,9 @@ Add three keywords (`if`/`else`/`while`), four multi-character operators, and th
 %%
 ```
 
-The multi-character tokens (`==`, etc.) can sit alongside the single-character versions (`=`, etc.). Longest-match in flex makes `==` win. The order doesn't change meaning here, but pairing them visually is tidier.
+Multi-character tokens (such as `==`) can be written alongside their single-character versions (such as `=`). flex's longest match gives `==` priority. The order has no meaning, but lining them up in pairs makes them easier to read.
 
-## 2. parser.y — hierarchy and statement additions
+## 4.4.2 parser.y — adding levels and statements
 
 ```yacc
 %{
@@ -122,7 +122,7 @@ relational                                                            /* added *
     | relational GE_OP add_expr             { $$ = new_binary(OP_GE, $1, $3); } /* added */
     ;                                                                 /* added */
 
-add_expr    : ...   /* same as ch02 */
+add_expr    : ...   /* same as Chapter 2 */
 mul_expr    : ...
 unary
     : primary                               { $$ = $1; }
@@ -130,14 +130,14 @@ unary
     | '!' unary                             { $$ = new_unary('!', $2); } /* added */
     ;
 
-primary     : ...   /* same as ch03 */
+primary     : ...   /* same as Chapter 3 */
 
 %%
 ```
 
-The full version is in `steps/ch04/src/parser.y`. `%expect 1` declares "exactly one shift/reduce expected" — for the dangling-else.
+See `steps/ch04/src/parser.y` for the complete version. `%expect 1` declares the dangling-else shift/reduce as "1, as expected".
 
-## 3. ast.h — new node kinds and widened op
+## 4.4.3 ast.h — node kinds and widening op
 
 ```c
 typedef enum {
@@ -155,7 +155,7 @@ typedef enum {
     NODE_BLOCK,
 } NodeKind;
 
-/* Operator codes — single-char operators use ASCII, multi-char use 256+ */
+/* operator codes — single-char operators use ASCII, multi-char ones start at 256 */
 enum {
     OP_LE = 256,    /* <= */
     OP_GE,          /* >= */
@@ -194,9 +194,9 @@ NodeList *new_node_list(Node *node, NodeList *next);
 void print_ast(Node *node, int indent);
 ```
 
-## 4. ast.c — constructors + print_ast extended
+## 4.4.4 ast.c — constructors + extending print_ast
 
-Add `new_if` and `new_while`. Add `NODE_IF`/`NODE_WHILE` to `print_ast`. To stringify multi-character operators, introduce a small helper `op_str`.
+Add `new_if` and `new_while`. Add `NODE_IF` and `NODE_WHILE` to `print_ast`. To turn multi-character operators into strings, we put in a small helper `op_str`.
 
 ```c
 static const char *op_str(int op) {
@@ -214,7 +214,7 @@ static const char *op_str(int op) {
 }
 ```
 
-The `BINARY` and `UNARY` cases in `print_ast` use `op_str(node->op)` for stringification.
+The `BINARY` and `UNARY` parts of `print_ast` are turned into strings with `op_str(node->op)`.
 
 ```c
 case NODE_BINARY:
@@ -239,11 +239,11 @@ case NODE_WHILE:                                                          /* add
     break;                                                                /* added */
 ```
 
-The full version is at `steps/ch04/src/ast.c`.
+The complete version is `steps/ch04/src/ast.c`.
 
-## 5. codegen.c — comparison, negation, if, while
+## 4.4.5 codegen.c — comparison, negation, if, while
 
-Add `'!'` and six comparison cases to `gen_expr`. Add `NODE_IF` and `NODE_WHILE` to `gen_stmt`. Add a static `label_count`, a `new_label` issuer, and an `emit_compare` helper for the three-instruction comparison.
+Add `'!'` and six comparison cases to `gen_expr`. Add `NODE_IF` and `NODE_WHILE` to `gen_stmt`. A static variable called `label_count`, a label-issuing function `new_label`, and a helper `emit_compare` that emits the three comparison instructions.
 
 ```c
 static int label_count;
@@ -256,7 +256,7 @@ static void emit_compare(const char *setcc) {
 }
 ```
 
-In the `codegen` function, add `label_count = 0;` reset.
+Add a `label_count = 0;` reset to the body of the `codegen` function.
 
 ```c
 void codegen(Node *prog, FILE *output) {
@@ -264,11 +264,11 @@ void codegen(Node *prog, FILE *output) {
     locals = NULL;
     frame_size = 0;
     label_count = 0;             /* added */
-    /* ... same as ch03 from here ... */
+    /* ... the rest is the same as Chapter 3 ... */
 }
 ```
 
-`gen_expr` additions:
+Additions to `gen_expr`:
 
 ```c
 case NODE_UNARY:
@@ -291,7 +291,7 @@ case NODE_BINARY:
     gen_expr(node->lhs);
     fprintf(out, "  popq %%rcx\n");
     switch (node->op) {
-    /* +-*/% (same as ch02) */
+    /* + - * / % (same as Chapter 2) */
     case '<':   emit_compare("setl");  return;     /* added */
     case OP_LE: emit_compare("setle"); return;     /* added */
     case '>':   emit_compare("setg");  return;     /* added */
@@ -302,7 +302,7 @@ case NODE_BINARY:
     ...
 ```
 
-`gen_stmt` additions:
+Additions to `gen_stmt`:
 
 ```c
 case NODE_IF: {
@@ -336,11 +336,11 @@ case NODE_WHILE: {
 }
 ```
 
-Full file at `steps/ch04/src/codegen.c`.
+The complete version is `steps/ch04/src/codegen.c`.
 
-## 6. main.c / Makefile — no changes
+## 4.4.6 main.c / Makefile — no changes
 
-## 7. Build & run
+## 4.4.7 Build and run
 
 ```bash
 $ cd steps/ch04
@@ -356,7 +356,7 @@ gcc -Wall -g -Isrc -Ibuild -Wno-unused-function -c -o build/lex.yy.o build/lex.y
 gcc -o tinyc build/ast.o build/codegen.o build/main.o build/parser.tab.o build/lex.yy.o
 ```
 
-Thanks to `%expect 1`, no warning about the dangling-else conflict.
+Thanks to `%expect 1`, there is no conflict warning for dangling-else.
 
 Factorial:
 
@@ -410,9 +410,9 @@ $ ./tinyc test.c > test.s && gcc -o test test.s && ./test; echo $?
 2
 ```
 
-`x = 3 < 5` is true; `!(true)` is false. So we don't enter the then-body, and `return 2` returns 2.
+With `x = 3`, `x < 5` is true. `!(true)` is false. So we don't enter then, and `return 2` returns 2.
 
-Dangling-else:
+dangling-else:
 
 ```bash
 $ cat > test.c <<'EOF'
@@ -430,22 +430,22 @@ EOF
 $ ./tinyc --dump-ast test.c
 ```
 
-Looking at the AST, you can see the `else` binds to **the inner `if (x > 10)`**:
+Looking at the AST, you can see that the `else` binds to **the inner `if (x > 10)`**:
 
 ```
 IF
   BINARY >
     IDENT x
     INT_LIT 0
-  IF                  ← another if in the then-part, with the else inside it
+  IF                  ← another if in the then part, with the else inside it
     BINARY >
       IDENT x
       INT_LIT 10
     EXPR_STMT (y = 1)  ← then
-    EXPR_STMT (y = 2)  ← else (of the inner if)
+    EXPR_STMT (y = 2)  ← else (the inner if's else)
 ```
 
-With `x = 5`, the outer `if (x > 0)` is true → proceed inward. The inner `if (x > 10)` is false → else `y = 2`. So `return y` gives 2.
+When `x = 5`, the outer `if (x > 0)` is true → we go inside. The inner `if (x > 10)` is false → the else part, `y = 2`. So `return y` gives 2.
 
 ```bash
 $ ./tinyc test.c > test.s && gcc -o test test.s && ./test; echo $?
@@ -454,7 +454,7 @@ $ ./tinyc test.c > test.s && gcc -o test test.s && ./test; echo $?
 
 As expected.
 
-## 8. Reading the factorial assembly
+## 4.4.8 Reading the generated assembly for the factorial
 
 Input (repeated):
 
@@ -470,7 +470,7 @@ int main() {
 }
 ```
 
-Output:
+Generated assembly:
 
 ```
 main:
@@ -482,7 +482,7 @@ main:
   subq $8, %rsp
   movl $1, %eax
   movl %eax, -16(%rbp)           # result = 1
-.Lbegin_0:                       # ─── top of while ───
+.Lbegin_0:                       # ─── top of the while ───
   movl $1, %eax                  # cond: evaluate n > 1
   pushq %rax
   movl -8(%rbp), %eax
@@ -490,7 +490,7 @@ main:
   cmpl %ecx, %eax                # n - 1
   setg %al                       # n > 1
   movzbl %al, %eax
-  cmpl $0, %eax                  # exit if result is 0
+  cmpl $0, %eax                  # exit if the result is 0
   je .Lendwhile_0
   movl -8(%rbp), %eax            # body: result = result * n
   pushq %rax
@@ -504,21 +504,21 @@ main:
   popq %rcx
   subl %ecx, %eax
   movl %eax, -8(%rbp)
-  jmp .Lbegin_0                  # back to the top
-.Lendwhile_0:                    # ─── end of while ───
+  jmp .Lbegin_0                  # go back to the top
+.Lendwhile_0:                    # ─── end of the while ───
   movl -16(%rbp), %eax           # return result
   leave
   ret
 ```
 
-From `.Lbegin_0:` to `.Lendwhile_0:` is one while. Evaluate condition → `je` to test for exit → body → `jmp` back to the top — the canonical shape.
+From `.Lbegin_0:` to `.Lendwhile_0:` is one while. It is the typical shape: evaluate the condition → decide whether to exit with `je` → body → go back to the top with `jmp`.
 
-Five passes of the loop leave `1 * 5 * 4 * 3 * 2 = 120` in `%eax`, which `return` hands back.
+After the body runs 4 times (n = 5, 4, 3, 2), `1 * 5 * 4 * 3 * 2 = 120` remains in `%eax` and is returned by `return`.
 
-## 9. Next
+## Next
 
-Chapter 5 adds **function definitions and calls**. Multiple functions, parameters, calls to external functions. The new theme is the **System V AMD64 ABI** — the calling convention that passes arguments in registers and keeps the stack aligned to 16 bytes.
+In Chapter 5 we add **function definitions and calls**. Multiple functions, arguments, and calls to external functions. The new theme is the **System V AMD64 ABI** ── the calling convention that passes arguments in registers and aligns the stack to 16 bytes.
 
 ---
 
-**Next:** [Chapter 5 — Calling and defining functions](../ch05/00_overview.md)
+**Next:** [Chapter 5 — Calling and Defining Functions](../ch05/00_overview.md)

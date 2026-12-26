@@ -1,12 +1,12 @@
-# 04 — 完全形とビルド
+# 6.4 完全形とビルド
 
 ![](../../images/play-ch06-04-rainbow.png)
 
-ch06 の主要差分を ch05 との対比で並べる。最後に Hello, world と strlen を動かす。
+第6章の主要差分を第5章との対比で並べる。最後に Hello, world と strlen を動かす。
 
-## 1. lexer.l — 新キーワード・新トークン
+## 6.4.1 lexer.l — 新キーワード・新トークン
 
-ch05 のものに以下を追加:
+第5章のものに以下を追加:
 
 ```flex
 "char"      { return CHAR; }                                  /* 追加 */
@@ -21,7 +21,7 @@ ch05 のものに以下を追加:
 
 `unescape` ヘルパーで `\n`、`\t`、`\\`、`\'`、`\"`、`\0` を処理する。完全版は `steps/ch06/src/lexer.l`。
 
-## 2. parser.y — 型・ポインタ・配列・グローバル
+## 6.4.2 parser.y — 型・ポインタ・配列・グローバル
 
 主要な追加・変更:
 
@@ -90,11 +90,11 @@ primary
     ;
 ```
 
-## 3. ast.h — Type 構造体と新ノード
+## 6.4.3 ast.h — Type 構造体と新ノード
 
 ```c
 typedef enum {
-    /* ch05 と同じ + */
+    /* 第5章と同じ + */
     NODE_CHAR_LIT,        /* 追加 */
     NODE_STRING_LIT,      /* 追加 */
     NODE_GLOBAL_VAR_DECL, /* 追加 */
@@ -123,18 +123,17 @@ Type *type_char(void);
 Type *type_ptr(int base_size);
 Type *type_array(int base_size, int n);
 int type_size(Type *t);
-int elem_size(Type *t);
 
 /* Node コンストラクタ追加 */
 Node *new_char_lit(int val);
 Node *new_string_lit(char *str, int len);
 Node *new_global_var_decl(char *name, Type *type);
 Node *new_index(Node *base, Node *idx);
-/* var_decl のシグネチャ変更: type 引数追加 */
+/* new_var_decl のシグネチャ変更: type 引数追加 */
 Node *new_var_decl(char *name, Type *type, Node *init);
 ```
 
-## 4. codegen.c — 大改修
+## 6.4.4 codegen.c — 大改修
 
 新登場:
 
@@ -143,6 +142,7 @@ Node *new_var_decl(char *name, Type *type, Node *init);
 - **`emit_load(sz)` / `emit_store(sz)`**: 1/4/8 バイトの読み書きをサイズ別に。
 - **`globals` テーブル**: グローバル変数のシンボルテーブル。
 - **`strs` テーブル**: 文字列リテラル。`.rodata` に `.LSn:` ラベルで配置。
+- **ポインタ算術のエラー**: `+` / `-` の片側がポインタか配列なら、`pointer arithmetic is not supported (use a[i])` と出して止める（6.2.4.3）。ポインタか配列かの判定は `is_addr_type`。
 
 `gen_expr` の主要ケース:
 
@@ -164,7 +164,7 @@ case NODE_UNARY:
         emit_load(expr_type(node->operand)->base_size);
         return;
     }
-    /* - ! は ch04 と同じ */
+    /* - ! は第4章と同じ */
 case NODE_INDEX:
     gen_addr(node);
     emit_load(expr_type(node->lhs)->base_size);
@@ -219,9 +219,9 @@ void codegen(Node *prog, FILE *output) {
 
 完全版は `steps/ch06/src/codegen.c`。
 
-## 5. main.c / Makefile — 変更なし
+## 6.4.5 main.c / Makefile — 変更なし
 
-## 6. ビルドして動かす
+## 6.4.6 ビルドして動かす
 
 ```bash
 $ cd steps/ch06
@@ -239,7 +239,7 @@ $ ./hello
 hello
 ```
 
-ch01 では `return 42;` だけだったコンパイラが、6 章を経て `printf` で文字列出力できるところまで来た。
+第1章では `return 42;` だけだったコンパイラが、6 章を経て `printf` で文字列出力できるところまで来た。
 
 ### ポインタ操作
 
@@ -308,7 +308,7 @@ $ echo $?
 
 `s[n]` で 1 バイトずつ読み出し、ヌル終端まで数える。
 
-## 7. Hello, world の生成アセンブリを読む
+## 6.4.7 Hello, world の生成アセンブリを読む
 
 `int main() { char *s = "hello"; printf("%s\n", s); return 0; }` を変換:
 
@@ -320,14 +320,14 @@ main:
   movq %rsp, %rbp
   subq $16, %rsp                # ローカル s の領域 (8 バイト + アライン)
 
-  ; char *s = "hello";
+  # char *s = "hello";
   leaq -8(%rbp), %rax           # &s
   pushq %rax
   leaq .LS0(%rip), %rax         # "hello" のアドレス
   popq %rcx
   movq %rax, (%rcx)             # *(&s) = "hello" のアドレス → s に代入
 
-  ; printf("%s\n", s);
+  # printf("%s\n", s);
   leaq -8(%rbp), %rax           # &s
   movq (%rax), %rax             # s の値 = "hello" のアドレス
   pushq %rax                    # 引数 2 を push
@@ -338,11 +338,11 @@ main:
   movl $0, %eax                 # variadic ABI
   call printf
 
-  ; return 0;
+  # return 0;
   movl $0, %eax
   leave
   ret
-  movl $0, %eax
+  movl $0, %eax                 # 関数末尾の暗黙の return 0（ここには来ない）
   leave
   ret
 
@@ -355,7 +355,7 @@ main:
 
 `.LS0` と `.LS1` が `.rodata` に置かれ、`leaq ...(%rip), %rax` でアドレスを取得、`%rdi`/`%rsi` に並べて `printf` を呼ぶ。System V ABI に従ってスタックは 16-aligned に保たれている（ローカル `s` の 16 バイト確保のおかげで `call printf` の直前は 16-aligned）。
 
-## 8. tiny-c の旅、ここまでで作ったもの
+## 6.4.8 tiny-c の旅、ここまでで作ったもの
 
 第6章をもって tiny-c は当初定めた言語仕様をほぼカバーする:
 
@@ -365,7 +365,7 @@ main:
 - 制御構造（`if`/`else`、`while`）
 - 関数定義、引数 6 個まで、再帰、相互再帰、`printf` 等の外部関数呼び出し
 - 文字リテラル、文字列リテラル
-- ポインタ操作（`&` `*` `[]`）
+- ポインタ操作（`&` `*` `[]`。`+` / `-` によるポインタ算術はエラーにする）
 
 **コンパイラの主要な仕組み** ── lexer / parser / AST / codegen / lvalue-rvalue ── を 6 章かけて作成してきた。
 
@@ -380,4 +380,4 @@ main:
 
 ---
 
-**次へ:** [第7章 — 最適化とバックパッチ](../ch07/00_overview.md)
+**次へ:** [第7章 — 最適化・バックパッチ・スコープ](../ch07/00_overview.md)

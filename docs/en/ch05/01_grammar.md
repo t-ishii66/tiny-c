@@ -1,16 +1,16 @@
-# 01 — Grammar and AST
+# 5.1 Grammar and AST
 
 ![](../../images/play-ch05-01-strawberries.png)
 
-Make a program a list of functions, and let functions take parameters.
+We make the program a sequence of functions, and let functions take arguments.
 
-## 1. A program is a list of functions
+## 5.1.1 Making the program a sequence of functions
 
-Change `program : func_def ;` (the ch04 grammar) into "a list of functions."
+We change `program : func_def ;` from up to Chapter 4 into "a sequence of functions".
 
 ```yacc
 program
-    : func_defs                  { program = new_program($1); }   /* changed: ch04 was : func_def */
+    : func_defs                  { program = new_program($1); }   /* changed: Chapter 4 had : func_def */
     ;
 
 func_defs                                                         /* added */
@@ -19,16 +19,16 @@ func_defs                                                         /* added */
     ;                                                             /* added */
 ```
 
-`func_defs` is right-recursive and assembles a sequence of functions as a `NodeList`. The empty case is allowed (in principle, a program with no functions). `new_program` is a new constructor that builds a `NODE_PROGRAM` node.
+`func_defs` is right-recursive and builds the run of functions into a `NodeList`. Empty is OK too (in theory, a program with no functions). `new_program` is a new constructor that creates a `NODE_PROGRAM` node.
 
-The global `Node *program` is still "the root of the parse result," but its contents go from `NODE_FUNC_DEF` to `NODE_PROGRAM`. `NODE_PROGRAM.stmts` is the list of function definitions.
+The global variable `Node *program` is still "the root of the parse result", but its content changes from `NODE_FUNC_DEF` to `NODE_PROGRAM`. `NODE_PROGRAM.stmts` is the list of function definitions.
 
-## 2. Parameterized function definitions
+## 5.1.2 Function definitions with parameters
 
 ```yacc
 func_def
-    : INT IDENT '(' params ')' '{' stmts '}'                        /* changed: params added */
-                                 { $$ = new_func_def($2, $4, new_block($7)); }  /* changed: $4 added */
+    : INT IDENT '(' params ')' '{' stmts '}'                        /* changed: add params */
+                                 { $$ = new_func_def($2, $4, new_block($7)); }  /* changed: add $4 */
     ;
 
 params                                                              /* added */
@@ -46,17 +46,17 @@ param                                                               /* added */
     ;                                                               /* added */
 ```
 
-`params` is "empty or one or more parameters." `param_list` is right-recursive and turns the comma-separated sequence into a `NodeList`.
+`params` is "empty, or one or more parameters". `param_list` is right-recursive and turns the comma-separated run into a `NodeList`.
 
-`param` is **`INT IDENT`** — a type-and-name pair. In ch05, tiny-c only has `int`, so we can write the literal `INT` token directly. When `char *` and friends arrive in ch06, we'll split this into a separate rule `param : type IDENT`, but for now we hard-code `INT`.
+`param` is **`INT IDENT`** ── a pair of a type and a variable name. In tiny-c's Chapter 5 the only type is `int`, so it can be written straightforwardly. When `char *` and the like come in with Chapter 6, we'll set up a separate rule like `param : type IDENT`, but for now we write `INT` literally.
 
-Each `param` returns a `NODE_IDENT` via `new_ident(name)`. That puts the parameter name in the AST (we reuse the `IDENT` node kind for "has a name").
+Each `param` creates and returns a `NODE_IDENT` with `new_ident(name)`. This puts the parameter name onto the AST (the node kind `IDENT` is borrowed simply for the purpose of "having a name").
 
-`new_func_def`'s signature changes from `(name, body)` to **`(name, params, body)`** — three arguments now.
+The signature of `new_func_def` changes from the previous `(name, body)` to **`(name, params, body)`**. It grows to 3 arguments.
 
-## 3. Function-call expressions
+## 5.1.3 Function call expressions
 
-Add one rule to `primary`.
+We add one rule to `primary`.
 
 ```yacc
 primary
@@ -77,33 +77,33 @@ arg_list                                                         /* added */
     ;                                                            /* added */
 ```
 
-Note: a bare `IDENT` and `IDENT '(' args ')'` both start with the same token (`IDENT`). **bison resolves this without a conflict**: if `(` follows `IDENT`, it's a function call; otherwise it's a variable reference.
+Point of note: a lone `IDENT` and `IDENT '(' args ')'` start with the same token (`IDENT`). **bison can resolve this without a conflict**: if `(` comes after `IDENT`, it's a function call; otherwise it's a variable reference.
 
-Why no conflict? When choosing a rule, bison **peeks at one upcoming token**. Just after reading `IDENT`, it looks at the next one:
+Why is there no conflict? When bison chooses a rule, it **peeks at just one upcoming token**. It does this peek right after reading `IDENT`, and:
 
-- If it's `(` → assemble as the function-call rule (`IDENT '(' args ')'`).
-- Otherwise (any of `+`, `*`, `;`, `)`, `,`, ... — symbols that can follow a `primary`) → reduce as the bare-identifier rule to `primary`.
+- if the next one is `(` → it builds it as the function call rule (`IDENT '(' args ')'`)
+- otherwise (`+`, `*`, `;`, `)`, `,`, and other symbols that can come after a `primary`) → it reduces it to `primary` as the variable reference rule (a lone `IDENT`)
 
-The choice is unambiguous, so no rule conflict.
+Exactly one of them is decided, so no rule conflict occurs.
 
-## 4. New AST nodes
+## 5.1.4 New AST nodes
 
 ```c
 NODE_PROGRAM,    /* top level: stmts = list of func_defs */
 NODE_CALL,       /* function call: name, args (NodeList of expr) */
 ```
 
-Add two fields to `Node`: `params` and `args` (both `NodeList *`). **`params` is the formal parameters in a function definition; `args` is the actual arguments at a call site** — different roles, separate fields.
+We add two fields, `params` and `args`, to the `Node` struct (both `NodeList *`). **`params` are the formal parameters on the function definition side, and `args` are the actual arguments on the function call side** ── they serve different purposes, so they are kept in separate fields.
 
 ```c
 struct Node {
     /* ... existing fields ... */
     NodeList *params;    /* for NODE_FUNC_DEF: formal parameters (list of IDENT) */
-    NodeList *args;      /* for NODE_CALL:    actual arguments (list of expressions) */
+    NodeList *args;      /* for NODE_CALL:     actual arguments (list of expr) */
 };
 ```
 
-Three new constructors:
+We add two constructors and change the signature of one:
 
 ```c
 Node *new_call(char *name, NodeList *args);                  /* added */
@@ -111,25 +111,33 @@ Node *new_func_def(char *name, NodeList *params, Node *body);/* signature change
 Node *new_program(NodeList *funcs);                          /* added */
 ```
 
-`new_func_def` now stores `params` internally.
+`new_func_def` is changed to keep `params` inside.
 
-## 5. About forward references
+## 5.1.5 About forward references
 
-tiny-c **doesn't require prototypes**. The front end doesn't check whether a function exists; it just emits `call name`. Resolution is **delegated to the linker**.
+tiny-c **doesn't require prototypes**. The front end doesn't check whether a function exists; it just emits `call name`. Resolving the actual function is **left to the linker**.
 
-- A function defined later in the same source can be called (forward reference).
-- External functions like `printf` can be called the same way (resolved from libc).
-- A nonexistent function name produces a link error (no compile-time detection).
+- You can also call a function defined later in the same source (forward reference).
+- External functions such as `putchar` can be called the same way (resolved from libc). `printf` takes a format string, so it can be used from Chapter 6, where string literals come in.
+- A nonexistent function name becomes a link error (it can't be noticed at compile time).
 
-By skipping semantic analysis, we get mutual recursion and external function calls for free.
+Thanks to skipping semantic analysis, we get mutual recursion and external function calls for free.
 
-## 6. Argument-count checking
+> **Alice**: I can call a function before the place where it's defined?
+>
+> **Bob**: tiny-c just writes `call name`. Tracking down the real thing is the linker's job, later.
+>
+> **Alice**: Isn't tiny-c just dumping all the annoying work on the linker?
+>
+> **Bob**: It's lazy... I mean, it's by design.
 
-The "at most 6 arguments" constraint can't be expressed at the grammar level. We check at codegen time (we'll see this in section 04). Before `call`, "error if there are 7 or more."
+## 5.1.6 Checking the number of arguments
 
-Zero-argument calls (`foo()`) are accepted by `args : /* empty */`.
+The constraint "at most 6" cannot be expressed at the grammar level. Codegen checks it during compilation (we'll see it in Section 5.4). Before the `call`: "error if there are 7 or more".
 
-## 7. AST example
+The case of 0 arguments (`foo()`) is accepted by `args : /* empty */`.
+
+## 5.1.7 AST example
 
 Input:
 
@@ -162,14 +170,14 @@ PROGRAM
           INT_LIT 4
 ```
 
-Under `PROGRAM` are two `FUNC_DEF`s. `add` has `PARAM a`, `PARAM b`, and a body that returns `IDENT a + IDENT b`. `main` contains a `CALL add` node with arguments `INT_LIT 3` and `INT_LIT 4`.
+Two `FUNC_DEF`s under `PROGRAM`. `add` has `PARAM a` and `PARAM b`, and its body returns `IDENT a + IDENT b`. `main` contains a `CALL add` node (with the arguments `INT_LIT 3` and `INT_LIT 4`).
 
-`PARAM` is `print_ast`'s label for `NODE_IDENT` in this context; the node kind itself is `NODE_IDENT`.
+`PARAM` is just `print_ast` displaying a `NODE_IDENT` as "PARAM"; the node's kind itself is `NODE_IDENT`.
 
 ## Next
 
-In the next section (`02_abi.md`) we look at the rules for calling a function — **the System V AMD64 ABI**.
+In the next Section 5.2, we look at the rules for calling a function ── the **System V AMD64 ABI**.
 
 ---
 
-**Next:** [02 — The System V AMD64 ABI](02_abi.md)
+**Next:** [5.2 System V AMD64 ABI](02_abi.md)

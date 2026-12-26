@@ -1,0 +1,109 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 788 278" width="788" height="278" font-family="'Hiragino Sans','Hiragino Kaku Gothic ProN','Noto Sans JP','Yu Gothic',Meiryo,sans-serif" font-size="13" fill="#1a202c">
+  <style>
+    .code { font-family: SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace; font-size: 12px; }
+    .b { font-weight: bold; }
+    .src { font-size: 13px; }
+    .val { fill: #b86b14; }
+    .dim { fill: #a0aec0; }
+    .cap { font-size: 12px; fill: #2d3748; }
+    .sm { font-size: 10px; fill: #4a5568; }
+    .note { font-size: 11px; fill: #718096; }
+    .off { font-size: 12px; fill: #4a6fa5; }
+    .ptrt { font-size: 12px; fill: #b86b14; font-weight: bold; }
+    .ln { stroke: #4a5568; stroke-width: 1.3; fill: none; }
+    .ptr { stroke: #dd8a2a; stroke-width: 1.5; fill: none; }
+    .dash { stroke: #dd8a2a; stroke-width: 1.3; fill: none; stroke-dasharray: 4 3; }
+  </style>
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#4a5568"/></marker>
+    <marker id="o" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#dd8a2a"/></marker>
+  </defs>
+  <rect width="788" height="278" fill="#ffffff"/>
+  <g>
+  <rect x="20.0" y="20" width="120.0" height="22" rx="4" fill="#fff" stroke="#805ad5" stroke-width="1.5"/>
+  <path d="M20.0,42 V24 a4,4 0 0 1 4,-4 H136.0 a4,4 0 0 1 4,4 V42 Z" fill="#f3eefb" stroke="#805ad5" stroke-width="1.5"/>
+  <text class="code b" x="80.0" y="35" text-anchor="middle">LVar</text>
+  </g>
+  <text class="cap" x="80.0" y="64.0" text-anchor="middle" xml:space="preserve">one variable</text>
+  <g>
+  <rect x="180.0" y="20" width="120.0" height="22" rx="4" fill="#fff" stroke="#319795" stroke-width="1.5"/>
+  <path d="M180.0,42 V24 a4,4 0 0 1 4,-4 H296.0 a4,4 0 0 1 4,4 V42 Z" fill="#e6fffa" stroke="#319795" stroke-width="1.5"/>
+  <text class="code b" x="240.0" y="35" text-anchor="middle">Type</text>
+  </g>
+  <text class="cap" x="240.0" y="64.0" text-anchor="middle" xml:space="preserve">one type</text>
+  <g>
+  <rect x="340.0" y="20" width="120.0" height="22" rx="4" fill="#fff" stroke="#d53f8c" stroke-width="1.5"/>
+  <path d="M340.0,42 V24 a4,4 0 0 1 4,-4 H456.0 a4,4 0 0 1 4,4 V42 Z" fill="#fff5f7" stroke="#d53f8c" stroke-width="1.5"/>
+  <text class="code b" x="400.0" y="35" text-anchor="middle">StrLit</text>
+  </g>
+  <text class="cap" x="400.0" y="64.0" text-anchor="middle" xml:space="preserve">one string literal</text>
+  <rect x="540" y="20" width="120" height="28" fill="#eef3fb" stroke="#4a6fa5" stroke-width="1.5"/>
+  <text class="cap code" x="600.0" y="38.0" text-anchor="middle" xml:space="preserve">x</text>
+  <text class="cap" x="600.0" y="64.0" text-anchor="middle" xml:space="preserve">one 8-byte stack slot</text>
+  <text class="note" x="600.0" y="81.0" text-anchor="middle" xml:space="preserve">blue text: position from %rbp</text>
+  <line x1="20" y1="98" x2="660" y2="98" stroke="#cbd5e0" stroke-dasharray="4 4"/>
+  <text class="cap" x="20.0" y="122.0" text-anchor="start" xml:space="preserve">static variables in codegen.c (small white boxes); the arrow from ● goes to the head of the chain</text>
+  <rect x="20.0" y="144.0" width="69.9" height="22" rx="3" fill="#fff" stroke="#a0aec0" stroke-width="1.2"/>
+  <text class="code" x="27.0" y="159.0">locals</text>
+  <circle cx="81.9" cy="155.0" r="3.5" fill="#4a5568"/>
+  <g>
+  <rect x="130.0" y="144" width="90.0" height="22" rx="4" fill="#fff" stroke="#805ad5" stroke-width="1.5"/>
+  <path d="M130.0,166 V148 a4,4 0 0 1 4,-4 H216.0 a4,4 0 0 1 4,4 V166 Z" fill="#f3eefb" stroke="#805ad5" stroke-width="1.5"/>
+  <text class="code b" x="175.0" y="159" text-anchor="middle">LVar</text>
+  </g>
+  <circle cx="210.0" cy="155.0" r="3.5" fill="#4a5568"/>
+  <g>
+  <rect x="256.0" y="144" width="90.0" height="22" rx="4" fill="#fff" stroke="#805ad5" stroke-width="1.5"/>
+  <path d="M256.0,166 V148 a4,4 0 0 1 4,-4 H342.0 a4,4 0 0 1 4,4 V166 Z" fill="#f3eefb" stroke="#805ad5" stroke-width="1.5"/>
+  <text class="code b" x="301.0" y="159" text-anchor="middle">LVar</text>
+  </g>
+  <circle cx="336.0" cy="155.0" r="3.5" fill="#4a5568"/>
+  <text class="cap" x="386.0" y="159.0" text-anchor="start" xml:space="preserve">…</text>
+  <text class="dim code" x="412.0" y="159.0" text-anchor="start" xml:space="preserve">NULL</text>
+  <text class="note" x="462.0" y="159.0" text-anchor="start" xml:space="preserve">head of the chain of local variables in view</text>
+  <rect x="20.0" y="190.0" width="77.2" height="22" rx="3" fill="#fff" stroke="#a0aec0" stroke-width="1.2"/>
+  <text class="code" x="27.0" y="205.0">globals</text>
+  <circle cx="89.2" cy="201.0" r="3.5" fill="#4a5568"/>
+  <g>
+  <rect x="130.0" y="190" width="90.0" height="22" rx="4" fill="#fff" stroke="#805ad5" stroke-width="1.5"/>
+  <path d="M130.0,212 V194 a4,4 0 0 1 4,-4 H216.0 a4,4 0 0 1 4,4 V212 Z" fill="#f3eefb" stroke="#805ad5" stroke-width="1.5"/>
+  <text class="code b" x="175.0" y="205" text-anchor="middle">LVar</text>
+  </g>
+  <circle cx="210.0" cy="201.0" r="3.5" fill="#4a5568"/>
+  <g>
+  <rect x="256.0" y="190" width="90.0" height="22" rx="4" fill="#fff" stroke="#805ad5" stroke-width="1.5"/>
+  <path d="M256.0,212 V194 a4,4 0 0 1 4,-4 H342.0 a4,4 0 0 1 4,4 V212 Z" fill="#f3eefb" stroke="#805ad5" stroke-width="1.5"/>
+  <text class="code b" x="301.0" y="205" text-anchor="middle">LVar</text>
+  </g>
+  <circle cx="336.0" cy="201.0" r="3.5" fill="#4a5568"/>
+  <text class="cap" x="386.0" y="205.0" text-anchor="start" xml:space="preserve">…</text>
+  <text class="dim code" x="412.0" y="205.0" text-anchor="start" xml:space="preserve">NULL</text>
+  <text class="note" x="462.0" y="205.0" text-anchor="start" xml:space="preserve">head of the chain of global variables</text>
+  <rect x="20.0" y="236.0" width="55.3" height="22" rx="3" fill="#fff" stroke="#a0aec0" stroke-width="1.2"/>
+  <text class="code" x="27.0" y="251.0">strs</text>
+  <circle cx="67.3" cy="247.0" r="3.5" fill="#4a5568"/>
+  <g>
+  <rect x="130.0" y="236" width="90.0" height="22" rx="4" fill="#fff" stroke="#d53f8c" stroke-width="1.5"/>
+  <path d="M130.0,258 V240 a4,4 0 0 1 4,-4 H216.0 a4,4 0 0 1 4,4 V258 Z" fill="#fff5f7" stroke="#d53f8c" stroke-width="1.5"/>
+  <text class="code b" x="175.0" y="251" text-anchor="middle">StrLit</text>
+  </g>
+  <circle cx="210.0" cy="247.0" r="3.5" fill="#4a5568"/>
+  <g>
+  <rect x="256.0" y="236" width="90.0" height="22" rx="4" fill="#fff" stroke="#d53f8c" stroke-width="1.5"/>
+  <path d="M256.0,258 V240 a4,4 0 0 1 4,-4 H342.0 a4,4 0 0 1 4,4 V258 Z" fill="#fff5f7" stroke="#d53f8c" stroke-width="1.5"/>
+  <text class="code b" x="301.0" y="251" text-anchor="middle">StrLit</text>
+  </g>
+  <circle cx="336.0" cy="247.0" r="3.5" fill="#4a5568"/>
+  <text class="cap" x="386.0" y="251.0" text-anchor="start" xml:space="preserve">…</text>
+  <text class="dim code" x="412.0" y="251.0" text-anchor="start" xml:space="preserve">NULL</text>
+  <text class="note" x="462.0" y="251.0" text-anchor="start" xml:space="preserve">head of the chain of string literals</text>
+  <path d="M81.9,155.0 L129.0,155.0" class="ln" marker-end="url(#a)"/>
+  <path d="M210.0,155.0 L254.0,155.0" class="ln" marker-end="url(#a)"/>
+  <path d="M336.0,155.0 L380.0,155.0" class="ln" marker-end="url(#a)"/>
+  <path d="M89.2,201.0 L129.0,201.0" class="ln" marker-end="url(#a)"/>
+  <path d="M210.0,201.0 L254.0,201.0" class="ln" marker-end="url(#a)"/>
+  <path d="M336.0,201.0 L380.0,201.0" class="ln" marker-end="url(#a)"/>
+  <path d="M67.3,247.0 L129.0,247.0" class="ln" marker-end="url(#a)"/>
+  <path d="M210.0,247.0 L254.0,247.0" class="ln" marker-end="url(#a)"/>
+  <path d="M336.0,247.0 L380.0,247.0" class="ln" marker-end="url(#a)"/>
+</svg>

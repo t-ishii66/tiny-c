@@ -1,12 +1,12 @@
-# 01 — Types and grammar additions
+# 6.1 Adding types and grammar
 
 ![](../../images/play-ch06-01-acorns.png)
 
-Through ch05, tiny-c treated **everything implicitly as `int`**. ch06 introduces type distinctions for the first time: `int`, `char`, `int *`, `char *`, plus arrays `int[N]` and `char[N]`, and `void` for function return types.
+Up to Chapter 5, tiny-c was **implicitly all int**. Chapter 6 is where we distinguish types for the first time: `int`, `char`, `int *`, `char *`, plus the arrays `int[N]` `char[N]`, and `void`, which is only for function return values.
 
-## 1. The Type struct
+## 6.1.1 The Type struct
 
-A small struct that represents the type of each variable and parameter. tiny-c's types are quite limited (one level of pointer, one-dimensional arrays), so a flat struct is enough:
+We introduce a small struct that represents the type of each variable and parameter. tiny-c's types are quite limited (only one level of pointer, only one-dimensional arrays), so a flat structure is enough:
 
 ```c
 typedef struct {
@@ -17,7 +17,7 @@ typedef struct {
 } Type;
 ```
 
-The combinations:
+The list of combinations:
 
 | C type | is_pointer | is_array | base_size | array_size |
 |--------|-----------|----------|-----------|-----------|
@@ -29,14 +29,17 @@ The combinations:
 | `char[10]`| 0 | 1 | 1 | 10 |
 | `void`    | 0 | 0 | 0 | 0 |
 
-Helper functions:
+Helper function:
 
-- `type_size(t)`: the bytes the variable occupies (ptr = 8, array = base_size × array_size, scalar = base_size)
-- `elem_size(t)`: element size of an array/pointer (base_size)
+- `type_size(t)`: the number of bytes the variable occupies (ptr=8, array=base_size×array_size, scalar=base_size)
 
-The value of `int *p` is itself 8 bytes (an address), but `*p` reads 4 bytes (an int). We need to distinguish `base_size` from "the size of the value itself."
+The element size of an array or pointer is just `base_size`, so we read `t->base_size` directly instead of going through a function.
 
-## 2. New tokens
+The **value itself** of `int *p` is 8 bytes (an address), but what `*p` reads is 4 bytes (an int). We need to distinguish `base_size` from "the size of the value itself".
+
+A figure of `Type`, and of the `LVar` that points to it, is in [Appendix B](../appendix/b_symtab.md).
+
+## 6.1.2 New tokens
 
 ```flex
 "char"      { return CHAR; }
@@ -49,19 +52,19 @@ The value of `int *p` is itself 8 bytes (an address), but `*p` reads 4 bytes (an
 \"([^"\\]|\\.)*\"   { /* string literal */ ... return STRING_LIT; }
 ```
 
-Character literals: `'a'`, `'\n'`, `'\\'`, etc. Convert escape sequences to the actual character and put the char code (as `int`) in `yylval.int_val`.
+Character literals: `'a'`, `'\n'`, `'\\'`, and so on. The escape sequence is converted to the actual character, and the character code (as an `int`) goes into `yylval.int_val`.
 
-String literals: `"hello"`, `"%s\n"`, etc. Strip the surrounding `"`s, resolve escapes, and store the bytes in `yylval.str.s` (the string) and the length in `yylval.str.n` (including `\0`).
+String literals: `"hello"`, `"%s\n"`, and so on. The surrounding `"` are stripped, escapes are resolved, and the result goes into `yylval.str.s` (the string) and `yylval.str.n` (length + `\0`).
 
-Escape examples:
+Examples of escape handling:
 
 ```c
 "hello\n"   →  bytes: 'h' 'e' 'l' 'l' 'o' 0x0A '\0'   length 7
-'\n'        →  value: 10 (ASCII LF, 0x0A)
-'\0'        →  value: 0  (ASCII NUL)
+'\n'        →  value: 10 (line feed LF in ASCII, 0x0A)
+'\0'        →  value: 0  (NUL in ASCII)
 ```
 
-## 3. The type rule
+## 6.1.3 The type rule
 
 ```yacc
 type
@@ -73,11 +76,19 @@ type
     ;
 ```
 
-Note that `*` is used as a token here, as in `INT '*'`. The `*` is **both** a binary operator (multiplication) and a unary operator (dereference). bison distinguishes them by context.
+Note that `*` is used as a token, as in `INT '*'`. `*` is a **binary operator** (multiplication) and also a **unary operator** (dereference). bison tells them apart by context.
 
-## 4. Global variables: extending the top level
+> **Alice**: Can't I write `int **pp`?
+>
+> **Bob**: Pointers in tiny-c are one level only. Make it two, and the confusion gets squared.
+>
+> **Alice**: If the confusion is 1, then squared it's still 1, right?
+>
+> **Bob**: Nit-pick-er.
 
-Through ch05, `program : func_defs`. ch06 rewrites the top level so that function definitions and global declarations can sit side by side.
+## 6.1.4 Global variables: extending the top level
+
+Up to Chapter 5 it was `program : func_defs`. In Chapter 6 we rewrite the top level so that function definitions and global declarations can be lined up together.
 
 ```yacc
 program
@@ -96,11 +107,11 @@ top_level
     ;
 ```
 
-In tiny-c, globals have **no initializer** — only `int g;` and `int a[10];` are allowed. At code generation time, they land in `.bss` (zero-initialized).
+In tiny-c, global variables have **no initializer** — only the forms `int g;` `int a[10];`. At code generation time they are placed in the `.bss` section, zero-initialized.
 
-## 5. Local declarations now use type
+## 6.1.5 Extending local declarations: using type
 
-In ch03 it was `INT IDENT '=' expr ';'`; in ch06 it's `type IDENT '=' expr ';'`. The type information rides in the AST.
+In Chapter 3 it was `INT IDENT '=' expr ';'`, but in Chapter 6 it is `type IDENT '=' expr ';'`. The type information rides on the AST.
 
 ```yacc
 stmt
@@ -111,9 +122,9 @@ stmt
     ;
 ```
 
-`int x = 5;` becomes `var_decl(name="x", type=int, init=5)`. `int a[5];` becomes `var_decl(name="a", type=int[5], init=NULL)` (arrays have no initializer).
+`new_var_decl` turns `int x = 5;` into a `NODE_VAR_DECL` node. `name` is `"x"`, `type` is the `int` type, and `expr` is the initializer `5`. `int a[5];` is the same `NODE_VAR_DECL`, with `type` being the `int[5]` type and `expr` being `NULL` (arrays have no initializer).
 
-## 6. Parameters use type too
+## 6.1.6 Parameters use type too
 
 ```yacc
 param
@@ -125,11 +136,11 @@ param
     ;
 ```
 
-Now `int x` and `char *s` are handled by the same machinery.
+Now both `int x` and `char *s` can be received in the same framework.
 
-## 7. Subscript `a[i]`
+## 6.1.7 Subscript `a[i]`
 
-A new node, `NODE_INDEX`. In the AST it holds a left (array/pointer) and a right (index).
+A new node, `NODE_INDEX`. In the AST it has a left side (the array/pointer) and a right side (the index).
 
 ```yacc
 primary
@@ -139,11 +150,11 @@ primary
     ;
 ```
 
-`NODE_INDEX` reuses the existing `lhs` / `rhs` fields — `lhs` is the base (array/pointer); `rhs` is the index.
+`NODE_INDEX` reuses the existing `lhs` / `rhs` fields — `lhs` is the base (array/pointer) and `rhs` is the index.
 
-`a[0]` and `a[i+1]` are handled by the same rule (the index can be any expression). In practice, tiny-c supports only the `IDENT '[' expr ']'` form (no complex left like `(p+1)[i]`).
+Both `a[0]` and `a[i+1]` are handled by the same rule (the index is any expression). In practice tiny-c supports only the `IDENT '[' expr ']'` form (complex left sides such as `(p+1)[i]` are not allowed).
 
-## 8. Unary `&` and `*`
+## 6.1.8 Unary `&` `*`
 
 ```yacc
 unary
@@ -155,9 +166,9 @@ unary
     ;
 ```
 
-`*` appears **both** as binary `mul_expr '*' unary` and as unary `'*' unary`. `a * b` matches `mul_expr`; `*p` matches `unary`.
+`*` appears both as **binary** in `mul_expr '*' unary` and as **unary** in `'*' unary`. `a * b` matches in `mul_expr`, and `*p` matches in `unary`.
 
-## 9. Character / string literals
+## 6.1.9 Character / string literals
 
 ```yacc
 primary
@@ -168,10 +179,10 @@ primary
     ;
 ```
 
-- `CHAR_LIT` is just an integer value (in C, the type of `'a'` is `int`).
-- `STRING_LIT` holds the bytes and the length. At codegen time, the bytes land in `.rodata` and the expression's value becomes the **address** of those bytes (equivalent to `char *`).
+- `CHAR_LIT` is just an integer value (in C, the value of `'a'` is an `int`).
+- `STRING_LIT` holds the contents and length of the string. At codegen time it is placed in `.rodata`, and its **address** becomes the value of the expression (equivalent to `char *`).
 
-## 10. New AST fields
+## 6.1.10 Adding fields to the AST
 
 ```c
 struct Node {
@@ -182,9 +193,11 @@ struct Node {
 };
 ```
 
-`type` attaches to variable declarations and parameters. Expression nodes (`IDENT`, `INDEX`, etc.) don't carry types — codegen looks them up via the symbol table (or infers from the expression's structure).
+`type` is attached to variable declarations and parameters. It is not attached to expression nodes (`IDENT`, `INDEX`, and so on); at code generation time it is looked up in the symbol table (or inferred from the structure of the expression).
 
-## 11. AST example
+With this, all the fields of `struct Node` are in place (they do not change in Chapter 7 or Chapter 8). Which kind of node uses which field is summarized with figures and a list in [Appendix A](../appendix/a_node.md).
+
+## 6.1.11 An AST example
 
 ```c
 int main() {
@@ -207,12 +220,12 @@ PROGRAM
           INT_LIT 0
 ```
 
-`s` has type `char*`, `STRING_LIT` holds `"hello"`, and `s[0]` becomes an `INDEX` node. Codegen looks at this type information and emits a single-byte read for char-units (covered in the next section).
+The type of `s` is `char*`, `STRING_LIT` holds `"hello"`, and `s[0]` is an `INDEX` node. In codegen we look at this type information and generate code that reads one byte at a time in char units (next section).
 
-## 12. Next
+## Next
 
-Grammar and AST now carry types. In the next section (`02_lvalue.md`) we look at the heart of code generation — **the `gen_addr` function** and **the symmetry of lvalue / rvalue**. How `*` and `&` correspond in code generation, why an array name "decays" into an address — all of it falls out from how we use `gen_addr` vs. `gen_expr`.
+Types are now in the grammar and the AST. In the next section, 6.2, we look at the heart of the code generation side — **the `gen_addr` function** and **the symmetry of lvalue / rvalue**. How `*` and `&` correspond to each other in code generation, and why an array name automatically becomes an address ("decay") — all of it can be explained by how we use `gen_addr` and `gen_expr`.
 
 ---
 
-**Next:** [02 — lvalue and rvalue — the world of `gen_addr`](02_lvalue.md)
+**Next:** [6.2 lvalue and rvalue — the world of `gen_addr`](02_lvalue.md)

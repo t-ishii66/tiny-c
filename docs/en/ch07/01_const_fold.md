@@ -1,32 +1,22 @@
-# 01 — AST-level optimization (constant folding + algebraic simplification)
+# 7.1 AST-level optimization (constant folding + algebraic simplification)
 
 ![](../../images/play-ch07-01-butterflies.png)
 
-The first round of optimization is **AST-level**. Right after parsing, before the AST reaches codegen, we collapse "obviously wasteful structures."
+The first round of optimization is at the **AST level**. Right after parsing finishes and the AST is built, and before it is passed to codegen, we fold away "obviously wasteful structure".
 
-## 1. Constant folding
+## 7.1.1 Constant folding
 
-If both children of a binary operator are constants, we **compute the result at compile time** and replace it with a single constant node.
+If both children of a binary operation are constants, we **compute the result of the operation at compile time** and replace it with a single constant node.
 
-```
-BINARY +              →   INT_LIT 5
-├─ INT_LIT 2
-└─ INT_LIT 3
-```
+![Constant folding: 2 + 3 → 5](../../images/diagrams/en/fig-7-2.svg)
 
-Nesting works recursively:
+It works recursively even when there is nesting:
 
-```
-BINARY +              →   BINARY +              →   INT_LIT 14
-├─ INT_LIT 2              ├─ INT_LIT 2
-└─ BINARY *               └─ INT_LIT 12
-   ├─ INT_LIT 3
-   └─ INT_LIT 4
-```
+![Constant folding: 2 + 3 * 4 → 14](../../images/diagrams/en/fig-7-3.svg)
 
-By optimizing the children first and then looking at the parent, even deeply nested trees fold all the way through in one go.
+By optimizing (folding) the children first and then looking at the parent, even deep nesting is all folded in one go.
 
-The operators supported are the arithmetic `+ - * / %` and the comparisons `< > <= >= == !=`. Comparisons return `0` or `1` as `int` (per C convention). Here's the actual code:
+The supported operators are the arithmetic `+ - * / %` and the comparisons `< > <= >= == !=`. Comparisons return an `int` that is `0` or `1` (as C specifies). The actual code looks like this:
 
 ```c
 if (is_int_lit(L) && is_int_lit(R)) {
@@ -49,13 +39,13 @@ if (is_int_lit(L) && is_int_lit(R)) {
 }
 ```
 
-`L` / `R` are aliases for `node->lhs` / `node->rhs` (we'll see them in §4). Division by zero we don't fold — we leave the original AST. It's runtime undefined behavior, but better to leave it in the asm and let link/runtime decide than have the compiler crash.
+`L` / `R` are aliases for `node->lhs` / `node->rhs` (we see them in 7.1.4). Division by zero is not folded, and the original AST is returned — it is undefined behavior at run time, but rather than having the compiler crash, we leave it in the asm and leave the decision to link/run time.
 
-## 2. Algebraic simplification
+## 7.1.2 Algebraic simplification
 
-When just one side is a particular constant, we rewrite to a simpler form without doing any arithmetic:
+When only one side is a particular constant, we rewrite into a simpler form without computing anything:
 
-| Expression | Simplifies to | Reason |
+| Expression | Simplification | Reason |
 |----|-------|------|
 | `0 + x`, `x + 0` | `x` | additive identity |
 | `x - 0` | `x` | subtractive identity |
@@ -63,7 +53,7 @@ When just one side is a particular constant, we rewrite to a simpler form withou
 | `0 * x`, `x * 0` | `0` | multiplicative zero |
 | `x / 1` | `x` | division identity |
 
-The code maps directly to the table. `is_int_lit_val(node, n)` tests "is `node` the integer literal `n`?":
+The actual code corresponds plainly to each row of the table. `is_int_lit_val(node, n)` is a helper that decides "is `node` an integer literal with the value `n`":
 
 ```c
 switch (node->op) {
@@ -86,15 +76,15 @@ case '/':
 }
 ```
 
-Notes:
+Points to note:
 
-- We **don't** rewrite `0 - x` to `-x` (the cost of building a unary node outweighs the benefit).
-- We **don't** do `x - x → 0` (it drops a variable, which requires semantic analysis; getting it wrong is a real bug source).
-- Floating-point simplifications are full of traps, but tiny-c only has `int`, so they don't apply.
+- We do **not** turn `0 - x` into `-x` (the benefit is small relative to the trouble of creating a unary operator node).
+- We do **not** do `x - x → 0` either (it throws away a variable, so it needs semantic analysis, and getting it wrong is a source of bugs).
+- Simplifying floating point has many traps, but tiny-c only handles int, so it doesn't matter.
 
-## 3. Unary operators get the same treatment
+## 7.1.3 Unary operators are covered too
 
-We fold `-(constant)` and `!(constant)`:
+`-(constant)` and `!(constant)` are folded as well:
 
 ```c
 case NODE_UNARY: {
@@ -110,9 +100,9 @@ case NODE_UNARY: {
 }
 ```
 
-`!0` becomes `1`, `!1` becomes `0`, `-(5)` becomes `-5`. A loop like `while (!0)` morphs into `while (1)`, and ch05's codegen then handles it as an infinite loop.
+`!0` is `1`, `!1` is `0`, `-(5)` is `-5`, and so on. A loop condition written like `while (!0)` turns into `while (1)`, which the Chapter 4 codegen then goes on to handle as an infinite loop.
 
-## 4. The structure of `optimize_ast`
+## 7.1.4 The structure of `optimize_ast`
 
 ```c
 Node *optimize_ast(Node *node) {
@@ -121,6 +111,7 @@ Node *optimize_ast(Node *node) {
     case NODE_BINARY: {
         node->lhs = optimize_ast(node->lhs);
         node->rhs = optimize_ast(node->rhs);
+        Node *L = node->lhs, *R = node->rhs;
         /* try algebraic simplification and constant folding here */
         ...
         return node;
@@ -133,33 +124,39 @@ Node *optimize_ast(Node *node) {
         for (NodeList *l = node->stmts; l; l = l->next)
             l->node = optimize_ast(l->node);
         return node;
-    /* ... similarly recurse over the other node kinds ... */
+    /* ... recurse into the other node types the same way ... */
     }
 }
 ```
 
 **Key points**:
 
-- Takes `Node *` and returns `Node *`. **Replacement** can happen, so the returned pointer might differ.
-- Optimize children **first** (postorder). Deep nests fold from the bottom up.
-- Always do `lhs = optimize_ast(lhs)` (re-receive) — never throw away the return value.
-- Cover every node kind in the recursion. Add a `default` fallback so unhandled kinds aren't broken.
+- It takes a `Node *` and returns a `Node *`. Since **replacement** happens, the return value may be different.
+- Optimize the children **first** (postorder). This way even deep nesting is folded from the bottom up.
+- Stick strictly to the pattern of the parent taking the result back, as in `lhs = optimize_ast(lhs)` (don't throw away the return value).
+- Cover every node type and recurse. Write a fallback in the `switch`'s `default` so that unsupported nodes aren't broken.
 
-## 5. Beware of side effects
+## 7.1.5 Watch out for side effects
 
-Algebraic simplification can **discard one expression and replace it with another**. For example, `x * 0 → 0` drops the code that computes the left `x`.
+Algebraic simplification sometimes **"throws away an expression and replaces it with another expression"**. For example, with `x * 0 → 0`, the code that computes the `x` on the left disappears.
 
-In C, when `x` is a plain variable reference, that's fine, but if `x` is an expression with a side effect (like a function call), it's not:
+In C, if `x` is just a variable reference there's no problem, but if `x` were an expression with side effects (a function call, for example), it would be trouble:
 
 ```c
-f() * 0   /* C says f() should be called */
+f() * 0   /* in C, f() should be called */
 ```
 
-tiny-c's algebraic simplification **doesn't check purity**, so turning `f() * 0` into `0` would remove the call to `f()` — strictly speaking, an invalid transformation.
+tiny-c's algebraic simplification **does not check for side effects**. So if `f() * 0` turns into `0`, the call to `f()` disappears — strictly speaking, an incorrect transformation.
 
-Production compilers determine "expression purity" before simplifying. tiny-c doesn't (we declare patterns like `f() * 0` outside the supported subset).
+Real production compilers check "the purity of the expression" before simplifying. tiny-c does not add side-effect checking (writing things like `f() * 0` is treated as outside the spec).
 
-## 6. AST, before and after
+> **Alice**: Turning `x * 0` into `0` — clever!
+>
+> **Bob**: Then what about `f() * 0`? In tiny-c, the call to `f()` vanishes along with it. So we just declare that writing it that way is outside the spec.
+>
+> **Alice**: That's way too much decluttering!
+
+## 7.1.6 The AST before and after
 
 Input:
 
@@ -170,7 +167,7 @@ int main() {
 }
 ```
 
-The `--no-opt --dump-ast` AST:
+The AST from `--no-opt --dump-ast`:
 
 ```
 PROGRAM
@@ -188,7 +185,7 @@ PROGRAM
             INT_LIT 1
 ```
 
-The optimized AST (`--dump-ast`):
+The AST after optimization (`--dump-ast`):
 
 ```
 PROGRAM
@@ -202,12 +199,12 @@ PROGRAM
           IDENT x
 ```
 
-`x + 0` becomes `x`, `x * 1` becomes `x`, and the surrounding `+` collapses to `x + x`.
+`x + 0` became `x`, `x * 1` also became `x`, and the whole thing joining them with `+` shrank to `x + x`.
 
-## 7. Next
+## Next
 
-AST-level optimization is done. In the next section (`02_backpatch.md`) we step away from optimization briefly to introduce **backpatching** — in ch06, Phase 1 determined `frame_size` first and then wrote the prologue, but if codegen output is buffered in memory we can "write `subq $N, %rsp` with a placeholder first, then fill in N later." Phase 1 disappears and codegen becomes single-pass.
+That completes the AST-level optimization. In the next section, 7.2, we step away from optimization a little and introduce **backpatching** — in Chapter 6, we fixed `frame_size` in Phase 1 before writing the prologue, but if there is a mechanism that accumulates codegen's output in a memory buffer, we can "first write `subq $N, %rsp` with a placeholder, and fill in N later". This eliminates Phase 1, and codegen becomes single-pass.
 
 ---
 
-**Next:** [02 — Eliminating Phase 1 with backpatching](02_backpatch.md)
+**Next:** [7.2 Eliminating Phase 1 with backpatching](02_backpatch.md)

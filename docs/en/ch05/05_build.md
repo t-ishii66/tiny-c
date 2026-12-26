@@ -1,20 +1,20 @@
-# 05 — Complete files and build
+# 5.5 Complete form and build
 
 ![](../../images/play-ch05-05-sunflowers.png)
 
-We lay out the diff against ch04, build, and run recursion. With the nested call (`f(1) + f(2)`) we'll watch **the moment padding is inserted** in the generated assembly.
+We lay out the differences from Chapter 4, then build and run recursion. In the generated assembly for a nested call (`f(1) + f(2)`), we watch for **the moment padding is inserted**.
 
-## 1. lexer.l — add the comma
+## 5.5.1 lexer.l — adding the comma
 
-Just one line on top of ch04.
+Just add one line for `,` to Chapter 4's version.
 
 ```flex
 ","         { return ','; }                           /* added */
 ```
 
-## 2. parser.y — substantial expansion
+## 5.5.2 parser.y — a big extension
 
-Many changes; just the main points here. Full version in `steps/ch05/src/parser.y`.
+There are many differences, so only the key points. The complete version is `steps/ch05/src/parser.y`.
 
 ```yacc
 %type <node> ... param
@@ -63,13 +63,13 @@ arg_list                                               /* added */
     ;                                                  /* added */
 ```
 
-`%expect 1` (dangling-else) carries over from ch04.
+`%expect 1` (dangling-else) carries over from Chapter 4.
 
-## 3. ast.h — two new node kinds, two new fields
+## 5.5.3 ast.h — two new node kinds, two new fields
 
 ```c
 typedef enum {
-    /* ... same as ch04 ... */
+    /* ... same as Chapter 4 ... */
     NODE_CALL,           /* added */
     NODE_FUNC_DEF,       /* signature changed (params added) */
     NODE_BLOCK,
@@ -87,26 +87,26 @@ Node *new_func_def(char *name, NodeList *params, Node *body);/* signature change
 Node *new_program(NodeList *funcs);                          /* added */
 ```
 
-## 4. ast.c — constructors and print_ast
+## 5.5.4 ast.c — constructors and print_ast
 
-Add `new_call` and `new_program`. Change `new_func_def` to accept `params`. Add `NODE_CALL` and `NODE_PROGRAM` cases to `print_ast`, and have the `NODE_FUNC_DEF` case display the parameter list too.
+Add `new_call` and `new_program`. Change `new_func_def` to receive params. Add cases for `NODE_CALL` and `NODE_PROGRAM` to `print_ast`, and also display the parameter list for `NODE_FUNC_DEF`.
 
-Full version in `steps/ch05/src/ast.c`.
+The complete version is `steps/ch05/src/ast.c`.
 
-## 5. codegen.c — major overhaul
+## 5.5.5 codegen.c — a major overhaul
 
-We **redesign** the `codegen.c` we've been growing since ch03.
+We **redesign** the `codegen.c` we've been growing since Chapter 3.
 
 Main changes:
 
-- **Two-phase codegen**: `collect_locals` builds the symbol table first; `gen_func` emits the body.
-- **Pre-pass allocation**: one `subq $aligned_frame, %rsp` in the prologue. `var_decl` no longer emits `subq`.
-- **`stack_offset` tracking**: incremented/decremented by `emit_push`/`emit_pop`, used to decide whether to pad at `call`.
-- **`gen_func`**: emit each function independently; reset symbol table and frame.
-- **`NODE_CALL` codegen**: push arguments in reverse, then pop into registers. Pad alignment dynamically.
-- **`codegen` itself**: loop over the functions hanging under PROGRAM.
+- **Two-phase codegen**: build the symbol table first with `collect_locals`, then generate the body with `gen_func`.
+- **Reserving in advance**: one `subq $aligned_frame, %rsp` in the prologue. No `subq` is emitted inside `var_decl`.
+- **Tracking `stack_offset`**: increased and decreased by `emit_push`/`emit_pop`, and used to decide on padding at call time.
+- **`gen_func`**: generates each function independently. Resets the symbol table and the frame.
+- **Codegen for `NODE_CALL`**: push the arguments in reverse order → pop them into registers. Pad the alignment dynamically.
+- **The `codegen` body**: generates, in a loop, the functions hanging under PROGRAM.
 
-Full version in `steps/ch05/src/codegen.c`. Highlights:
+See `steps/ch05/src/codegen.c` for the complete version. An excerpt of just the key points:
 
 ```c
 static const char *arg_regs64[] = {"%rdi", "%rsi", "%rdx", "%rcx", "%r8",  "%r9"};   /* added */
@@ -123,7 +123,7 @@ static void emit_pop(const char *reg) {                         /* added */
     stack_offset--;                                             /* added */
 }                                                               /* added */
 
-/* new case in gen_expr's switch */
+/* a case newly added inside gen_expr's switch */
 case NODE_CALL: {                                               /* added */
     int pad = (stack_offset % 2) != 0;                          /* added */
     if (pad) {                                                  /* added */
@@ -165,7 +165,7 @@ static void gen_func(Node *fn) {                                /* added */
     fprintf(out, "  movl $0, %%eax\n  leave\n  ret\n");         /* added: implicit return */
 }                                                               /* added */
 
-void codegen(Node *prog, FILE *output) {                        /* changed: ch04 emitted the prologue here */
+void codegen(Node *prog, FILE *output) {                        /* changed: Chapter 4 emitted the prologue directly here */
     out = output;
     label_count = 0;
     fprintf(out, "  .text\n");
@@ -174,9 +174,9 @@ void codegen(Node *prog, FILE *output) {                        /* changed: ch04
 }
 ```
 
-## 6. main.c / Makefile — no changes
+## 5.5.6 main.c / Makefile — no changes
 
-## 7. Build & run
+## 5.5.7 Build and run
 
 ```bash
 $ cd steps/ch05
@@ -192,7 +192,7 @@ gcc -Wall -g -Isrc -Ibuild -Wno-unused-function -c -o build/lex.yy.o build/lex.y
 gcc -o tinyc build/ast.o build/codegen.o build/main.o build/parser.tab.o build/lex.yy.o
 ```
 
-Function with parameters:
+A function with arguments:
 
 ```bash
 $ cat > test.c <<'EOF'
@@ -259,43 +259,43 @@ $ ./tinyc test.c > test.s && gcc -o test test.s && ./test; echo $?
 1
 ```
 
-When `is_odd` is called, it **isn't yet defined** (it appears later in the source). tiny-c doesn't do semantic analysis, so forward references work just fine.
+At the point where `is_odd` is called, `is_odd` is **not defined yet** (it is defined later). tiny-c does no semantic analysis, so it works without problems even with a forward reference.
 
-## 8. Assembly for the nested call — the moment padding kicks in
+## 5.5.8 Generated assembly for a nested call ── the moment padding is inserted
 
-Let's see the actual assembly for the `f(1) + f(2)` trace from section 04.5.
+We look at the real generated assembly for the `f(1) + f(2)` we traced in 5.4.5.
 
 ```
-; compute f(2)
-movl $2, %eax            ; arg = 2
-pushq %rax               ; so=1
-popq %rdi                ; so=0
+# compute f(2)
+movl $2, %eax            # arg = 2
+pushq %rax               # so=1
+popq %rdi                # so=0
 movl $0, %eax
-call f                   ; ★ so=0 (16-aligned), no padding needed
-pushq %rax               ; save f(2)'s result, so=1
+call f                   # ★ so=0 (16-aligned), no padding needed
+pushq %rax               # save the result of f(2), so=1
 
-; now compute f(1)
-subq $8, %rsp            ; ★★ padding! so=1 (odd) → so=2, aligned
-movl $1, %eax            ; arg = 1
-pushq %rax               ; so=3
-popq %rdi                ; so=2
+# now it's f(1)'s turn
+subq $8, %rsp            # ★★ padding! so=1 (odd) → make it so=2 to align
+movl $1, %eax            # arg = 1
+pushq %rax               # so=3
+popq %rdi                # so=2
 movl $0, %eax
-call f                   ; ★ so=2 (16-aligned), OK
-addq $8, %rsp            ; undo padding, so=1
-popq %rcx                ; restore f(2), so=0
-addl %ecx, %eax          ; eax = f(1) + f(2)
+call f                   # ★ so=2 (16-aligned), OK
+addq $8, %rsp            # remove the padding, so=1
+popq %rcx                # get f(2) back, so=0
+addl %ecx, %eax          # eax = f(1) + f(2)
 ```
 
-At the first `call f` (= `f(2)`), `stack_offset = 0` (even) → no padding.
+At the point of the first `call f` (= `f(2)`), `stack_offset = 0`, which is even → no padding at all.
 
-After the subsequent `pushq %rax` (to save `f(2)`'s result), `stack_offset = 1`.
+After that, `pushq %rax` (saving the result of f(2)) makes `stack_offset = 1`.
 
-Before the second `call f` (= `f(1)`), we detect `stack_offset = 1` → emit `subq $8, %rsp` to pad. After `call`, `addq $8, %rsp` to undo it.
+Before the second `call f` (= `f(1)`), `stack_offset = 1` is detected → padding with `subq $8, %rsp`. After the call, it is removed with `addq $8, %rsp`.
 
-## 9. Next
+## Next
 
-Chapter 6 adds **pointers and arrays**. `&x`, `*p`, `a[i]`, string literals, global variables. Codegen for addresses (`gen_addr`), the symmetry between `*` and `&`, and address arithmetic for array access.
+In Chapter 6 we add **pointers and arrays**. `&x`, `*p`, `a[i]`, string literals, and global variables. Codegen that returns an address (`gen_addr`), the symmetry of `*` and `&`, and address calculation for array access.
 
 ---
 
-**Next:** [Chapter 6 — Pointers and arrays](../ch06/00_overview.md)
+**Next:** [Chapter 6 — Pointers and Arrays](../ch06/00_overview.md)

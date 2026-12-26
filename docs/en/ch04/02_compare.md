@@ -1,35 +1,35 @@
-# 02 — Codegen for comparison and logical negation
+# 4.2 Codegen for comparisons and logical negation
 
 ![](../../images/play-ch04-02-blanket-fort.png)
 
-How do we express "expressions that produce a boolean," like `a < b` or `!x`, in assembly? Three new instructions appear: **`cmpl`**, **`setcc`**, and **`movzbl`**.
+How do we express "expressions that return a truth value", like `a < b` or `!x`, in assembly? Three new instructions appear: **`cmpl`**, **`setcc`**, and **`movzbl`**.
 
-## 1. C has no bool type (and neither does tiny-c)
+## 4.2.1 C has no bool type (neither does tiny-c)
 
-The result of C's comparison operators `<` `<=` `>` `>=` `==` `!=` is **`int`**: 1 for true, 0 for false.
+The result of C's comparison operators `<` `<=` `>` `>=` `==` `!=` is an **`int`**. 1 if true, 0 if false.
 
 ```c
 int x = (3 < 5);       // x = 1
 int y = (10 == 11);    // y = 0
 ```
 
-Same in tiny-c. A comparison expression's value is `int`, either 0 or 1. By contract, the value lands in `%eax`.
+tiny-c is the same. The value of a comparison expression is an `int`, 0 or 1. The value of an expression goes into **`%eax`, as promised**.
 
-Logical negation `!` is the same: `!0` is 1, `!nonzero` is 0.
+Logical negation `!` is the same. `!0` is 1, and `!nonzero` is 0.
 
-So "computing a boolean" boils down to "writing 0 or 1 into `%eax`."
+In other words, "computing a truth value" comes down entirely to "writing 0 or 1 into `%eax`".
 
-## 2. The compare instruction `cmpl`
+## 4.2.2 The comparison instruction `cmpl`
 
-x86 has an instruction `cmpl src, dst` that compares two values:
+x86 has an instruction for comparing two values: `cmpl src, dst`.
 
-- Action: internally computes `dst - src` (the result is thrown away).
-- Side effect: updates the **flags register** with the result.
+- Behavior: internally computes `dst - src` (the result is thrown away).
+- Side effect: reflects the result in the **flags register**.
   - ZF (zero flag): 1 if the result is 0 (= `dst == src`)
   - SF (sign flag): 1 if the result is negative (signed)
-  - OF (overflow), CF (carry), and so on are also set
+  - OF (overflow), CF (carry), and others are also set
 
-So it's "doesn't actually subtract, but updates the flags *as if* it had."
+In other words, it is an instruction that "doesn't actually subtract, but updates only the flags **as if** it had subtracted".
 
 Example:
 
@@ -37,46 +37,52 @@ Example:
 movl $5, %eax      # eax = 5
 movl $3, %ecx      # ecx = 3
 cmpl %ecx, %eax    # internally: eax - ecx = 5 - 3 = 2
-                   #   ZF=0, SF=0  (result is positive)
+                   #   ZF=0, SF=0  (the result is positive)
 ```
 
-Subsequent instructions read these flags, which is how the comparison result gets used.
+By having subsequent instructions read these flags, we can make use of the "comparison result".
 
-## 3. Conditional set `setcc`
+## 4.2.3 Conditional set `setcc`
 
-`setXX` instructions **set an 8-bit register to 0 or 1** based on flags. The `XX` part is the condition name.
+The `setXX` family of instructions **sets an 8-bit register to 0 or 1** depending on the state of the flags. The `XX` part is the condition name.
 
-| Instruction | Condition | Set when true |
+| Instruction | Condition | Set if true |
 |------|------|------------|
 | `sete`  | ZF == 1 (equal) | result of `==` |
 | `setne` | ZF == 0 (not equal) | result of `!=` |
-| `setl`  | signed less than | result of signed `<` |
+| `setl`  | signed less than | result of `<` (signed) |
 | `setle` | signed less or equal | result of `<=` |
 | `setg`  | signed greater than | result of `>` |
 | `setge` | signed greater or equal | result of `>=` |
 
-The "l" in `setl` is "less." `setle` is "less or equal." `setg` is "greater."
+The "l" in `setl` is "less". `setle` is "less or equal". `setg` is "greater".
 
-The **destination operand of these instructions is restricted to an 8-bit register**. We can't put `%eax` (32-bit) directly; we use `%al`, which names the low 8 bits:
+**The destination (operand) of these instructions is limited to 8-bit registers**. You can't specify the 32-bit `%eax` directly; instead you use `%al`, which refers to its lower 8 bits:
 
 ```
 cmpl %ecx, %eax    # compare
 setl %al           # %al = 1 if %eax < %ecx else 0
 ```
 
-## 4. Zero extension `movzbl`
+> **Alice**: `3 < 5` is "true", right? So where do you keep that "true"?
+>
+> **Bob**: There's no special box just for "true". `setl` just writes a 1 into `%al`. ...All the truth in the world fits in one byte.
+>
+> **Alice**: Uh-huh.
 
-Updating only `%al` leaves **old garbage** in the upper 24 bits of `%eax`. To make all of `%eax` exactly 0 or 1, we zero-extend `%al` into `%eax`.
+## 4.2.4 Zero extension `movzbl`
+
+Even if we update only `%al`, **old garbage** remains in the upper 24 bits of `%eax`. To make all of `%eax` 0 or 1, we zero-extend `%al` into `%eax`.
 
 ```
 movzbl %al, %eax   # %eax = (32-bit unsigned extension of %al)
 ```
 
-`movzbl` = "**mov** **z**ero-extend **b**yte to **l**ong." Copies the low 8 bits to a 32-bit register, filling the upper 24 with zeros.
+`movzbl` = "**mov** **z**ero-extend **b**yte to **l**ong". It copies the lower 8 bits into a 32-bit register and fills the upper 24 bits with 0.
 
-Now `%eax` is exactly 0 or 1. The "value in `%eax`" contract is honored.
+Now `%eax` holds exactly 0 or 1. We've matched the convention "the value of an expression is in `%eax`".
 
-## 5. The three-instruction comparison set
+## 4.2.5 Putting the three-instruction comparison set together
 
 The full pattern for `a < b`:
 
@@ -86,14 +92,14 @@ pushq %rax
 gen_expr(lhs)         # eax = a
 popq %rcx             # ecx = b
                       # now: eax = a, ecx = b
-cmpl %ecx, %eax       # eax - ecx = a - b, updates flags
+cmpl %ecx, %eax       # eax - ecx = a - b, update flags
 setl %al              # %al = 1 if a < b
 movzbl %al, %eax      # %eax = 1 or 0
 ```
 
-The "rhs evaluation → push → lhs evaluation → pop" pattern established in ch02 stays the same. Only the last operation changes — from `addl` to three instructions `cmpl + setl + movzbl`.
+The pattern established in Chapter 2, "evaluate rhs → push → evaluate lhs → pop", stays as is. The only change is that the final operation goes from `addl` to the three instructions `cmpl + setl + movzbl`.
 
-`<= > >= == !=` follow the exact same shape; only the `setl` is swapped for a different instruction.
+`<= > >= == !=` have exactly the same shape; only the `setl` part is replaced with a different instruction.
 
 ```c
 case '<':   emit_compare("setl");  return;
@@ -114,36 +120,36 @@ static void emit_compare(const char *setcc) {
 }
 ```
 
-One helper, six comparison operators, all neatly together.
+A single helper neatly ties together the six comparison operations.
 
-## 6. Mind the operand order of `cmpl`
+## 4.2.6 Watch the operand order of cmpl
 
-AT&T syntax `cmpl src, dst` computes **`dst - src`**. The same order as `addl`, `subl`, etc. (the operation goes to the right register).
+In AT&T syntax, `cmpl src, dst` computes **`dst - src`**. It is the same order as `addl`, `subl`, and so on (the operation is on the right-hand register).
 
-`cmpl %ecx, %eax` computes `eax - ecx`. In our codegen, `eax = lhs` and `ecx = rhs`, so the flags reflect the sign of `lhs - rhs`.
+`cmpl %ecx, %eax` computes `eax - ecx`. In our code generation, `eax = lhs` and `ecx = rhs`, so the flags are set by the sign of `lhs - rhs`.
 
-- When `lhs < rhs`, `lhs - rhs < 0`, so the flags make `setl %al` produce 1.
-- When `lhs > rhs`, `lhs - rhs > 0`, so `setg %al` produces 1.
-- When `lhs == rhs`, `lhs - rhs == 0`, so `sete %al` produces 1.
+- When `lhs < rhs`, `lhs - rhs < 0`, and `setl %al` gives 1 from the flags.
+- When `lhs > rhs`, `lhs - rhs > 0`, and `setg %al` gives 1.
+- When `lhs == rhs`, `lhs - rhs == 0`, and `sete %al` gives 1.
 
-Just what we want. Combined with ch02's convention ("evaluate rhs first → rhs in ecx"), the semantics fall out naturally.
+Just as intended. Combined with Chapter 2's convention, "evaluate the rhs first → rhs in ecx", the meaning lines up naturally.
 
-If we reversed the order (`cmpl %eax, %ecx`), the sign of the flags would flip and every comparison would invert. **We can write comparisons naturally because we kept ch02's ordering (rhs → ecx, lhs → eax).**
+If you write it in the reverse order (`cmpl %eax, %ecx`), the sign of the flags is flipped, and every comparison is turned inside out. **Because we keep the order established in Chapter 2 (rhs → ecx, lhs → eax), comparisons can be written naturally too**.
 
-## 7. Logical negation `!`
+## 4.2.7 Logical negation `!`
 
-`!x` is equivalent to `x == 0`. The implementation is the same:
+`!x` is equivalent to `x == 0`. The implementation is the same too:
 
 ```
 gen_expr(operand)     # eax = x
-cmpl $0, %eax         # update flags from eax - 0
+cmpl $0, %eax         # update flags for eax - 0
 sete %al              # %al = 1 if eax == 0
 movzbl %al, %eax      # %eax = 1 or 0
 ```
 
-`cmpl $0, %eax` is "compare `%eax` against 0." `sete` follows with "1 if equal."
+`cmpl $0, %eax` means "compare `%eax` with 0". The following `sete` gives "1 if equal".
 
-Almost the same as a binary comparison. The differences: the right operand is the immediate `$0`, and there's no stack push/pop.
+It is almost the same pattern as a binary comparison. The only differences are that the right operand is the immediate `$0`, and that no stack push/pop is needed.
 
 ```c
 case '!':
@@ -153,14 +159,14 @@ case '!':
     return;
 ```
 
-One added case in the unary `switch`.
+We just add one case to the switch for unary operators.
 
-## 8. Comparison codegen as a whole (additions to gen_expr)
+## 4.2.8 The whole of the comparison codegen (additions to gen_expr)
 
 ```c
 static void gen_expr(Node *node) {
     switch (node->kind) {
-    /* ... cases from ch03 ... */
+    /* ... cases from Chapter 3 ... */
     case NODE_UNARY:
         gen_expr(node->operand);
         switch (node->op) {
@@ -180,7 +186,7 @@ static void gen_expr(Node *node) {
         gen_expr(node->lhs);
         fprintf(out, "  popq %%rcx\n");
         switch (node->op) {
-        /* ... ch02's +-*/% ... */
+        /* ... + - * / % from Chapter 2 ... */
         case '<':   emit_compare("setl");  return;   /* added */
         case OP_LE: emit_compare("setle"); return;   /* added */
         case '>':   emit_compare("setg");  return;   /* added */
@@ -195,8 +201,8 @@ static void gen_expr(Node *node) {
 
 ## Next
 
-In the next section (`03_control.md`) we put these booleans to use for **branching** — `je`, `jmp`, and **labels**.
+In the next Section 4.3, we deal with how that truth value is used for **branching** ── the jump instructions `je` and `jmp`, and **labels**.
 
 ---
 
-**Next:** [03 — Codegen for if and while](03_control.md)
+**Next:** [4.3 Codegen for if and while](03_control.md)
