@@ -1,0 +1,8 @@
+{% comment %}
+  The cayman header shows page.description, falling back to the long
+  site description (written for search engines). Show that tagline only
+  on the two top pages; hide it on chapters and appendices.
+{% endcomment %}
+{% unless page.url == "/" or page.url == "/README-jp.html" %}
+<style>.project-tagline { display: none; }</style>
+{% endunless %}
