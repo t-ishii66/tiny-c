@@ -1,6 +1,6 @@
 # 1.2 Intro to flex and lexer.l
 
-![](../../images/play-ch01-02-blocks.png)
+![](../../images/play-ch01-02-blocks.jpg)
 
 A lexical analyzer (**lexer**) is a program that converts a source code string into a sequence of **tokens**.
 

@@ -1,6 +1,6 @@
 # 3.3 完全形とビルド
 
-![](../../images/play-ch03-03-autumn-leaves.png)
+![](../../images/play-ch03-03-autumn-leaves.jpg)
 
 第2章との差分を意識しつつ、第3章の各ファイルの完全形を並べる。最後に実際にビルドして動かす。
 

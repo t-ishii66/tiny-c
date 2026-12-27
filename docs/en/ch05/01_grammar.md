@@ -1,6 +1,6 @@
 # 5.1 Grammar and AST
 
-![](../../images/play-ch05-01-strawberries.png)
+![](../../images/play-ch05-01-strawberries.jpg)
 
 We make the program a sequence of functions, and let functions take arguments.
 

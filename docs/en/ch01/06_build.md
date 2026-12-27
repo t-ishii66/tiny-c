@@ -1,6 +1,6 @@
 # 1.6 main.c, Makefile, and Putting the Whole Thing Together
 
-![](../../images/play-ch01-06-paper-planes.png)
+![](../../images/play-ch01-06-paper-planes.jpg)
 
 We now have `lexer.l`, `parser.y`, `ast.h/ast.c`, and `codegen.c/codegen.h`. What remains is the **entry point** (`main.c`) that connects them, and the build steps (`Makefile`).
 

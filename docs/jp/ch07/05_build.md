@@ -1,6 +1,6 @@
 # 7.5 完全形とビルド
 
-![](../../images/play-ch07-05-flower-crowns.png)
+![](../../images/play-ch07-05-flower-crowns.jpg)
 
 第7章の差分を第6章と並べる。
 

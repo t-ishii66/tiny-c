@@ -1,4 +1,4 @@
-![](../../images/play-appendix-c-box-stack.png)
+![](../../images/play-appendix-c-box-stack.jpg)
 
 # 付録C — `%union` と値スタック
 

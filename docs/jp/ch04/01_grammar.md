@@ -1,6 +1,6 @@
 # 4.1 文法の追加
 
-![](../../images/play-ch04-01-snowman.png)
+![](../../images/play-ch04-01-snowman.jpg)
 
 ## 4.1.1 比較演算子と論理否定
 

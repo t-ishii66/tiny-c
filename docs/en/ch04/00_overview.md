@@ -1,4 +1,4 @@
-![](../../images/img-4.png)
+![](../../images/img-4.jpg)
 
 # Chapter 4 — Branches and Loops
 

@@ -1,6 +1,6 @@
 # 3.2 スタックフレームとシンボルテーブル
 
-![](../../images/play-ch03-02-cat-yarn.png)
+![](../../images/play-ch03-02-cat-yarn.jpg)
 
 変数 `x` `y` を、CPU が読める **メモリ番地** に変換する。それがこの章の codegen の中身だ。
 

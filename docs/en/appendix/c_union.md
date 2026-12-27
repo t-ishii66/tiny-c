@@ -1,4 +1,4 @@
-![](../../images/play-appendix-c-box-stack.png)
+![](../../images/play-appendix-c-box-stack.jpg)
 
 # Appendix C — `%union` and the value stack
 

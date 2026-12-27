@@ -1,6 +1,6 @@
 # 3.2 The stack frame and the symbol table
 
-![](../../images/play-ch03-02-cat-yarn.png)
+![](../../images/play-ch03-02-cat-yarn.jpg)
 
 We turn the variables `x` and `y` into **memory addresses** that the CPU can read. That is what codegen in this chapter is about.
 

@@ -1,6 +1,6 @@
 # 7.5 Complete form and build
 
-![](../../images/play-ch07-05-flower-crowns.png)
+![](../../images/play-ch07-05-flower-crowns.jpg)
 
 We line up Chapter 7's differences next to Chapter 6.
 

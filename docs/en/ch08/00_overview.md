@@ -1,4 +1,4 @@
-![](../../images/cover-ch08-pointer-arithmetic.png)
+![](../../images/cover-ch08-pointer-arithmetic.jpg)
 
 # Chapter 8 (advanced) — Pointer arithmetic
 

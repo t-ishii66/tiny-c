@@ -1,6 +1,6 @@
 # 5.3 Redesigning the stack frame
 
-![](../../images/play-ch05-03-rain-origami.png)
+![](../../images/play-ch05-03-rain-origami.jpg)
 
 To satisfy the ABI's alignment rule, we change the lazy frame allocation used up to Chapter 4 into **reserving in advance (pre-pass)**.
 

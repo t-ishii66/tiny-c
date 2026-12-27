@@ -1,6 +1,6 @@
 # 6.2 lvalue と rvalue ── `gen_addr` の世界
 
-![](../../images/play-ch06-02-toy-tea.png)
+![](../../images/play-ch06-02-toy-tea.jpg)
 
 `x = 5` の左辺と右辺、`*p = 10` の左辺と右辺、`a[i]` ── これらを統一的に扱える視点が **lvalue / rvalue** だ。第6章の codegen はこの2つを別々の関数で計算する。
 

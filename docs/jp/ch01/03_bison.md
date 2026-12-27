@@ -1,6 +1,6 @@
 # 1.3 bison 入門 と parser.y
 
-![](../../images/play-ch01-03-picnic.png)
+![](../../images/play-ch01-03-picnic.jpg)
 
 字句解析器（lexer）はソースコードをトークンの列に変換した。次は**構文解析器**（parser）だ。
 

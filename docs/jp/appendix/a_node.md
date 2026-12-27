@@ -1,4 +1,4 @@
-![](../../images/play-appendix-a-node-tree.png)
+![](../../images/play-appendix-a-node-tree.jpg)
 
 # 付録A — AST のノード `struct Node`
 
@@ -49,7 +49,7 @@ struct Node {
 
 箱の色は、ノードの種類で分ける。緑の小さい箱は `Node` ではなく、リストをつなぐための構造体 `NodeList` だ（A.2.6）。
 
-![図の色分け: 青の箱は文と関数（例 NODE_IF）、橙の箱は子を持つ式（例 NODE_BINARY）、灰の箱は子を持たない葉（例 NODE_IDENT）。緑の小さい [node | next] の箱は NodeList で、Node ではない。node からはノードへ、next からは次の NodeList へ矢印が出る。next の斜線は NULL](../../images/diagrams/jp/fig-A-1.svg)
+![図の色分け: 青の箱は文と関数（例 NODE_IF）、橙の箱は子を持つ式（例 NODE_BINARY）、灰の箱は子を持たない葉（例 NODE_IDENT）。node と next の 2 欄だけの緑の小さい箱は NodeList で、Node ではない。node からはノードへ、next からは次の NodeList へ矢印が出る。next の斜線は NULL](../../images/diagrams/jp/fig-A-1.svg)
 
 > **Alice**: `Node` って欄が 20 個近くあるのに、どの箱もほとんど空っぽじゃない？
 >

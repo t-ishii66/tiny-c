@@ -1,6 +1,6 @@
 # 6.4 Complete form and build
 
-![](../../images/play-ch06-04-rainbow.png)
+![](../../images/play-ch06-04-rainbow.jpg)
 
 We line up the main differences of Chapter 6, contrasted with Chapter 5. At the end, we run Hello, world and strlen.
 

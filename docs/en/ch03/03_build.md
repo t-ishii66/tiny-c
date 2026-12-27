@@ -1,6 +1,6 @@
 # 3.3 Complete form and build
 
-![](../../images/play-ch03-03-autumn-leaves.png)
+![](../../images/play-ch03-03-autumn-leaves.jpg)
 
 Keeping the differences from Chapter 2 in mind, we lay out the complete form of each file in Chapter 3. At the end we actually build and run it.
 

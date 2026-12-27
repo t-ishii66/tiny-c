@@ -1,6 +1,6 @@
 # 5.3 スタックフレームの再設計
 
-![](../../images/play-ch05-03-rain-origami.png)
+![](../../images/play-ch05-03-rain-origami.jpg)
 
 ABI の整列規則を満たすため、第4章までの lazy なフレーム確保を**事前確保 (pre-pass)** に変える。
 

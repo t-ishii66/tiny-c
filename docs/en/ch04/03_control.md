@@ -1,6 +1,6 @@
 # 4.3 Codegen for if and while
 
-![](../../images/play-ch04-03-cherry-blossoms.png)
+![](../../images/play-ch04-03-cherry-blossoms.jpg)
 
 Both `if` and `while` written in C are ultimately translated into only the following two kinds.
 

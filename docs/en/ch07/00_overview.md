@@ -1,4 +1,4 @@
-![](../../images/img-6.png)
+![](../../images/img-6.jpg)
 
 # Chapter 7 — Optimization, backpatching, scope
 

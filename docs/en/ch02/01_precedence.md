@@ -1,6 +1,6 @@
 # 2.1 The Grammar Decides Precedence
 
-![](../../images/play-ch02-01-kite.png)
+![](../../images/play-ch02-01-kite.jpg)
 
 Whether `2 + 3 * 4` becomes `14` or `20` is decided by how the grammar is written.
 

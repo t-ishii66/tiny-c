@@ -1,4 +1,4 @@
-![](../../images/cover-ch08-pointer-arithmetic.png)
+![](../../images/cover-ch08-pointer-arithmetic.jpg)
 
 # 第8章（発展編）— ポインタ算術
 

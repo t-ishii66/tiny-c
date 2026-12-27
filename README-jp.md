@@ -5,7 +5,7 @@ keywords: "Cコンパイラ, コンパイラ自作, ゼロから作るコンパ�
 lang: ja
 ---
 
-<img src="docs/images/top.png" width="800" alt="tiny-c — Cのサブセットをx86-64アセンブリにコンパイルする教育用Cコンパイラ">
+<img src="docs/images/top.jpg" width="800" alt="tiny-c — Cのサブセットをx86-64アセンブリにコンパイルする教育用Cコンパイラ">
 
 # tiny-c — 1500行で作る教育用Cコンパイラ
 
@@ -116,4 +116,4 @@ make test-ch08   # 第8章の tinyc で 01〜08 のケース
 
 
 
-<img src="docs/images/img-9.png" width="800">
+<img src="docs/images/img-9.jpg" width="800">

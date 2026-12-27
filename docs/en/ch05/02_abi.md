@@ -1,6 +1,6 @@
 # 5.2 System V AMD64 ABI
 
-![](../../images/play-ch05-02-drawing.png)
+![](../../images/play-ch05-02-drawing.jpg)
 
 The agreement for calling a function ── where to put the arguments, where to take the return value from, and which registers may be clobbered across a call ── is called the **calling convention**, or **ABI**. The one used on x86-64 Linux is the **System V AMD64 ABI**.
 

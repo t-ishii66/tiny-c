@@ -1,6 +1,6 @@
 # 5.4 Codegen for function calls
 
-![](../../images/play-ch05-04-paper-boats.png)
+![](../../images/play-ch05-04-paper-boats.jpg)
 
 We translate `f(a, b, c)` into assembly. There are three things to do.
 

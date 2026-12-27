@@ -1,6 +1,6 @@
 # 6.3 Global variables and string literals
 
-![](../../images/play-ch06-03-water-play.png)
+![](../../images/play-ch06-03-water-play.jpg)
 
 Up to Chapter 5, all data was **on the stack**: local variables inside a function's frame, and temporary values from push/pop. In Chapter 6, for the first time, we put data **outside the stack** — global variables in `.bss`, and string literals in `.rodata`.
 

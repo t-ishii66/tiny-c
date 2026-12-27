@@ -1,6 +1,6 @@
 # 1.4 The AST and ast.h / ast.c
 
-![](../../images/play-ch01-04-cookies.png)
+![](../../images/play-ch01-04-cookies.jpg)
 
 `ast.h` defines the node types, and `ast.c` has the functions that make nodes (constructors). Chapter 1 needs only four kinds of nodes.
 

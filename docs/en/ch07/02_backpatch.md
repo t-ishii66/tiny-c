@@ -1,6 +1,6 @@
 # 7.2 Eliminating Phase 1 with backpatching
 
-![](../../images/play-ch07-02-puzzle.png)
+![](../../images/play-ch07-02-puzzle.jpg)
 
 Chapter 6's codegen was two-phase: **Phase 1 (collect) → Phase 2 (generate)**. The only reason for separating out Phase 1 is that **the prologue's `subq $N, %rsp` can't be written unless `frame_size` is fixed** — since N isn't known until we've walked all the way through the function body, one pass over it is needed before generating the body. That is the constraint.
 

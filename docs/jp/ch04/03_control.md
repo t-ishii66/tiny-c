@@ -1,6 +1,6 @@
 # 4.3 if と while の codegen
 
-![](../../images/play-ch04-03-cherry-blossoms.png)
+![](../../images/play-ch04-03-cherry-blossoms.jpg)
 
 C で書かれた `if` も `while` も、最終的には次の2種類だけに翻訳される。
 

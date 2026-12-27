@@ -1,6 +1,6 @@
 # 2.3 Complete Forms and Build
 
-![](../../images/play-ch02-03-watering.png)
+![](../../images/play-ch02-03-watering.jpg)
 
 We lay out the whole Chapter 2 source along with its diff from Chapter 1. Then we build, run, and follow the generated assembly.
 

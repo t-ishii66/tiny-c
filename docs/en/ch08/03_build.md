@@ -1,6 +1,6 @@
 # 8.3 The complete form and building
 
-![](../../images/play-ch08-03-hilltop.png)
+![](../../images/play-ch08-03-hilltop.jpg)
 
 Here we list the changes added to the compiler completed in Chapter 7 (optimization, backpatching, block scope, peephole) (line counts exclude blank lines). At the end, we run a program and read the generated assembly.
 

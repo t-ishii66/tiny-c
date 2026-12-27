@@ -1,6 +1,6 @@
 # 5.1 文法と AST
 
-![](../../images/play-ch05-01-strawberries.png)
+![](../../images/play-ch05-01-strawberries.jpg)
 
 プログラムを関数の列にし、関数が引数を取れるようにする。
 

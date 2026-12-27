@@ -1,6 +1,6 @@
 # 4.4 Complete form and build
 
-![](../../images/play-ch04-04-badminton.png)
+![](../../images/play-ch04-04-badminton.jpg)
 
 We lay out the complete form of each file in Chapter 4, along with the differences from Chapter 3. At the end we actually build it and run the factorial and the branches.
 

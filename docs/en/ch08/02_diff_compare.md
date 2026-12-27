@@ -1,6 +1,6 @@
 # 8.2 Difference and comparison between pointers — these in 64 bits too
 
-![](../../images/play-ch08-02-footsteps.png)
+![](../../images/play-ch08-02-footsteps.jpg)
 
 In Section 8.1, `p + i` started working. What's left is the difference between pointers, `p - q`, and pointer comparison.
 

@@ -1,6 +1,6 @@
 # 1.3 Intro to bison and parser.y
 
-![](../../images/play-ch01-03-picnic.png)
+![](../../images/play-ch01-03-picnic.jpg)
 
 The lexer converted the source code into a sequence of tokens. Next is the **parser**.
 

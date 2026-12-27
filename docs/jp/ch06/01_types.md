@@ -1,6 +1,6 @@
 # 6.1 型と文法の追加
 
-![](../../images/play-ch06-01-acorns.png)
+![](../../images/play-ch06-01-acorns.jpg)
 
 第5章までの tiny-c は **暗黙に全部 int** だった。第6章で初めて型を区別する: `int`、`char`、`int *`、`char *`、加えて配列 `int[N]` `char[N]`、関数戻り値専用の `void`。
 

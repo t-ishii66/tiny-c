@@ -1,6 +1,6 @@
 # 8.1 Pointer ± integer — multiply by the element size, add in 64 bits
 
-![](../../images/play-ch08-01-stepping-stones.png)
+![](../../images/play-ch08-01-stepping-stones.jpg)
 
 In Chapter 6, we added a check that makes it a compile error when a pointer appears with `+` / `-`, as in `p + i` (6.2.4.3). This check remains through Chapter 7. In this section, we first make `p + i`, `i + p`, and `p - i` work.
 
