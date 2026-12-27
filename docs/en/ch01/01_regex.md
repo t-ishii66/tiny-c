@@ -122,7 +122,7 @@ This is the pattern for a C++-style line comment.
 
 It means "one or more consecutive characters, each a space, a tab, or a newline".
 
-- ` ` is an ordinary blank (space)
+- ` ` is an ordinary blank (space)
 - `\t` is a tab
 - `\n` is a newline
 
