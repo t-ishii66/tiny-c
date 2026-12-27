@@ -1,6 +1,6 @@
 # 2.2 Managing Intermediate Values with the Stack
 
-![](../../images/play-ch02-02-board-game.png)
+![](../../images/play-ch02-02-board-game.jpg)
 
 How do we calculate an expression with several operators, like `2 + 3 * 4`, using just the one register `%eax`? The answer is **use the stack**.
 

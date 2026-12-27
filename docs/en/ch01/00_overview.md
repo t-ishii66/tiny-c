@@ -1,4 +1,4 @@
-![](../../images/img-1.png)
+![](../../images/img-1.jpg)
 
 # Chapter 1 — A Compiler That Just Returns 42
 

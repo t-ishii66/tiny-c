@@ -1,6 +1,6 @@
 # 1.1 Regular Expression Basics
 
-![](../../images/play-ch01-01-bubbles.png)
+![](../../images/play-ch01-01-bubbles.jpg)
 
 The lexer's job is to cut the source code, a sequence of characters, into **meaningful chunks** (tokens).
 

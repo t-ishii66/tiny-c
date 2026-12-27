@@ -1,4 +1,4 @@
-![](../../images/img-2.png)
+![](../../images/img-2.jpg)
 
 # 第2章 — 電卓を作る
 

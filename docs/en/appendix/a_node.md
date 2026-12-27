@@ -1,4 +1,4 @@
-![](../../images/play-appendix-a-node-tree.png)
+![](../../images/play-appendix-a-node-tree.jpg)
 
 # Appendix A — AST nodes, `struct Node`
 
@@ -49,7 +49,7 @@ In the figures, one node is drawn as one box.
 
 Box colours are divided by the kind of node. The small green boxes are not `Node`s but `NodeList`, the struct for linking a list (A.2.6).
 
-![Colours in the figures: blue boxes are statements and functions (e.g. NODE_IF), orange boxes are expressions with children (e.g. NODE_BINARY), grey boxes are leaves without children (e.g. NODE_IDENT). The small green [node | next] boxes are NodeList, not Node. An arrow goes from node to a node, and from next to the next NodeList. A slash through next means NULL](../../images/diagrams/en/fig-A-1.svg)
+![Colours in the figures: blue boxes are statements and functions (e.g. NODE_IF), orange boxes are expressions with children (e.g. NODE_BINARY), grey boxes are leaves without children (e.g. NODE_IDENT). The small green boxes with just two fields, node and next, are NodeList, not Node. An arrow goes from node to a node, and from next to the next NodeList. A slash through next means NULL](../../images/diagrams/en/fig-A-1.svg)
 
 > **Alice**: `Node` has close to 20 fields, but aren't almost all the boxes empty?
 >

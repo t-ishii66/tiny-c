@@ -1,6 +1,6 @@
 # 7.1 AST-level optimization (constant folding + algebraic simplification)
 
-![](../../images/play-ch07-01-butterflies.png)
+![](../../images/play-ch07-01-butterflies.jpg)
 
 The first round of optimization is at the **AST level**. Right after parsing finishes and the AST is built, and before it is passed to codegen, we fold away "obviously wasteful structure".
 

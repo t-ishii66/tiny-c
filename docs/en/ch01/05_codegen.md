@@ -1,6 +1,6 @@
 # 1.5 A Minimum of x86 Assembly and codegen.c
 
-![](../../images/play-ch01-05-puddles.png)
+![](../../images/play-ch01-05-puddles.jpg)
 
 The assembly we generate in Chapter 1 is only seven lines.
 

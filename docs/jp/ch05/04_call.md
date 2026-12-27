@@ -1,6 +1,6 @@
 # 5.4 関数呼び出しの codegen
 
-![](../../images/play-ch05-04-paper-boats.png)
+![](../../images/play-ch05-04-paper-boats.jpg)
 
 `f(a, b, c)` をアセンブリに翻訳する。やることは3つ。
 

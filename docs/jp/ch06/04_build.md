@@ -1,6 +1,6 @@
 # 6.4 完全形とビルド
 
-![](../../images/play-ch06-04-rainbow.png)
+![](../../images/play-ch06-04-rainbow.jpg)
 
 第6章の主要差分を第5章との対比で並べる。最後に Hello, world と strlen を動かす。
 

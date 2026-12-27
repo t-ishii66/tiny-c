@@ -1,6 +1,6 @@
 # 3.1 文法の追加分
 
-![](../../images/play-ch03-01-sandcastle.png)
+![](../../images/play-ch03-01-sandcastle.jpg)
 
 `parser.y` への変更を見ていく。やることは3つ。
 

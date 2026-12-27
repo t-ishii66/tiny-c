@@ -5,7 +5,7 @@ keywords: "C compiler, build your own compiler, compiler from scratch, education
 permalink: /
 ---
 
-<img src="docs/images/top.png" width="800" alt="tiny-c — an educational C compiler that compiles a subset of C to x86-64 assembly">
+<img src="docs/images/top.jpg" width="800" alt="tiny-c — an educational C compiler that compiles a subset of C to x86-64 assembly">
 
 # tiny-c — An Educational C Compiler in 1500 Lines
 
@@ -116,4 +116,4 @@ Features deliberately excluded: `for`, `switch`, `&&`, `||`, structs, pointer ar
 
 
 
-<img src="docs/images/img-9.png" width="800">
+<img src="docs/images/img-9.jpg" width="800">

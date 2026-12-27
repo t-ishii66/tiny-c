@@ -1,6 +1,6 @@
 # 1.4 AST と ast.h / ast.c
 
-![](../../images/play-ch01-04-cookies.png)
+![](../../images/play-ch01-04-cookies.jpg)
 
 `ast.h` でノードの型を定義し、`ast.c` でノードを作る関数（コンストラクタ）を書く。第1章で必要なのは4種類のノードだけだ。
 

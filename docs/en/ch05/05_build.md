@@ -1,6 +1,6 @@
 # 5.5 Complete form and build
 
-![](../../images/play-ch05-05-sunflowers.png)
+![](../../images/play-ch05-05-sunflowers.jpg)
 
 We lay out the differences from Chapter 4, then build and run recursion. In the generated assembly for a nested call (`f(1) + f(2)`), we watch for **the moment padding is inserted**.
 

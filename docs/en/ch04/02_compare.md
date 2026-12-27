@@ -1,6 +1,6 @@
 # 4.2 Codegen for comparisons and logical negation
 
-![](../../images/play-ch04-02-blanket-fort.png)
+![](../../images/play-ch04-02-blanket-fort.jpg)
 
 How do we express "expressions that return a truth value", like `a < b` or `!x`, in assembly? Three new instructions appear: **`cmpl`**, **`setcc`**, and **`movzbl`**.
 

@@ -1,6 +1,6 @@
 # 7.1 AST レベル最適化（定数畳み込み + 代数的単純化）
 
-![](../../images/play-ch07-01-butterflies.png)
+![](../../images/play-ch07-01-butterflies.jpg)
 
 最適化の第一弾は **AST レベル**。パースが終わって AST が出来上がった直後、codegen に渡る前に「明らかに無駄な構造」を畳み込む。
 

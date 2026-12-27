@@ -1,6 +1,6 @@
 # 1.2 flex 入門 と lexer.l
 
-![](../../images/play-ch01-02-blocks.png)
+![](../../images/play-ch01-02-blocks.jpg)
 
 字句解析器（**lexer**）は、ソースコードの文字列を**トークン**の列に変換するプログラムだ。
 

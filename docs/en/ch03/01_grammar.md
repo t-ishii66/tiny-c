@@ -1,6 +1,6 @@
 # 3.1 Grammar additions
 
-![](../../images/play-ch03-01-sandcastle.png)
+![](../../images/play-ch03-01-sandcastle.jpg)
 
 Let's look at the changes to `parser.y`. There are three things to do.
 

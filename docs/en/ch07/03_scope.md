@@ -1,6 +1,6 @@
 # 7.3 Block scope
 
-![](../../images/play-ch07-03-camping.png)
+![](../../images/play-ch07-03-camping.jpg)
 
 In C, `{ ... }` is not just a grouping of statements; it is also a **scope** that delimits the lifetime of the variables declared inside it. In separate blocks, as in `{ int x = 1; } { int x = 2; }`, a variable with the same name can be redeclared — tiny-c up to Chapter 6 rejected this as a "redeclaration error". In this section we remove that restriction.
 

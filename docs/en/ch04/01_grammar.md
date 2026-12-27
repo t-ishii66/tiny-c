@@ -1,6 +1,6 @@
 # 4.1 Grammar additions
 
-![](../../images/play-ch04-01-snowman.png)
+![](../../images/play-ch04-01-snowman.jpg)
 
 ## 4.1.1 Comparison operators and logical negation
 

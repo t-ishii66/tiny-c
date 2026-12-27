@@ -1,4 +1,4 @@
-![](../../images/play-appendix-b-sorting.png)
+![](../../images/play-appendix-b-sorting.jpg)
 
 # Appendix B — The symbol table `LVar` and the type `Type`
 

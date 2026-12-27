@@ -1,6 +1,6 @@
 # 6.2 lvalue and rvalue — the world of `gen_addr`
 
-![](../../images/play-ch06-02-toy-tea.png)
+![](../../images/play-ch06-02-toy-tea.jpg)
 
 The left and right sides of `x = 5`, the left and right sides of `*p = 10`, `a[i]` — the viewpoint that lets us handle all of these uniformly is **lvalue / rvalue**. Chapter 6's codegen computes these two in separate functions.
 

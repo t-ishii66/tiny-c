@@ -1,4 +1,4 @@
-![](../../images/img-2.png)
+![](../../images/img-2.jpg)
 
 # Chapter 2 — Building a Calculator
 

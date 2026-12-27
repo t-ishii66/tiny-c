@@ -1,4 +1,4 @@
-![](../../images/play-appendix-b-sorting.png)
+![](../../images/play-appendix-b-sorting.jpg)
 
 # 付録B — シンボルテーブル `LVar` と型 `Type`
 

@@ -1,6 +1,6 @@
 # 4.2 比較と論理否定の codegen
 
-![](../../images/play-ch04-02-blanket-fort.png)
+![](../../images/play-ch04-02-blanket-fort.jpg)
 
 `a < b` や `!x` といった「真偽値を返す式」を、アセンブリでどう表現するか。新しい命令が3つ登場する: **`cmpl`**、**`setcc`**、**`movzbl`**。
 

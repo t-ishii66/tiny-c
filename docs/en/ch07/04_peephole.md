@@ -1,6 +1,6 @@
 # 7.4 Peephole optimization
 
-![](../../images/play-ch07-04-swings.png)
+![](../../images/play-ch07-04-swings.jpg)
 
 Peephole optimization (peephole = a small hole to peek through) is a simple post-processing step that looks over the generated asm from top to bottom through **a window about as wide as a peephole**, rewriting wasteful patterns as it goes. In tiny-c, the peephole is **2 adjacent lines**, or **the block after `ret`**.
 

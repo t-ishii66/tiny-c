@@ -1,6 +1,6 @@
 # 6.1 Adding types and grammar
 
-![](../../images/play-ch06-01-acorns.png)
+![](../../images/play-ch06-01-acorns.jpg)
 
 Up to Chapter 5, tiny-c was **implicitly all int**. Chapter 6 is where we distinguish types for the first time: `int`, `char`, `int *`, `char *`, plus the arrays `int[N]` `char[N]`, and `void`, which is only for function return values.
 
